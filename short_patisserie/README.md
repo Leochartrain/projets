@@ -1,6 +1,6 @@
 # Short pâtisserie — Tarte marbrée pomme caramel 🍏🤎
 
-Short vertical (1080×1920, 30 i/s, environ 44 s) écrit dans le style de la chaîne
+Short vertical (1080×1920, 30 i/s, environ 44 s) inspiré du format des Shorts de la chaîne
 [Irvin Pastry](https://www.youtube.com/@IrvinPastry) : tartes à fond **marbré**, crème pochée en vagues,
 planche en bois et ingrédients éparpillés autour, filmé de dessus ou de trois quarts.
 Un plan par étape, avec une phrase courte en blanc au centre, au tutoiement (« Mélange légèrement pour un effet marbré sympa »).
@@ -8,7 +8,7 @@ Titre bilingue FR – EN avec emojis. La recette est originale (pomme caramel, q
 
 ## Utilisation
 
-- `lance patisserie` (ou `npm run dev`) : Remotion Studio sur le port 5220.
+- `npm run dev` : Remotion Studio sur le port 5220.
 - Filme chaque plan et dépose les fichiers dans `public/rushes/` sous le nom prévu : `01-accroche.mp4` … `14-fin.mp4`
   (une photo `.jpg` ou une vidéo `.mov` marche aussi). Tant qu'un rush manque, le plan affiche ce qu'il faut filmer.
 - Textes, durées et consignes de tournage : `src/plan.ts`.

@@ -2,7 +2,7 @@
 
 Teaser en motion design (vertical 1080×1920, 60 i/s, ~44 s) pour la 23e édition des
 **24 Heures de la Bille** (21-23 mai 2027, Saint-Mars-de-Locquenay, Val-de-la-Hune, Sarthe),
-organisées par le Comité des Fêtes. Réalisé gratuitement par Léo Chartrain pour se faire connaître.
+organisées par le Comité des Fêtes. Proposition réalisée bénévolement par Léo Chartrain.
 
 Fait avec [Remotion](https://www.remotion.dev) : chaque image est du React, tout est animé par le code.
 
@@ -10,7 +10,7 @@ Fait avec [Remotion](https://www.remotion.dev) : chaque image est du React, tout
 
 ```bash
 npm install
-npm run dev        # Remotion Studio sur http://localhost:5210 (ou « lance bille »)
+npm run dev        # Remotion Studio sur http://localhost:5210
 npm run sons       # régénère la musique et les bruitages (public/sons)
 npm run textures   # précalcule le sable et le grain en PNG (public/textures, --force pour refaire)
 npm run render     # rend out/teaser-vertical.mp4 (qualité maximale)

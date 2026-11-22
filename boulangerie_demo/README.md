@@ -26,7 +26,7 @@ npm run build      # version finale dans dist/
 
 - `BOULANGERIE` : nom, ville, adresse et téléphone par défaut, point sur la carte.
 - `HOURS` : horaires de la semaine (sert au tableau et à « ouvert maintenant »).
-- `AUTHOR` : ton nom et ton contact, affichés dans le bandeau de démonstration.
+- `AUTHOR` : nom et contact de l'auteur, affichés dans le bandeau de démonstration.
 
 ## Mise en ligne (Cloudflare Pages)
 

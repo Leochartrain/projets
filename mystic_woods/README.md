@@ -1,6 +1,6 @@
 # Mystic Woods
 
-Petit action-RPG en vue de dessus (PMV), en HTML/JavaScript sans dépendance.
+Petit action-RPG en vue de dessus, en HTML/JavaScript sans dépendance.
 
 Survis à 3 vagues de slimes et de squelettes, puis ouvre le coffre de la clairière.
 

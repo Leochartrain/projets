@@ -28,7 +28,7 @@ npm run build      # version finale dans dist/
 - `HOURS` : horaires de la semaine (tableau, « ouvert maintenant » et créneaux de rendez-vous).
 - `PRESTATIONS` : tarifs par catégorie, avec la durée (sert aux créneaux).
 - `TEAM` : prénoms proposés au moment de réserver.
-- `AUTHOR` : ton nom et ton contact, affichés dans le bandeau de démonstration.
+- `AUTHOR` : nom et contact de l'auteur, affichés dans le bandeau de démonstration.
 
 ## Mise en ligne (Cloudflare Pages)
 

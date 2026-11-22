@@ -2,7 +2,9 @@
 
 Application web (installable sur téléphone) pour sauver les recettes de famille et les partager entre proches, dans des groupes privés : « Famille Richard », « Les potes du lycée »…
 
-Fiche projet et maquettes : voir les liens partagés dans la conversation de cadrage.
+Brief et maquettes : [`docs/`](docs/).
+
+Pour la découvrir sans compte ni Supabase : `npm install` puis `npm run demo` (mode visite, données d'exemple en mémoire).
 
 ## Lancer
 

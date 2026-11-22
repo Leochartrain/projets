@@ -1,6 +1,6 @@
 # FPS1
 
-Jeu de tir à la première personne en solo, inspiré de Counter-Strike: Source.
+Jeu de tir à la première personne inspiré de Counter-Strike: Source, contre des bots ou en 1 contre 1 en ligne.
 Fait avec [Three.js](https://threejs.org), TypeScript et [Vite](https://vite.dev).
 
 ## Lancer
@@ -29,7 +29,7 @@ Une GitHub Action (`.github/workflows/fps1-pages.yml`, à la racine du dépôt) 
 
 ## Faire tester à distance (tunnel Cloudflare)
 
-Sans compte ni nom de domaine, avec [cloudflared](https://github.com/cloudflare/cloudflared/releases) (ici dans `D:Tools`) :
+Sans compte ni nom de domaine, avec [cloudflared](https://github.com/cloudflare/cloudflared/releases) :
 
 ```sh
 npm run build                 # version compilée, plus rapide à travers le tunnel

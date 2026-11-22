@@ -8,7 +8,7 @@ Application indépendante, écrite de zéro (code, nom, design, catalogue d'exer
 
 ```powershell
 npm install
-npm run dev     # http://localhost:5240, ou « lance fonte »
+npm run dev     # http://localhost:5240
 npm test        # logique : volume, records, 1RM, sauvegarde…
 node scripts/e2e.mjs http://localhost:5240/ <dossier-captures>   # parcours complet au format téléphone (Edge)
 ```
@@ -21,7 +21,7 @@ Première fois seulement, dans une fenêtre PowerShell (les licences Android son
 powershell -ExecutionPolicy Bypass -File scripts\installer-outils.ps1
 ```
 
-Le JDK 21 et le SDK Android vont dans `D:\claude\outils`, sans rien changer au système.
+Le JDK 21 et le SDK Android vont dans un dossier local (variable `$outils` en tête des scripts), sans rien changer au système.
 
 Ensuite :
 

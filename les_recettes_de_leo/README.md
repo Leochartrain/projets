@@ -2,8 +2,7 @@
 
 Site vitrine des recettes de pâtisserie de Léo, pâtissier amateur, ouvert à tous (famille, amis, et n'importe qui via Google). Pas de compte, pas de base de données, pas de cookie. Sans lien avec le Carnet de famille (`../recettes`).
 
-DA inspirée des grandes maisons parisiennes, style « galerie » : fond crème, Cormorant Garamond pour les titres, Jost en petites capitales espacées, une seule couleur d'accent (caramel). Relevé de DA : `D:\claude\prospection\da-patisseries-2026-11\SYNTHESE-DA.md`.
-
+DA inspirée des grandes maisons parisiennes, style « galerie » : fond crème, Cormorant Garamond pour les titres, Jost en petites capitales espacées, une seule couleur d'accent (caramel).
 Site statique fait avec [Astro](https://astro.build), prévu pour Cloudflare Pages (gratuit).
 
 ## Lancer
@@ -12,7 +11,7 @@ Il faut Node.js 22 ou plus.
 
 ```sh
 npm install
-npm run dev        # http://localhost:4324 (ou « lance leo »)
+npm run dev        # http://localhost:4324
 npm run build      # version finale dans dist/
 npx astro check    # vérifie les types et le format des recettes
 ```
