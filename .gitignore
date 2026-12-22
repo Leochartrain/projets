@@ -41,3 +41,6 @@ FPS1/public/assets/
 
 # VoiceStudio : moteur, modèles et enregistrements de voix (données perso, plusieurs Go)
 VoiceStudio/
+
+# Rado : dépôt local à part (jeu Godot, binaires Git LFS)
+/rado/
