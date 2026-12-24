@@ -6,7 +6,7 @@ uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D tex_n : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 spring = vec3(1.0); uniform vec3 summer = vec3(0.6, 0.72, 0.5); uniform vec3 fall_a = vec3(1.2, 0.8, 0.2); uniform vec3 fall_b = vec3(0.9, 0.4, 0.12); uniform vec3 trans = vec3(1.0, 1.25, 0.45);
 uniform vec4 lod = vec4(18.0, 40.0, 80.0, 160.0); uniform float evergreen = 0.0; uniform float gloss = 0.55; uniform bool leaves3d = false; uniform float near_cut = 0.0; uniform float keep_dead = 0.0;
-varying vec3 v_w; varying vec2 v_cov; varying flat vec4 v_i; varying float v_shade; varying float v_id; varying flat float v_amount;
+varying vec3 v_w; varying vec2 v_cov; varying flat vec4 v_i; varying float v_shade; varying float v_id; varying vec2 v_mass; varying flat float v_amount;
 float left_at(float d) { return d < lod.x ? 1.0 : d < lod.y ? mix(1.0, 0.5, (d - lod.x) / (lod.y - lod.x)) : d < lod.z ? mix(0.5, 0.25, (d - lod.y) / (lod.z - lod.y)) : mix(0.25, 0.12, min(1.0, (d - lod.z) / (lod.w - lod.z))); }
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz; float d = distance(root, g_cam); v_i = INSTANCE_CUSTOM; vec3 w = VERTEX; float s = 1.0;
@@ -14,6 +14,7 @@ void vertex() {
 	else { s = smoothstep(near_cut + 0.4, near_cut - 0.5, d); }
 	w += wind(w, root, COLOR.r, UV2.y, 0.4 + UV2.x); v_w = w; v_shade = COLOR.a; v_id = COLOR.g; if (s < 0.004) w = vec3(1e6);
 	v_cov = cover(w, smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = w;
+	{ vec2 q = w.xz + w.y * vec2(0.62, -0.47); v_mass = vec2(textureLod(g_noise, q * 0.17, 0.0).g, textureLod(g_noise, q * 0.043 + v_i.xy, 0.0).r); }
 	v_amount = mix(clamp(g_season.x * 1.25 - 0.25 * v_i.x, 0.0, 1.0), 1.0, evergreen);
 }
 void fragment() {
@@ -23,13 +24,13 @@ void fragment() {
 	float gone = step(v_amount, id) * (1.0 - wood); float farther = smoothstep(1.2, 2.6, lv); a *= mix(1.0 - gone, mix(0.62, 1.0, v_amount) * step(0.02, v_amount), leaves3d ? 0.0 : farther);
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.5; ALPHA_ANTIALIASING_EDGE = 0.32; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex_c, 0));
 	float r = 0.5 + 0.5 * sin(id * 71.0 + v_i.x * 6.28), t = v_i.x; // un sinus et non un hachage : le numéro de feuille lu dans la texture varie un peu d'un pixel à l'autre
-	 vec3 leaf = c.rgb;
+	vec3 leaf = c.rgb;
 	vec3 grn = mix(spring, summer, smoothstep(0.55, 1.0, g_season.x)) * mix(vec3(0.90, 0.94, 0.85), vec3(1.10, 1.05, 1.02), t);
 	float lum = dot(leaf, vec3(0.3, 0.59, 0.11)); float fall = clamp(g_season.y * 1.7 - 0.7 * fract(t * 3.7 + r * 0.35 + v_shade * 0.2), 0.0, 1.0) * (1.0 - evergreen);
 	vec3 col = mix(leaf * grn, lum * 1.9 * mix(fall_a, fall_b, clamp(r * 0.7 + t * 0.6 - 0.1, 0.0, 1.0)), fall); col = mix(col, c.rgb, wood);
 	// masses d'ombre et de lumière dans le houppier, et deux verts qui se mêlent : une cime n'est jamais d'un seul ton
-	vec2 cq = v_w.xz + v_w.y * vec2(0.62, -0.47); float tilt = 0.5 + 0.5 * sin(id * 43.0 + v_i.y * 6.28); // chaque feuille a sa pente : l'une prend le ciel, sa voisine reste sombre
-	float clump = textureLod(g_noise, cq * 0.17, 0.0).g, tone = textureLod(g_noise, cq * 0.043 + v_i.xy, 0.0).r; col *= mix(vec3(1.0), mix(vec3(0.86, 0.95, 0.94), vec3(1.14, 1.04, 0.84), smoothstep(0.32, 0.68, tone)), (1.0 - wood) * (1.0 - 0.6 * evergreen));
+	float tilt = 0.5 + 0.5 * sin(id * 43.0 + v_i.y * 6.28); // chaque feuille a sa pente : l'une prend le ciel, sa voisine reste sombre
+	float clump = v_mass.x, tone = v_mass.y; col *= mix(vec3(1.0), mix(vec3(0.86, 0.95, 0.94), vec3(1.14, 1.04, 0.84), smoothstep(0.32, 0.68, tone)), (1.0 - wood) * (1.0 - 0.6 * evergreen));
 	vec3 nm = leaves3d ? vec3(n.rg * 2.0 - 1.0, 1.0) : vec3(n.rg * 2.0 - 1.0, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 0.9;
 	float sno = g_season.z * smoothstep(0.45, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5 + (r - 0.5) * 0.5); col = mix(col, vec3(0.8, 0.83, 0.88), sno * 0.9);
 	col = max(vec3(0.0), mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.0 + 0.16 * (1.0 - wood) * (1.0 - sno))); ALBEDO = col * (0.80 + 0.40 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.42, 1.10, v_shade * v_shade) * mix(0.50, 1.18, smoothstep(0.34, 0.64, clump)) * mix(1.0, mix(0.40, 1.22, tilt), (1.0 - wood) * (1.0 - 0.5 * evergreen));

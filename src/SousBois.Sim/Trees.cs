@@ -142,8 +142,8 @@ public sealed class Tree
         var m = new MeshData(); bool first = true;
         foreach (var b in _b)
         {
-            bool trunk = first && Kind != Species.Hazel; first = false; if (lod >= 1 && b.Order >= 2 && b.R0 < .012f) continue; if (lod == 2 && b.Order >= 2) continue;
-            int sides = trunk ? (lod == 0 ? 28 : lod == 1 ? 10 : 6) : b.Order <= 1 ? (lod == 0 ? 8 : lod == 1 ? 5 : 3) : lod == 0 ? 5 : 3; var pts = b.P; int n = pts.Count; float len = 0; var l = new float[n]; for (int i = 1; i < n; i++) l[i] = len += Vector3.Distance(pts[i], pts[i - 1]);
+            bool trunk = first && Kind != Species.Hazel; first = false; if (lod >= 1 && b.Order >= 2 && b.R0 < .012f) continue; if (lod >= 2 && b.Order >= 2 || lod == 3 && b.Order == 1 && b.R0 < .040f) continue;
+            int sides = trunk ? (lod == 0 ? 28 : lod == 1 ? 10 : lod == 2 ? 6 : 4) : b.Order <= 1 ? (lod == 0 ? 8 : lod == 1 ? 5 : 3) : lod == 0 ? 5 : 3; var pts = b.P; int n = pts.Count; float len = 0; var l = new float[n]; for (int i = 1; i < n; i++) l[i] = len += Vector3.Distance(pts[i], pts[i - 1]);
             if (trunk)
             {   // anneaux serres pres du sol, et une partie enterree
                 var q = new List<Vector3>(); float y = -.55f; float top = pts[^1].Y; while (y < top) { q.Add(y <= 0 ? new(pts[0].X, y, pts[0].Z) : On(pts, y)); y += lod == 0 ? (y < .8f ? .085f : y < 3 ? .3f : MathF.Max(.5f, Height * .022f)) : lod == 1 ? (y < .8f ? .3f : MathF.Max(1.2f, Height * .06f)) : MathF.Max(1.5f, Height * .1f); } q.Add(pts[^1]); pts = q; n = q.Count;
@@ -151,7 +151,7 @@ public sealed class Tree
             }
             else
             {
-                if (lod >= 1 && n > 4) { int st = lod == 1 ? 2 : 3; var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
+                if (lod >= 1 && n > 4) { int st = lod == 1 ? 2 : lod == 2 ? 3 : 6; var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
                 var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, 0, .8f), null, i => new(L[i] * .35f, b.Phase));
             }
         }
@@ -162,19 +162,20 @@ public sealed class Tree
 
     /// <summary>Rameaux plats découpés au contour. Chaque carte porte un rang (UV2.y) : en s'éloignant, les derniers rangs rétrécissent
     /// pendant que les autres grandissent. keep : ne garde que les rangs sous cette valeur.</summary>
-    public MeshData Cards(float keep = 1)
+    public MeshData Cards(float keep = 1, bool quad = false)
     {
         var m = new MeshData(); var centre = new Vector3(0, CrownBase + (Height - CrownBase) * .4f, 0);
         foreach (var s in Sprays)
         {
             if (s.Phase > keep) continue; var (size, hull) = _f.Sprays[s.Kind]; var side = Vector3.Normalize(Vector3.Cross(s.Dir, s.Up)); var nrm = Vector3.Cross(side, s.Dir); var soft = Vector3.Normalize(Vector3.Normalize(s.At - centre) * .45f + nrm * .9f);
             // un petit rameau est le bout d'un grand : les feuilles gardent leur vraie taille
-            float cut = Math.Clamp(s.Size, .34f, 1), scale = MathF.Max(1, s.Size); var poly = Clip(hull, cut); if (poly.Count < 3) continue; var foot = new Vector2(.5f, cut); float droop = _h.Droop * .28f + .03f;
+            float cut = Math.Clamp(s.Size, .34f, 1), scale = MathF.Max(1, s.Size); var poly = Clip(hull, cut); if (poly.Count < 3) continue; if (quad) { Vector2 lo = new(9, 9), hi = new(-9, -9); foreach (var h in poly) { lo = Vector2.Min(lo, h); hi = Vector2.Max(hi, h); } bool cw = Turn(poly) < 0; poly = [lo, new(hi.X, lo.Y), hi, new(lo.X, hi.Y)]; if (cw) poly.Reverse(); } var foot = new Vector2(.5f, cut); float droop = _h.Droop * .28f + .03f;
             var cell = new Vector2(s.Kind % 2, s.Kind / 2) * .5f; int f = m.P.Count;
             foreach (var h in poly) { float t = cut - h.Y; var o = side * ((h.X - foot.X) * size * scale) + s.Dir * (t * size * scale) - Vector3.UnitY * (droop * size * t * t); m.Add(s.At + o, soft, new(side, 1), cell + h * .5f, new(MathF.Min(1, s.Sway * s.Sway), s.Phase, t, s.Shade), new(t * size, s.Phase)); m.O.Add(o); }
             for (int i = 1; i < poly.Count - 1; i++) m.Tri(f, f + i + 1, f + i);
         }
         return m;
+        static float Turn(List<Vector2> p) { float s = 0; for (int i = 0; i < p.Count; i++) { var a = p[i]; var b = p[(i + 1) % p.Count]; s += a.X * b.Y - b.X * a.Y; } return s; }
         static List<Vector2> Clip(Vector2[] h, float y) { var o = new List<Vector2>(); for (int i = 0; i < h.Length; i++) { var a = h[i]; var b = h[(i + 1) % h.Length]; bool ia = a.Y <= y, ib = b.Y <= y; if (ia) o.Add(a); if (ia != ib) o.Add(Vector2.Lerp(a, b, (y - a.Y) / (b.Y - a.Y))); } return o; }
     }
 

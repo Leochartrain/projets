@@ -12,6 +12,14 @@ public sealed class TreesView
     public const float NearCut = 5.2f; static readonly float[] Lod = [16, 34, 66, 130], LodS = [10, 21, 42, 85];
     public int Triangles { get { int t = 0; foreach (var b in _all) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
+    /// <summary>Mesure : triangles par famille et niveau de détail.</summary>
+    public string Detail()
+    {
+        var l = new List<string>(); void Sum(string n, IEnumerable<Batch?> q) { int c = 0, t = 0; foreach (var b in q) if (b != null && b.Node.Visible) { c += b.Count; t += b.Count * b.Triangles; } if (t > 5000) l.Add($"{n} {c} x {t / Math.Max(1, c)} = {t / 1000} k"); }
+        foreach (var (n, g) in new[] { ("arbre", _trees), ("arbuste", _shrubs) }) { for (int i = 0; i < 4; i++) Sum($"{n} bois{i}", g.Select(m => m.Wood[i])); for (int i = 0; i < 4; i++) Sum($"{n} rameaux{i}", g.Select(m => m.Cards[i])); Sum($"{n} feuilles", g.Select(m => m.Near)); Sum($"{n} brindilles", g.Select(m => m.Twigs)); Sum($"{n} ombre bois", g.Select(m => m.ShadeWood)); Sum($"{n} ombre feuilles", g.Select(m => m.ShadeLeaf)); }
+        return string.Join(", ", l);
+    }
+
     public TreesView(Node3D root, Forest f)
     {
         _root = root; _f = f; _shadeWood = Gfx.Mat("ombre"); foreach (var s in Enum.GetValues<Species>()) Materials(s);
@@ -41,12 +49,14 @@ public sealed class TreesView
         if (s is not Species.Pine) _near[s] = Leaf(Gfx.Tex($"feuilles/{l}_feuille_c.png"), Gfx.Tex($"feuilles/{l}_feuille_n.png"), Lod, true, true);
     }
 
+    /// <summary>Même matériau, tracé plus ou moins tôt : les feuilles proches d'abord, pour que la carte saute celles qu'elles cachent.</summary>
+    static ShaderMaterial Rank(ShaderMaterial m, int r) { var q = (ShaderMaterial)m.Duplicate(); q.RenderPriority = r; return q; }
     Batch New(Mesh m, bool shadowOnly = false) { var b = new Batch(_root, m, shadowOnly); _all.Add(b); return b; }
     Model Build(Tree t, bool shrub)
     {
         var s = t.Kind; var leaf = shrub ? _leafS[s] : _leaf[s]; var m = new Model { Height = t.Height, Crown = t.Crown };
-        m.Wood = [New(Gfx.Mesh(t.Wood(0), _bark[s])), New(Gfx.Mesh(t.Wood(1), _bark[s])), New(Gfx.Mesh(t.Wood(2), _bark[s]))]; m.Cards = [New(Gfx.Mesh(t.Cards(), leaf)), New(Gfx.Mesh(t.Cards(.5f), leaf)), New(Gfx.Mesh(t.Cards(.25f), leaf)), New(Gfx.Mesh(t.Cards(.13f), leaf))];
-        if (shrub && t.Height < 5) { m.Near = New(Gfx.Mesh(t.Leaves(), _near[s])); m.Twigs = New(Gfx.Mesh(t.Twigs(), _bark[s])); }
+        m.Wood = [New(Gfx.Mesh(t.Wood(0), _bark[s])), New(Gfx.Mesh(t.Wood(1), _bark[s])), New(Gfx.Mesh(t.Wood(2), _bark[s])), New(Gfx.Mesh(t.Wood(3), _bark[s]))]; int first = shrub ? -30 : -28; m.Cards = [New(Gfx.Mesh(t.Cards(), Rank(leaf, first))), New(Gfx.Mesh(t.Cards(.5f), Rank(leaf, first + 5))), New(Gfx.Mesh(t.Cards(.25f), Rank(leaf, first + 10))), New(Gfx.Mesh(t.Cards(.13f, true), Rank(leaf, first + 15)))];
+        if (shrub && t.Height < 5) { m.Near = New(Gfx.Mesh(t.Leaves(), Rank(_near[s], -40))); m.Twigs = New(Gfx.Mesh(t.Twigs(), _bark[s])); }
         m.ShadeWood = New(Gfx.Mesh(t.Wood(2), _shadeWood), true); m.ShadeLeaf = New(Gfx.Mesh(t.Cards(shrub ? .42f : .25f), _shade[s]), true); return m;
     }
 
@@ -56,16 +66,23 @@ public sealed class TreesView
         for (float s = 0; ; s += c + 3) { if (s > reach) s = reach; var q = o + down * s; float dx = q.X - v.P.X, dz = q.Z - v.P.Z, d = dx * dx + dz * dz; if (d < (far + c) * (far + c) && (d < 9 || v.Column(q - Vector3.Up * 4, 9, c + 1.5f))) return true; if (s >= reach) return false; }
     }
 
+    int[] _ti = [], _si = []; Vector3 _sorted = new(1e9f, 0, 0);
+    void Sort(Vector3 e)
+    {
+        if ((e - _sorted).LengthSquared() < 4) return; _sorted = e; int[] By(List<Plant> l) { var k = new float[l.Count]; var o = new int[l.Count]; for (int i = 0; i < k.Length; i++) { float dx = l[i].X - e.X, dz = l[i].Z - e.Z; k[i] = dx * dx + dz * dz; o[i] = i; } Array.Sort(k, o); return o; }
+        _ti = By(_f.Trees); _si = By(_f.Shrubs);
+    }
+
     public void Update(in View v, Vector3 toSun)
     {
         foreach (var b in _all) b.Begin(); var e = v.P; var down = new Vector3(-toSun.X, 0, -toSun.Z); float hz = MathF.Max(down.Length(), .05f); down /= hz; float rise = toSun.Y / hz;
-        for (int i = 0; i < _f.Trees.Count; i++)
+        Sort(e); foreach (int i in _ti)
         {
             var p = _f.Trees[i]; var o = new Vector3(p.X, p.Y, p.Z); float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 330) continue; var m = _trees[p.Variant]; var t = _tb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale;
             if (d < 86 && Shades(v, o, down, MathF.Min(44, p.H / MathF.Max(rise, .05f)), c, 40)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
-            if (!v.Column(o, p.H, c)) continue; m.Wood[d < 15 ? 0 : d < 48 ? 1 : 2].Add(t, i); m.Cards[d < Lod[1] ? 0 : d < Lod[2] ? 1 : d < Lod[3] ? 2 : 3].Add(t, i);
+            if (!v.Column(o, p.H, c)) continue; m.Wood[d < 15 ? 0 : d < 48 ? 1 : d < 115 ? 2 : 3].Add(t, i); m.Cards[d < Lod[1] ? 0 : d < Lod[2] ? 1 : d < Lod[3] ? 2 : 3].Add(t, i);
         }
-        for (int i = 0; i < _f.Shrubs.Count; i++)
+        foreach (int i in _si)
         {
             var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > (p.H > 4.5f ? 190 : 125)) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 34 && Shades(v, new(p.X, p.Y, p.Z), down, MathF.Min(14, p.H / MathF.Max(rise, .05f)), c, 30)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
             if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < (p.H > 4.5f ? 60 : 30)) m.Wood[d < 8 ? 0 : d < 30 ? 1 : 2].Add(t, i); if (m.Near != null && d < NearCut + .5f) { m.Near.Add(t, i); m.Twigs!.Add(t, i); }

@@ -131,12 +131,25 @@ public sealed class HerbMesh
             float az = U(0, 6.28f), h = U(.10f, .30f); var p = _root + Dir(az, 0) * U(.01f, .05f); var l = Arc(p, az, 1.5f, h, .15f, 5); float r = U(.016f, .026f), a = MathF.PI / 2; var c = l[^1]; var f = Dir(az, 0); int seg = _lod == 0 ? 22 : 8; for (int i = 1; i <= seg; i++) { float t = i / (float)seg, rr = r * (1 - .78f * t); a -= 9.5f / seg; c += (f * MathF.Cos(a) + Vector3.UnitY * MathF.Sin(a)) * (9.5f / seg * rr); l.Add(c); } Stem(l, .0052f, .0022f, C(.17f, .18f, .055f, .3f), 5);
         }
     }
+    /// <summary>Foliole réduite à un rectangle détouré par la planche : pour les plantes vues à plus de six mètres.</summary>
+    void Flat(Vector3 p, Vector3 d, Vector3 up, float len, Vector4 tint)
+    {
+        var (uo, us, _) = _f!.Leaves[_r.Next(_f.Leaves.Length)]; up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up) * (len * us.X / us.Y * .5f); int k = _m.P.Count;
+        V(p - sd, up, tint, uo + new Vector2(0, us.Y), sd); V(p + sd, up, tint, uo + us, sd); V(p + d * len - up * (len * .16f) - sd, up, tint, uo, sd); V(p + d * len - up * (len * .16f) + sd, up, tint, uo + new Vector2(us.X, 0), sd); _m.Tri(k, k + 2, k + 1); _m.Tri(k + 1, k + 2, k + 3);
+    }
+    /// <summary>Ronces : tiges arquées qui retombent, feuilles à trois folioles ; vertes, avec quelques anciennes bronzées par l'hiver.</summary>
     void Brambles()
     {
-        int n = _lod == 0 ? 6 : 4; for (int q = 0; q < n; q++)
+        int n = _lod == 0 ? 6 : _lod == 1 ? 5 : 4; for (int q = 0; q < n; q++)
         {
-            Begin(U(-.35f, .35f), U(-.35f, .35f)); float az = U(0, 6.28f), len = U(.7f, 1.7f); int seg = 9; var st = Arc(_root, az, U(.8f, 1.3f), len, U(1.4f, 2.1f), seg); for (int i = 1; i < st.Count; i++) if (st[i].Y < .03f) st[i] = new(st[i].X, .03f, st[i].Z); Stem(st, .0040f, .0016f, C(.12f, .055f, .040f, .1f), _lod == 0 ? 5 : 3);
-            for (int i = 1; i <= seg; i++) { float a = az + (i % 2 * 2 - 1) * U(.8f, 1.5f); var pt = Arc(st[i], a, U(.3f, .8f), U(.04f, .08f), .5f, 2); if (_lod == 0) Stem(pt, .0012f, .0010f, C(.14f, .13f, .05f, .2f), 3); float v = U(.5f, .85f), y = U(0, 1); var t = new Vector4(v * (.75f + .35f * y), v * .92f, v * .72f, .55f); float g = U(.05f, .085f); int lf = _lod == 0 ? 3 : 1; for (int k = 0; k < lf; k++) { float o = lf == 1 ? 0 : (k - 1) * 1.25f; Leaflet(pt[^1], Dir(a + o, U(-.25f, .2f)), new(U(-.3f, .3f), 1, U(-.3f, .3f)), g * (k == 1 || lf == 1 ? lf == 1 ? 1.9f : 1.15f : .92f), t); } }
+            Begin(U(-.35f, .35f), U(-.35f, .35f)); float az = U(0, 6.28f), len = U(.7f, 1.7f); int seg = 9; var st = Arc(_root, az, U(.8f, 1.3f), len, U(1.4f, 2.1f), seg); for (int i = 1; i < st.Count; i++) if (st[i].Y < .03f) st[i] = new(st[i].X, .03f, st[i].Z); if (_lod < 2) Stem(st, .0040f, .0016f, C(.13f, .060f, .045f, .1f), _lod == 0 ? 5 : 2);
+            for (int i = 1; i <= seg; i += _lod == 2 ? 2 : 1)
+            {
+                float a = az + (i % 2 * 2 - 1) * U(.8f, 1.5f); var pt = Arc(st[i], a, U(.3f, .8f), U(.04f, .08f), .5f, 2); if (_lod == 0) Stem(pt, .0012f, .0010f, C(.14f, .13f, .05f, .2f), 3);
+                float v = U(.62f, 1.0f), y = U(0, 1), young = i > 6 ? 1 : 0; var t = y > .80f ? new Vector4(v * .86f, v * .60f, v * .46f, .16f) : new Vector4(v * (.42f + .16f * y + .20f * young), v * (.72f + .14f * young), v * .54f, .22f + .2f * young); float g = U(.05f, .085f);
+                if (_lod == 2) { for (int k = 0; k < 2; k++) Flat(pt[^1], Dir(a + (k - .5f) * 1.7f, U(-.25f, .2f)), new(U(-.3f, .3f), 1, U(-.3f, .3f)), g * 1.45f, t); continue; }
+                for (int k = 0; k < 3; k++) { float o = (k - 1) * 1.25f; var d = Dir(a + o, U(-.25f, .2f)); var up = new Vector3(U(-.3f, .3f), 1, U(-.3f, .3f)); if (_lod == 0) Leaflet(pt[^1], d, up, g * (k == 1 ? 1.15f : .92f), t); else Flat(pt[^1], d, up, g * (k == 1 ? 1.2f : .96f), t); }
+            }
         }
     }
     void IvyMat()
