@@ -23,7 +23,7 @@ public sealed class Forest
         for (int i = 0; i * 16 + 15 < trees.Length; i++)
         {
             float x = BitConverter.ToSingle(trees, i * 16), z = BitConverter.ToSingle(trees, i * 16 + 4), h = BitConverter.ToSingle(trees, i * 16 + 8), c = BitConverter.ToSingle(trees, i * 16 + 12); if (!Relief.Inside(x, z)) continue;
-            float need = 1.15f + h * .012f, t = r.TrailAt(x, z); if (t < need) { var p = new Vector2(x, z); var q = r.TrailLine[Relief.Nearest(r.TrailLine, p)]; var d = p - q; d = d.LengthSquared() < .01f ? Vector2.UnitX : Vector2.Normalize(d); p = q + d * need; x = p.X; z = p.Y; }
+            float need = 1.15f + h * .012f, t = r.TrailAt(x, z); if (t < need) { var p = new Vector2(x, z); int k = Relief.Nearest(r.TrailLine, p), nl = r.TrailLine.Length; var q = r.TrailLine[k]; var u = Vector2.Normalize(r.TrailLine[(k + 1) % nl] - r.TrailLine[(k + nl - 1) % nl]); var d = new Vector2(-u.Y, u.X); if (Vector2.Dot(p - q, d) < 0) d = -d; p = q + d * need; if (r.TrailAt(p.X, p.Y) < need * .85f) p = q - d * need; x = p.X; z = p.Y; }
             if (r.StreamAt(x, z) < 1.1f) { var p = new Vector2(x, z); var q = r.StreamLine[Relief.Nearest(r.StreamLine, p)]; var d = p - q; d = d.LengthSquared() < .01f ? Vector2.UnitX : Vector2.Normalize(d); p = q + d * 1.7f; if (r.TrailAt(p.X, p.Y) < 1) continue; x = p.X; z = p.Y; }
             var s = Pick(x, z, h, rnd); Put(Trees, TreeModels, s, x, z, h, rnd);
         }

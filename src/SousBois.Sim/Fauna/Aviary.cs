@@ -78,6 +78,11 @@ public sealed class Aviary
             float s = i == 0 ? 0 : (i % 2 == 0 ? 1 : -1) * (.5f + i * .28f) * MathF.Min(1, l / 6), v = k == BirdKind.Hawk ? -.25f : -.06f; var p1 = a + d * (l * .33f) + side * s * 1.3f + Vector3.UnitY * (l * v * .6f + MathF.Min(.2f, l * .1f)); var p2 = a + d * (l * .70f) + side * s * 1.1f + Vector3.UnitY * (l * v); float c = MathF.Abs(s) * .1f; int n = Math.Max(4, (int)(l / .8f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float g = F.Relief.Height(p.X, p.Z); if (p.Y < g + .15f && u is > .12f and < .88f) c += .4f; if (u is > .06f and < .94f) c += F.Clear(p.X, p.Z, .18f) * 2; }
             if (c < top) { top = c; best = (p1, p2); } if (c < .2f) break;
         }
+        for (int i = 0; i < 5; i++)   // le vol passe au-dessus des bosses, jamais au travers
+        {
+            var (p1, p2) = best; float deep = 0, at = .5f; int n = Math.Max(6, (int)(l / .6f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float need = F.Relief.Height(p.X, p.Z) + .14f * MathF.Min(1, 2.2f * MathF.Sin(MathF.PI * u)) - p.Y; if (need > deep) { deep = need; at = u; } }
+            if (deep < .01f) break; best = (p1 + Vector3.UnitY * (deep * (at < .5f ? 2.0f : .9f)), p2 + Vector3.UnitY * (deep * (at < .5f ? .9f : 2.0f)));
+        }
         return best;
     }
 

@@ -29,7 +29,7 @@ public sealed class Quadruped
     /// <summary>Vitesse d'appui de chaque pied au dernier pas de calcul (m/s) : doit rester nulle au sol.</summary>
     public readonly float[] Slip = new float[4]; public bool Grounded(int k) => !_air[k]; public Vector3 Foot(int k) => _foot[k];
     /// <summary>Pied qui vient de se poser (pour le bruit des pas).</summary>
-    public int Step = -1;
+    public int Step = -1; public readonly bool[] Fell = new bool[4]; // au trot, deux pieds tombent à la fois
 
     public Quadruped(BeastModel m, Gait g, Func<float, float, float> ground, int seed)
     {
@@ -55,7 +55,7 @@ public sealed class Quadruped
 
     public void Update(float dt)
     {
-        if (!_started) Teleport(At, Yaw); dt = MathF.Min(dt, .05f); _t += dt; Step = -1; var vel = dt > 0 ? (At - _at0) / dt : Vector2.Zero; float turn = dt > 0 ? Wrap(Yaw - _yaw0) / dt : 0; _at0 = At; _yaw0 = Yaw; _turn = Ease(_turn, turn, 8, dt); float v = vel.Length(); _speed = Ease(_speed, v, 10, dt);
+        if (!_started) Teleport(At, Yaw); dt = MathF.Min(dt, .05f); _t += dt; Step = -1; Array.Clear(Fell); var vel = dt > 0 ? (At - _at0) / dt : Vector2.Zero; float turn = dt > 0 ? Wrap(Yaw - _yaw0) / dt : 0; _at0 = At; _yaw0 = Yaw; _turn = Ease(_turn, turn, 8, dt); float v = vel.Length(); _speed = Ease(_speed, v, 10, dt);
         _graze = Ease(_graze, Graze, 2.6f, dt); _alert = Ease(_alert, Alert, 5, dt); _curl = Ease(_curl, Curl, 1.2f, dt); _crouch = Ease(_crouch, Crouch, 5, dt); _lie += Math.Clamp(Lie - _lie, -dt / 1.6f, dt / 2.2f);
         // ---- allure : longueur de foulée d'Alexander, passage du pas au trot puis au galop selon la vitesse réduite
         float u = v / MathF.Sqrt(9.81f * Leg), tr = S(G.Trot * .86f, G.Trot * 1.1f, u), ga = S(G.Gallop * .9f, G.Gallop * 1.12f, u); float stride = Leg * 2.3f * MathF.Pow(MathF.Max(u, .12f), .6f) * (1 + .35f * ga * G.Bound), freq = v / stride, duty = .66f - .10f * S(.2f, .7f, u) - .12f * tr - .16f * ga; bool idle = v < .09f; if (!idle) _phase = (_phase + freq * dt) % 1;
@@ -80,7 +80,7 @@ public sealed class Quadruped
         Body(dt, u, tr, ga, vel); Neck(dt, u); for (int k = 0; k < 4; k++) Limb(k, tr, ga); Tail(dt, u); Eyelid(dt); if (_lie < .02f && _curl > .5f && Curl < .5f) _curl = 0;
     }
     void Lift(int k, float dur) { _air[k] = true; _from[k] = _foot[k]; _swing[k] = 0; _dur[k] = dur; }
-    void Fly(int k, Vector3 to, float h) { float s = MathF.Min(_swing[k], 1); if (s >= 1) { _foot[k] = to; _air[k] = false; Step = k; return; } float e = s * s * (3 - 2 * s); var p = Vector3.Lerp(_from[k], to, e); float g = _ground(p.X, p.Z); p.Y = MathF.Max(MathF.Max(p.Y, g), float.Lerp(_from[k].Y, to.Y, e)) + h * MathF.Pow(MathF.Sin(MathF.PI * MathF.Pow(s, .85f)), 1.2f); _foot[k] = p; }
+    void Fly(int k, Vector3 to, float h) { float s = MathF.Min(_swing[k], 1); if (s >= 1) { _foot[k] = to; _air[k] = false; Step = k; Fell[k] = true; return; } float e = s * s * (3 - 2 * s); var p = Vector3.Lerp(_from[k], to, e); float g = _ground(p.X, p.Z); p.Y = MathF.Max(MathF.Max(p.Y, g), float.Lerp(_from[k].Y, to.Y, e)) + h * MathF.Pow(MathF.Sin(MathF.PI * MathF.Pow(s, .85f)), 1.2f); _foot[k] = p; }
 
     Quaternion _body; float _flex;
     void Body(float dt, float u, float tr, float ga, Vector2 vel)

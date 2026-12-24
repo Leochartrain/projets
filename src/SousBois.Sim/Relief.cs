@@ -29,7 +29,7 @@ public sealed class Relief
     static readonly (float, float)[] Boucle = [
         (247,168),(240,178),(233,189),(228,200),(223,211),(219,222),(214,233),(208,243),(203,253),(197,264),(191,275),(186,286),(180,297),(173,306),
         (165,307),(158,301),(154,291),(153,280),(157,270),(165,263),(171,264),(178,262),(186,270),(190,281),
-        (190,294),(193,305),(201,311),(211,308),(221,300),(230,291),(238,282),(246,271),(252,260),(256,248),(261,237),(266,226),(270,214),(271,203),(275,192),(274,181),(268,172),(262,166),(255,164)];
+        (190,294),(193,305),(201,311),(211,308),(221,300),(230,291),(238,282),(246,271),(252,260),(256,248),(261,237),(266,226),(270,214),(272,203),(278,195),(285,188),(289,179),(288,170),(282,163),(274,158),(266,155),(258,158),(252,163)];
 
     public Relief(Func<string, byte[]> load)
     {
@@ -47,7 +47,9 @@ public sealed class Relief
     /// <summary>Le lit : toujours sous l'eau en son milieu, avec des creux et des radiers.</summary>
     float Bed(float x, float z, float h)
     {
-        float d = StreamAt(x, z); if (d > 2.2f) return h; int k = Nearest(StreamLine, new(x, z)); float wide = .55f + .45f * Noise.Fbm(k * .11f, 3.7f, 2, 90), deep = .05f + .16f * Noise.Fbm(k * .16f, 9.1f, 2, 91); float t = Water(k) - deep * (1 - MathF.Pow(MathF.Min(1, d / wide), 2)) + MathF.Max(0, d - wide) * .55f + (Noise.Fbm(x * 2.2f, z * 2.2f, 2, 92) - .5f) * .07f;
+        float d = StreamAt(x, z), tr = d < 9 ? TrailAt(x, z) : 9; if (d > 2.2f && tr > 2.6f) return h; int k = Nearest(StreamLine, new(x, z));
+        // au gué, les passages ont usé la berge en pente douce
+        float ramp = Water(k) + .03f + MathF.Max(0, d - .35f) * .27f; if (ramp < h) h += (ramp - h) * Smoothstep(2.6f, 1.0f, tr) * Smoothstep(9, 7, d); if (d > 2.2f) return h; float wide = .55f + .45f * Noise.Fbm(k * .11f, 3.7f, 2, 90), deep = .05f + .16f * Noise.Fbm(k * .16f, 9.1f, 2, 91); float t = Water(k) - deep * (1 - MathF.Pow(MathF.Min(1, d / wide), 2)) + MathF.Max(0, d - wide) * .55f + (Noise.Fbm(x * 2.2f, z * 2.2f, 2, 92) - .5f) * .07f;
         return h + (MathF.Min(h, t) - h) * Smoothstep(2.2f, 1.1f, d);
     }
 

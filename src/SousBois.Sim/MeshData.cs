@@ -1,7 +1,7 @@
 using System.Numerics;
 namespace SousBois.Sim;
 
-/// <summary>Maillage en mémoire, sans Godot. Couleur : r balancement, g phase, b frémissement, a ombre propre.</summary>
+/// <summary>Maillage en mémoire, indépendant du moteur. Couleur : r balancement, g phase, b frémissement, a ombre propre.</summary>
 public sealed class MeshData
 {
     public readonly List<Vector3> P = []; public readonly List<Vector3> N = []; public readonly List<Vector4> T = []; public readonly List<Vector2> U = []; public readonly List<Vector2> U2 = []; public readonly List<Vector4> C = []; public readonly List<int> I = []; /// <summary>Décalage de chaque sommet par rapport à son point d'attache (cartes et herbes).</summary>

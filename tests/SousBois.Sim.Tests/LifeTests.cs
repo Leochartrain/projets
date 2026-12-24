@@ -1,0 +1,33 @@
+using System.Numerics;
+using SousBois.Sim;
+using Xunit;
+
+/// <summary>Ce que le brief promet : des animaux présents, avec leur voix à eux, qui réagissent au promeneur.</summary>
+public class LifeTests
+{
+    [Theory, InlineData(Season.Spring), InlineData(Season.Summer), InlineData(Season.Autumn), InlineData(Season.Winter)]
+    public void Cinq_minutes_sans_anomalie(Season s)
+    {
+        var f = Site.Of(s).Morning(77); var far = new List<string>(); int cries = 0; f.Heard += c =>
+        {
+            cries++; Vector3? at = c.Who switch { Bird b => b.Pos, Mammal m => m.Pos, Owl o => o.Pos, _ => null }; if (at is { } a && Vector3.Distance(a, c.P) > 1.5f) far.Add($"{c.Kind} {c.Call} à {Vector3.Distance(a, c.P):0.0} m"); if (c.Who is Bird x && !f.Birds.Birds.Contains(x) && f.Birds.Nest?.Chicks.Contains(x) != true) far.Add($"{c.Kind} : oiseau absent");
+        };
+        Site.Live(f, 300, each: t => { if ((int)(t * 30) % 90 != 0) return; foreach (var b in f.Birds.Birds) { Assert.True(Site.Finite(b.Pos), b.Skin); Assert.True(b.Pos.Y > f.Relief.Height(b.Pos.X, b.Pos.Z) - .1f, $"{b.Skin} sous terre ({b.Doing})"); } foreach (var m in f.Mammals) { Assert.True(float.IsFinite(m.P.X + m.P.Y), m.Skin); Assert.True(m.Gone || Relief.Inside(m.P.X, m.P.Y, 0), $"{m.Skin} hors de la forêt"); } });
+        Assert.True(cries > 5, $"{cries} cris en cinq minutes"); Assert.True(far.Count == 0, string.Join(" ; ", far.Distinct().Take(6)));
+    }
+    [Fact] public void Deux_oiseaux_n_ont_jamais_la_meme_voix() { foreach (var s in Enum.GetValues<Season>()) { var f = Site.Of(s).Morning(5); var g = f.Birds.Birds.Where(b => b.Voice != null).GroupBy(b => b.Voice).Where(x => x.Count() > 1).Select(x => $"{x.Key!.Id} : {string.Join(", ", x.Select(b => b.Skin))}").ToList(); Assert.True(g.Count == 0, $"{s} : {string.Join(" ; ", g)}"); } }
+    [Fact] public void Chaque_voix_est_celle_de_l_espece() { var f = Site.Of(Season.Spring).Morning(5); foreach (var b in f.Birds.Birds) if (b.Voice is { } v) Assert.StartsWith(b.K.Name, v.Id); }
+    [Fact] public void Quand_on_court_la_foret_se_vide()
+    {
+        float Near(float speed) { var f = Site.Of(Season.Spring).Morning(31); Site.Live(f, 60); double n = 0; int k = 0; Site.Live(f, 100, 40, speed, 0, t => { if (t < 10) return; k++; n += f.Birds.Birds.Count(b => b.Brood == null && Vector3.Distance(b.Pos, f.Walker.P) < 14 && b.Pos.Y < f.Walker.P.Y + 6); }); return (float)(n / k); }
+        float walk = Near(.8f), run = Near(3.4f); Assert.True(run < walk * .75f + .05f, $"oiseaux proches : {walk:0.00} en marchant, {run:0.00} en courant");
+    }
+    [Fact] public void Le_chevreuil_fuit_le_coureur()
+    {
+        var f = Site.Of(Season.Spring).Morning(12); Site.Live(f, 40); var m = f.Mammals.First(x => x.Skin is "chevrette" or "brocard"); var p0 = m.P; bool fled = false; const float dt = 1 / 30f;
+        for (float t = 0; t < 40 && !fled; t += dt) { var dir = Vector2.Normalize(m.P - (p0 + new Vector2(60, 0))); var p = p0 + new Vector2(60, 0) + dir * 3.4f * t; f.Walker = new() { Present = true, P = new(p.X, f.Relief.Height(p.X, p.Y) + 1.65f, p.Y), Speed = 3.4f, Noise = f.StepNoise(p, 3.4f, false) }; f.Step(dt); fled = m.Mind.Mood >= Mood.Avoid; }
+        Assert.True(fled); Assert.True(Vector2.Distance(m.P, new(f.Walker.P.X, f.Walker.P.Z)) > 8, "fuite trop tardive");
+    }
+    [Fact] public void Les_merles_nourrissent_leur_nichee() { var f = Site.Of(Season.Spring).Morning(3); Assert.NotNull(f.Birds.Nest); Site.Live(f, 900); Assert.True(f.Birds.Nest!.Fed >= 4, $"{f.Birds.Nest.Fed} becquées en un quart d'heure"); }
+    [Fact] public void Des_petits_au_printemps_et_pas_en_hiver() { var s = Site.Of(Season.Spring).Morning(5); Assert.Contains(s.Mammals, m => m.Skin == "faon"); Assert.Contains(s.Mammals, m => m.Skin == "marcassin"); Assert.Contains(s.Mammals, m => m.Skin == "renardeau"); Assert.NotEmpty(s.Birds.Nest!.Chicks); Assert.NotEmpty(s.Birds.Owl!.Young); var w = Site.Of(Season.Winter).Morning(5); Assert.DoesNotContain(w.Mammals, m => m.Skin is "faon" or "renardeau"); Assert.Empty(w.Birds.Nest?.Chicks ?? []); }
+}
