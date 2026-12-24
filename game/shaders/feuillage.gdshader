@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
+render_mode cull_disabled, depth_draw_opaque, world_vertex_coords, alpha_to_coverage;
 #include "foret.gdshaderinc"
 #include "feuille.gdshaderinc"
 uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -21,15 +21,15 @@ void fragment() {
 	float wood = leaves3d ? 0.0 : smoothstep(0.965, 0.985, id); float a = c.a * (1.0 + max(0.0, lv) * 0.20);
 	// chute des feuilles une à une ; de loin, la carte s'éclaircit d'autant
 	float gone = step(v_amount, id) * (1.0 - wood); float farther = smoothstep(1.2, 2.6, lv); a *= mix(1.0 - gone, mix(0.62, 1.0, v_amount) * step(0.02, v_amount), leaves3d ? 0.0 : farther);
-	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.5; ALPHA_ANTIALIASING_EDGE = 0.32; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex_c, 0));
 	float r = hash1(id * 7.0 + v_i.x), t = v_i.x; vec3 leaf = c.rgb;
 	vec3 grn = mix(spring, summer, smoothstep(0.55, 1.0, g_season.x)) * mix(vec3(0.90, 0.94, 0.85), vec3(1.10, 1.05, 1.02), t);
 	float lum = dot(leaf, vec3(0.3, 0.59, 0.11)); float fall = clamp(g_season.y * 1.7 - 0.7 * fract(t * 3.7 + r * 0.35 + v_shade * 0.2), 0.0, 1.0) * (1.0 - evergreen);
 	vec3 col = mix(leaf * grn, lum * 1.9 * mix(fall_a, fall_b, clamp(r * 0.7 + t * 0.6 - 0.1, 0.0, 1.0)), fall); col = mix(col, c.rgb, wood);
 	vec3 nm = leaves3d ? vec3(n.rg * 2.0 - 1.0, 1.0) : vec3(n.rg * 2.0 - 1.0, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 0.9;
 	float sno = g_season.z * smoothstep(0.45, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5 + (r - 0.5) * 0.5); col = mix(col, vec3(0.8, 0.83, 0.88), sno * 0.9);
-	ALBEDO = col * (0.88 + 0.24 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.30, 1.05, v_shade * v_shade);
-	vec3 pn = normalize(TANGENT * nm.x * 1.3 + BINORMAL * nm.y * 1.3 + NORMAL * nm.z); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(pn, 0.0)).xyz + vec3(0.0, 0.15, 0.0)); vec3 amb = ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * trans * 0.45 * (1.0 - wood); IRRADIANCE = vec4(amb * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.32, 1.0);
+	ALBEDO = col * (0.88 + 0.24 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.42, 1.10, v_shade * v_shade);
+	vec3 pn = normalize(TANGENT * nm.x * 1.3 + BINORMAL * nm.y * 1.3 + NORMAL * nm.z); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(pn, 0.0)).xyz + vec3(0.0, 0.15, 0.0)); vec3 amb = ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * trans * mix(0.95, 0.55, smoothstep(0.7, 1.0, g_season.x)) * (1.0 - wood) * (1.0 - sno); IRRADIANCE = vec4(amb * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.32, 1.0);
 	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.4); v_t = trans * (1.0 - wood) * (1.0 - sno); MIST(v_w, v_cov.g);
 }
 

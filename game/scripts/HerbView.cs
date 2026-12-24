@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Godot;
 using SousBois.Sim;
 namespace SousBois;
@@ -5,12 +6,12 @@ namespace SousBois;
 /// <summary>Plantes basses et feuilles mortes : cases de 4 m remplies à l'approche, niveaux de détail plante par plante.</summary>
 public sealed class HerbView
 {
-    sealed record Kind(Herb Herb, int Variants, float[] Ranges, string? Atlas, bool Lying, float[] Season, float[] Dry, float Gloss, bool Shadow);
+    sealed record Kind(Herb Herb, int Variants, float[] Ranges, string? Atlas, bool Lying, float[] Season, float[] Dry, float Gloss, bool Shadow, float Wide = 0, float High = 0, int Pack = 0);   // Wide, High, Pack : carte lointaine (m, touffes par carte)
     static readonly Kind[] Kinds =
     [   //                    variantes portées de détail       planche        à plat  présence p/é/a/h       desséché p/é/a/h
-        new(Herb.Leaves, 6, [4, 12.5f], "morte", true, [1, .8f, 1, .8f], [0, 0, 0, 0], .80f, false), new(Herb.Bluebell, 5, [3.4f, 10, 44], null, false, [1, .35f, 0, 0], [0, .9f, 1, 1], .45f, false), new(Herb.Anemone, 4, [3.5f, 18], null, false, [.8f, 0, 0, 0], [0, 1, 1, 1], .6f, false), new(Herb.Stitchwort, 4, [3.5f, 20], null, false, [1, .3f, 0, 0], [0, .5f, 1, 1], .6f, false),
-        new(Herb.Lily, 4, [3.5f, 18], null, false, [1, 1, .4f, 0], [0, .1f, 1, 1], .5f, false), new(Herb.Woodruff, 3, [3, 12], null, false, [1, .9f, .3f, 0], [0, .1f, .8f, 1], .6f, false), new(Herb.Fern, 6, [6.5f, 24, 70], "fougere", false, [1, 1, .85f, .5f], [0, 0, .85f, 1], .6f, true), new(Herb.Bramble, 5, [6, 48], "noisetier", false, [1, 1, .9f, .45f], [0, 0, .25f, .5f], .45f, true),
-        new(Herb.Ivy, 4, [5, 22], "lierre", false, [1, 1, 1, 1], [0, 0, 0, 0], .34f, false), new(Herb.Sedge, 5, [4, 14, 48], null, false, [1, 1, .9f, .6f], [0, .1f, .5f, .8f], .5f, false), new(Herb.Seedling, 6, [6, 20], "hetre", false, [1, 1, .8f, .15f], [0, 0, .9f, 1], .5f, false), new(Herb.Twigs, 6, [14], null, true, [1, 1, 1, .7f], [0, 0, 0, 0], .9f, false), new(Herb.Sorrel, 3, [9], null, false, [1, 1, .5f, 0], [0, 0, .3f, 1], .6f, false), new(Herb.Mushroom, 6, [7, 18], null, false, [0, .05f, 1, 0], [0, 0, 0, 0], .42f, false),
+        new(Herb.Leaves, 6, [4, 12.5f], "morte", true, [1, .8f, 1, .30f], [0, 0, 0, 0], .80f, false), new(Herb.Bluebell, 5, [3.2f, 9, 58], null, false, [1, .35f, 0, 0], [0, .9f, 1, 1], .45f, false, 1.0f, .42f, 4), new(Herb.Anemone, 4, [3.5f, 8, 26], null, false, [.8f, 0, 0, 0], [0, 1, 1, 1], .6f, false, .8f, .26f, 3), new(Herb.Stitchwort, 4, [3.5f, 9, 34], null, false, [1, .3f, 0, 0], [0, .5f, 1, 1], .6f, false, .8f, .42f, 3),
+        new(Herb.Lily, 4, [3.5f, 18], null, false, [1, 1, .4f, 0], [0, .1f, 1, 1], .5f, false), new(Herb.Woodruff, 3, [3, 12], null, false, [1, .9f, .3f, 0], [0, .1f, .8f, 1], .6f, false), new(Herb.Fern, 6, [6.5f, 24, 70], "fougere", false, [1, 1, .85f, .10f], [0, 0, .85f, 1], .6f, true), new(Herb.Bramble, 5, [6, 48], "noisetier", false, [1, 1, .9f, .45f], [0, 0, .25f, .5f], .45f, true),
+        new(Herb.Ivy, 4, [5, 22], "lierre", false, [1, 1, 1, 1], [0, 0, 0, 0], .34f, false), new(Herb.Sedge, 5, [4, 11, 50], null, false, [1, 1, .9f, .6f], [0, .1f, .5f, .8f], .5f, false, .7f, .42f, 3), new(Herb.Seedling, 6, [6, 20], "hetre", false, [1, 1, .8f, .15f], [0, 0, .9f, 1], .5f, false), new(Herb.Twigs, 6, [14], null, true, [1, 1, 1, .7f], [0, 0, 0, 0], .9f, false), new(Herb.Sorrel, 3, [9], null, false, [1, 1, .5f, 0], [0, 0, .3f, 1], .6f, false), new(Herb.Mushroom, 6, [7, 18], null, false, [0, .05f, 1, 0], [0, 0, 0, 0], .42f, false),
     ];
     readonly HerbMap _map; readonly Batch[][][] _b; readonly List<(ShaderMaterial M, int K)> _mats = []; readonly Dictionary<(int, int), float[][][]> _cells = []; readonly List<(int, int, float)> _todo = []; readonly List<(int I, int J)> _ring; Season _season;
     public int Triangles { get { int t = 0; foreach (var k in _b) foreach (var l in k) foreach (var b in l) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
@@ -24,12 +25,32 @@ public sealed class HerbView
             {
                 _b[k][l] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++)
                 {
-                    string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; var m = Gfx.Mat("herbe", ("textured", atlas != null), ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
+                    string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; bool card = q.Pack > 0 && l == q.Ranges.Length - 1; var m = Gfx.Mat(atlas != null || card ? "herbe_decoupe" : "herbe", ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
+                    if (card) { var (tc, tn) = Card(q, F); m.SetShaderParameter("tex_c", tc); m.SetShaderParameter("tex_n", tn); _mats.Add((m, k)); _b[k][l][v] = new(root, Gfx.Mesh(Cross(q, v), m)); continue; }
                     if (atlas != null) { m.SetShaderParameter("tex_c", Gfx.Tex($"feuilles/{atlas}_feuille_c.png")); m.SetShaderParameter("tex_n", Gfx.Tex($"feuilles/{atlas}_feuille_n.png")); } _mats.Add((m, k)); _b[k][l][v] = new(root, Gfx.Mesh(HerbMesh.Make(q.Herb, v, l, F), m), false, q.Shadow && l == 0);
                 }
             }
         }
         _ring = [.. from i in Enumerable.Range(-20, 41) from j in Enumerable.Range(-20, 41) where i * i + j * j < 400 orderby i * i + j * j select (i, j)];
+    }
+    readonly Dictionary<Herb, (Texture2D, Texture2D)> _cards = [];
+    /// <summary>Quatre touffes photographiées de face sur une planche : les plantes de près, vues de loin.</summary>
+    (Texture2D, Texture2D) Card(Kind q, Func<string, Foliage> f)
+    {
+        if (_cards.TryGetValue(q.Herb, out var t)) return t; const int w = 512; int h = (int)(w * q.High / q.Wide / 8) * 8; var c = Image.CreateEmpty(w * 2, h * 2, false, Image.Format.Rgba8); var n = Image.CreateEmpty(w * 2, h * 2, false, Image.Format.Rgba8); var one = new (byte[], byte[])[4];
+        Parallel.For(0, 4, a => { var s = new Sprite(w, h, q.Wide, q.High); var r = new Random(a * 77 + (int)q.Herb); for (int k = 0; k < q.Pack; k++) { float room = q.Wide * .5f - .38f, x = q.Pack == 1 ? 0 : (k + .5f) / q.Pack * 2 * room - room; s.Draw(HerbMesh.Make(q.Herb, r.Next(q.Variants), 0, f), new(x, 0, (float)r.NextDouble() * .3f - .15f), (float)r.NextDouble() * 6.28f, .9f + .2f * (float)r.NextDouble()); } one[a] = s.Pack(); });
+        for (int a = 0; a < 4; a++) { var at = new Vector2I(a % 2 * w, a / 2 * h); var all = new Rect2I(0, 0, w, h); c.BlitRect(Image.CreateFromData(w, h, false, Image.Format.Rgba8, one[a].Item1), all, at); n.BlitRect(Image.CreateFromData(w, h, false, Image.Format.Rgba8, one[a].Item2), all, at); }
+        c.GenerateMipmaps(); n.GenerateMipmaps(); c.Compress(Image.CompressMode.S3Tc, Image.CompressSource.Srgb); n.Compress(Image.CompressMode.S3Tc); return _cards[q.Herb] = (ImageTexture.CreateFromImage(c), ImageTexture.CreateFromImage(n));
+    }
+    static MeshData Cross(Kind q, int v)
+    {
+        var m = new MeshData(); var uv = new System.Numerics.Vector2(v % 4 % 2, v % 4 / 2) * .5f; float id = Noise.Rnd(v, 91); for (int k = 0; k < 3; k++)
+        {
+            float a = k * MathF.PI / 3 + v, cx = MathF.Cos(a), cz = MathF.Sin(a); var side = new System.Numerics.Vector3(cx, 0, cz); var off = new System.Numerics.Vector3(-cz, 0, cx) * ((k - 1) * .10f * q.Wide); int f = m.P.Count;
+            for (int j = 0; j < 4; j++) { float x = j is 1 or 2 ? .5f : -.5f, y = j >= 2 ? 1 : 0; var p = off + side * (x * q.Wide) + System.Numerics.Vector3.UnitY * (y * q.High); m.Add(p, System.Numerics.Vector3.Normalize(new(-cz * .35f, 1, cx * .35f)), new(side, 1), uv + new System.Numerics.Vector2(x + .5f, 1 - y) * .5f, new(1, 1, 1, .7f), new(y * q.High, id)); m.O.Add(p); }
+            m.Tri(f, f + 1, f + 2); m.Tri(f, f + 2, f + 3);
+        }
+        return m;
     }
     public void SetSeason(Season s) { _season = s; foreach (var (m, k) in _mats) { m.SetShaderParameter("presence", Kinds[k].Season[(int)s] * 1.05f); m.SetShaderParameter("dry", Kinds[k].Dry[(int)s]); if (Kinds[k].Herb == Herb.Leaves) m.SetShaderParameter("tint", s switch { Season.Autumn => new Vector3(1.35f, 1.0f, .62f), Season.Spring => new(.68f, .70f, .74f), Season.Summer => new(.74f, .73f, .74f), _ => new(.75f, .72f, .70f) }); } }
 

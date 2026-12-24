@@ -41,7 +41,7 @@ public sealed class Forest
     Species Pick(float x, float z, float h, Random rnd)
     {
         float wet = _r.Wet(x, z), sl = _r.Slope(x, z), n = Noise.Fbm(x * .018f, z * .018f, 3, 41), g = Noise.Fbm(x * .03f, z * .03f, 2, 77); bool west = z * .9f + x < -28;
-        float oak = (west ? .34f : .62f) * (h > 24 ? 1.35f : .55f) * (.6f + n), beech = (west ? .62f : .34f) * (h > 14 ? 1.2f : .9f) * (1.5f - n) * (1 - wet * .4f), horn = (.10f + wet * .55f) * (h < 26 ? 1.4f : .25f), birch = (h is > 10 and < 27 ? .10f : 0) * (g > .55f ? 3 : .4f), pine = !west && z > 40 && g < .42f && h > 21 ? .75f : .015f;
+        float oak = (west ? .34f : .62f) * (h > 24 ? 1.35f : .55f) * (.6f + n), beech = (west ? .62f : .34f) * (h > 14 ? 1.2f : .9f) * (1.5f - n) * (1 - wet * .4f), horn = (.10f + wet * .55f) * (h < 26 ? 1.4f : .25f), birch = (h is > 9 and < 29 ? .22f : 0) * (g > .53f ? 4 : .5f), pine = !west && z > 40 && g < .42f && h > 21 ? .75f : .015f;
         float q = (float)rnd.NextDouble() * (oak + beech + horn + birch + pine); if ((q -= oak) < 0) return Species.Oak; if ((q -= beech) < 0) return Species.Beech; if ((q -= horn) < 0) return Species.Hornbeam; return (q -= birch) < 0 ? Species.Birch : Species.Pine;
     }
 
@@ -58,7 +58,7 @@ public sealed class Forest
         void Model(Species s, Foliage fo, params (float h, float c)[] a) { foreach (var (h, c) in a) ShrubModels.Add(new Tree(s, ShrubModels.Count * 37 + 3, h, c, fo)); }
         Model(Species.Beech, FoliageOf(Species.Beech), (.7f, .28f), (1.2f, .5f), (1.9f, .8f), (2.8f, 1.15f), (4.0f, 1.5f), (1.5f, .75f), (5.5f, 1.8f));
         Model(Species.Holly, FoliageOf(Species.Holly), (.6f, .3f), (1.2f, .55f), (2.0f, .8f), (3.1f, 1.15f), (4.6f, 1.5f));
-        Model(Species.Hazel, FoliageOf(Species.Hazel), (3.4f, 1.6f), (4.4f, 2.0f), (2.6f, 1.2f)); Model(Species.Hornbeam, FoliageOf(Species.Hornbeam), (1.6f, .7f), (3.0f, 1.2f));
+        Model(Species.Hazel, FoliageOf(Species.Hazel), (3.4f, 1.6f), (4.4f, 2.0f), (2.6f, 1.2f)); Model(Species.Hornbeam, FoliageOf(Species.Hornbeam), (1.6f, .7f), (3.0f, 1.2f), (6.5f, 2.0f), (9f, 2.6f)); Model(Species.Beech, FoliageOf(Species.Beech), (7.2f, 2.3f), (9.5f, 2.9f), (6.2f, 2.5f));
         var grid = new Dictionary<(int, int), List<Vector2>>(); bool Free(float x, float z, float d) { int i = (int)MathF.Floor(x / 3), j = (int)MathF.Floor(z / 3); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (grid.TryGetValue((i + a, j + b), out var l)) foreach (var p in l) if (Vector2.DistanceSquared(p, new(x, z)) < d * d) return false; return true; }
         void Take(float x, float z) { var k = ((int)MathF.Floor(x / 3), (int)MathF.Floor(z / 3)); if (!grid.TryGetValue(k, out var l)) grid[k] = l = []; l.Add(new(x, z)); }
         foreach (var t in Trees) Take(t.X, t.Z); float R(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
@@ -66,6 +66,11 @@ public sealed class Forest
             {
                 float px = x + R(-.5f, .5f), pz = z + R(-.5f, .5f), d = Relief.Inside(px, pz) ? _r.Holly(px, pz) : 0; if (d < .42f || rnd.NextDouble() > .5 || _r.TrailAt(px, pz) < 1.3f || _r.StreamAt(px, pz) < 1 || !Free(px, pz, 1.1f)) continue; Put(Shrubs, ShrubModels, Species.Holly, px, pz, Math.Clamp(_r.HollyTop(px, pz) * R(.6f, 1), .6f, 5), rnd); Take(px, pz);
             }
+        for (int k = 0; k < 9000; k++)   // gaulis
+        {
+            float x = R(-205, 235), z = R(-215, 235); if (!Relief.Inside(x, z)) continue; float tr = _r.TrailAt(x, z), n = Noise.Fbm(x * .035f + 60, z * .035f, 3, 19), wet = _r.Wet(x, z); if (tr < 2.6f || _r.StreamAt(x, z) < 1.6f || n < .47f || rnd.NextDouble() > (n - .45f) * 6 || !Free(x, z, 2.7f)) continue;
+            Put(Shrubs, ShrubModels, wet > .3f && rnd.NextDouble() < .6 || rnd.NextDouble() < .25 ? Species.Hornbeam : Species.Beech, x, z, R(5.2f, 10.5f), rnd); Take(x, z);
+        }
         for (int k = 0; k < 26000; k++)
         {
             float x = R(-205, 235), z = R(-215, 235); if (!Relief.Inside(x, z)) continue; float can = _r.Canopy(x, z), tr = _r.TrailAt(x, z), st = _r.StreamAt(x, z), n = Noise.Fbm(x * .055f, z * .055f, 3, 9), wet = _r.Wet(x, z), far = MathF.Sqrt(x * x + z * z); if (tr < .95f || st < 1.2f || can < 2 && far > 150) continue;

@@ -104,7 +104,7 @@ def fougere():
 ESP = {
  "hetre":     dict(f=lambda: extraire("LeafSet024", garde=[0,1,2,3,4,5,6,8]), l=.072, axe=1.0, pas=.058, ang=52, cadet=.50, pasf=.024, af=58, plat=.22, bois=(92,80,70), ep=.0034),
  "charme":    dict(f=lambda: extraire("LeafSet014"), l=.078, axe=1.0, pas=.060, ang=54, cadet=.48, pasf=.027, af=55, plat=.26, bois=(84,74,62), ep=.0030),
- "chene":     dict(f=lambda: extraire("LeafSet016"), l=.092, axe=.95, pas=.082, ang=52, cadet=.46, pasf=.046, af=52, plat=.60, bois=(98,90,78), ep=.0045, bouquet=6),
+ "chene":     dict(f=lambda: extraire("LeafSet016"), l=.080, axe=.95, pas=.070, ang=50, cadet=.46, pasf=.032, af=50, plat=.62, bois=(98,90,78), ep=.0042, bouquet=4),
  "noisetier": dict(f=lambda: extraire("LeafSet009"), l=.090, axe=.95, pas=.085, ang=55, cadet=.48, pasf=.044, af=62, plat=.35, bois=(110,92,72), ep=.0038),
  "bouleau":   dict(f=lambda: bouleau(extraire("LeafSet014")), l=.046, axe=1.0, pas=.050, ang=44, cadet=.50, pasf=.026, af=55, plat=.55, bois=(74,52,46), ep=.0022),
  "houx":      dict(f=houx, l=.068, axe=.80, pas=.062, ang=54, cadet=.42, pasf=.021, af=58, plat=.65, bois=(70,84,48), ep=.0050),
@@ -141,9 +141,9 @@ def rameau(nom, p, fs, graine, taille=1024):
         while q < lon:
             i = min(len(pts) - 2, int(q / lon * (len(pts) - 1))); f = q / lon * (len(pts) - 1) - i; x = pts[i][0] * (1 - f) + pts[i+1][0] * f; y = pts[i][1] * (1 - f) + pts[i+1][1] * f
             a = math.degrees(math.atan2(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1])); g = p["l"] * rng.uniform(.68, 1.12) * (1 - .28 * (q / lon) ** 3)
-            L.append((x, y, a + s * (p["af"] + rng.normal(0, 9)), g, rng.random())); s = -s; q += p["pasf"] * rng.uniform(.75, 1.3)
+            L.append((x, y, a + s * (p["af"] + rng.normal(0, 14)), g, rng.random())); s = -s; q += p["pasf"] * rng.uniform(.75, 1.3)
         a = fin; n = p.get("bouquet", 1)
-        for k in range(n): L.append((pts[-1][0], pts[-1][1], a + ((k - (n - 1) / 2) * 42 if n > 1 else rng.normal(0, 8)), p["l"] * rng.uniform(.8, 1.15), rng.random()))
+        for k in range(n): L.append((pts[-1][0], pts[-1][1], a + ((k - (n - 1) / 2) * 40 + rng.normal(0, 17) if n > 1 else rng.normal(0, 8)), p["l"] * (rng.uniform(.5, 1.12) if n > 1 else rng.uniform(.8, 1.15)), rng.random()))
     while d < long * .97:
         i = min(len(pts) - 2, int(d / long * (len(pts) - 1))); a = math.degrees(math.atan2(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1])); u = d / long
         l2 = p["axe"] * p["cadet"] * (1 - .80 * u) * rng.uniform(.72, 1.12) * min(1, .55 + u * 3)

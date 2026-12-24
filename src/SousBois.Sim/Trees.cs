@@ -179,7 +179,7 @@ public sealed class Tree
                 foreach (int i in stackalloc[] { 0, 1, 3, 5 })
                 {
                     float y = i == 0 ? .02f : i == 1 ? .22f : i == 3 ? .62f : .985f, c = curl * y * y; var mid = p + d * (y * g) - up * (c * g * .5f);
-                    foreach (int e in stackalloc[] { 0, 1, 2 }) { float x = e == 0 ? pr[i].X : e == 2 ? pr[i].Y : .5f; float w = (x - .5f) * asp * g; var n = Vector3.Normalize(up + d * (c * .9f) - sd * (e - 1) * fold * -1); m.Add(mid + sd * w + up * (MathF.Abs(w) * fold), n, new(sd, 1), uo + new Vector2(x * us.X, (1 - y) * us.Y), new(col.X, id, 1, col.W), new(t + y * g, s.Phase)); }
+                    foreach (int e in stackalloc[] { 0, 1, 2 }) { float half = MathF.Max(i is 0 or 5 ? .13f : 0, (pr[i].Y - pr[i].X) * .5f * (i is 1 or 3 ? 1.20f : 1.05f) + .02f), mx = (pr[i].X + pr[i].Y) * .5f, x = e == 0 ? MathF.Max(0, mx - half) : e == 2 ? MathF.Min(1, mx + half) : .5f; float w = (x - .5f) * asp * g; var n = Vector3.Normalize(up + d * (c * .9f) - sd * (e - 1) * fold * -1); m.Add(mid + sd * w + up * (MathF.Abs(w) * fold), n, new(sd, 1), uo + new Vector2(x * us.X, (1 - y) * us.Y), new(col.X, id, 1, col.W), new(t + y * g, s.Phase)); }
                     if (i > 0) { int b = m.P.Count - 3, a = b - 3; m.Tri(a, b, a + 1); m.Tri(a + 1, b, b + 1); m.Tri(a + 1, b + 1, a + 2); m.Tri(a + 2, b + 1, b + 2); }
                 }
             }

@@ -5,6 +5,7 @@ global uniform sampler2D g_noise : filter_linear_mipmap, repeat_enable;
 global uniform highp sampler2D g_height : filter_linear, repeat_disable;  // relief au pas de 25 cm
 global uniform sampler2D g_map_a : filter_linear_mipmap, repeat_disable;  // sentier, boue, mousse, ombre des souches
 global uniform sampler2D g_map_b : filter_linear_mipmap, repeat_disable;  // chêne, eau, terre nue, lit du ruisseau
+global uniform sampler2D g_map_c : filter_linear_mipmap, repeat_disable;  // jacinthes, verdure basse, ronces et fougères
 global uniform vec3 g_to_sun; global uniform vec3 g_sun_x; global uniform vec3 g_sun_y;
 global uniform vec3 g_sun; global uniform vec3 g_sky; global uniform vec3 g_canopy; global uniform vec3 g_floor;
 global uniform vec3 g_cam;
@@ -28,20 +29,23 @@ vec2 cover(vec3 w, float far) {
 }
 // Taches de soleil : la part t de la surface est éclairée, le motif dérive avec le vent dans les cimes.
 float flecks(vec3 w, float t, float lod) {
+	t = clamp(t, 0.0, 1.0);
 	vec2 uv = vec2(dot(w, g_sun_x), dot(w, g_sun_y)); float k = g_wind.w;
 	uv += vec2(sin(k * 0.9 + uv.y * 0.35), cos(k * 0.7 + uv.x * 0.3)) * 0.10 * g_wind.z;
-	float n = textureLod(g_flecks, uv / 10.0, lod).r; float s = 0.16 * min(1.0, 6.0 * min(t, 1.0 - t)) + 0.001;
+	float n = textureLod(g_flecks, uv / 10.0, lod).r; float s = 0.30 * min(1.0, 4.0 * min(t, 1.0 - t)) + 0.001;
 	return smoothstep(1.0 - t - s, 1.0 - t + s, n) ;
 }
 float sunlight(vec3 w, float t, float dist) { return mix(flecks(w, t, 0.0), t, smoothstep(45.0, 110.0, dist)); }
 
 // Lumière d'ambiance : ciel par les trouées, vert transmis par les cimes, rebond du sol.
 vec3 ambient(vec3 n, float sky) {
+	sky = clamp(sky, 0.0, 1.0);
 	float up = n.y * 0.5 + 0.5;
-	return g_sky * sky * (0.16 + 1.10 * up * up) + g_canopy * (0.20 + 0.80 * sqrt(sky)) * (0.25 + 0.75 * up) + g_floor * (1.0 - up) * (0.12 + sky) * 0.8;
+	return g_sky * sky * (0.34 + 0.98 * up * up) + g_canopy * (0.20 + 0.80 * sqrt(sky)) * (0.35 + 0.65 * up) + g_floor * (1.0 - up) * (0.12 + sky) * 0.9;
 }
 // Brume : plus claire vers le soleil et dans les trouées.
 vec4 mist(vec3 w, float sky) {
+	sky = clamp(sky, 0.0, 1.0);
 	vec3 d = w - g_cam; float l = length(d); d /= l; float m = max(dot(d, g_to_sun), 0.0);
 	float low = exp(-max(0.0, w.y - 1.5) * 0.16); float a = 1.0 - exp(-l * g_fog.a * (0.55 + 1.7 * low));
 	return vec4(g_fog.rgb * (0.55 + 0.9 * sqrt(sky)) + g_sun * (0.012 + 0.10 * pow(m, 5.0)) * (0.35 + sky), a);

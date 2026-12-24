@@ -45,6 +45,10 @@ g_map_b={
 "type": "sampler2D",
 "value": ""
 }
+g_map_c={
+"type": "sampler2D",
+"value": ""
+}
 g_to_sun={
 "type": "vec3",
 "value": Vector3(0, 1, 0)

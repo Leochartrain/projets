@@ -67,8 +67,8 @@ public sealed class TreesView
         }
         for (int i = 0; i < _f.Shrubs.Count; i++)
         {
-            var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 125) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 34 && Shades(v, new(p.X, p.Y, p.Z), down, MathF.Min(14, p.H / MathF.Max(rise, .05f)), c, 30)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
-            if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < 30) m.Wood[d < 8 ? 0 : 1].Add(t, i); if (m.Near != null && d < NearCut + .5f) { m.Near.Add(t, i); m.Twigs!.Add(t, i); }
+            var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > (p.H > 4.5f ? 190 : 125)) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 34 && Shades(v, new(p.X, p.Y, p.Z), down, MathF.Min(14, p.H / MathF.Max(rise, .05f)), c, 30)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
+            if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < (p.H > 4.5f ? 60 : 30)) m.Wood[d < 8 ? 0 : d < 30 ? 1 : 2].Add(t, i); if (m.Near != null && d < NearCut + .5f) { m.Near.Add(t, i); m.Twigs!.Add(t, i); }
             if (m.Near == null || d > NearCut - .6f) m.Cards[d < LodS[1] ? 0 : d < LodS[2] ? 1 : d < LodS[3] ? 2 : 3].Add(t, i);
         }
         foreach (var b in _all) b.End();
