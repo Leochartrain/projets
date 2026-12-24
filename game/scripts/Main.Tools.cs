@@ -9,7 +9,7 @@ public sealed partial class Main
     /// <summary>Distance le long du sentier, angle par rapport à la marche, inclinaison, hauteur d'œil, champ.</summary>
     static readonly (string Name, float S, float Yaw, float Pitch, float Eye, float Fov)[] Views = [("depart", 6, 0, -4, 1.66f, 58), ("sol", 30, 8, -52, 1.2f, 50), ("vallon", 52, 35, -8, 1.66f, 58), ("ruisseau", 78, 50, -18, 1.6f, 58), ("souche", 120, -40, -16, 1.5f, 55), ("amphitheatre", 165, 20, 4, 1.66f, 62), ("cimes", 205, 0, 62, 1.6f, 70), ("versant", 262, -25, -3, 1.66f, 58), ("contrejour", 315, 70, 2, 1.66f, 50), ("houx", 352, -60, -8, 1.5f, 50), ("tronc", 398, 30, 0, 1.6f, 40), ("lisiere", 445, 10, -2, 1.66f, 58)];
 
-    void StartTools() { Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true); if (Has("capture")) StartCapture(); else StartBench(); }
+    void StartTools() { Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true); if (Has("capture")) StartCapture(); else StartBench(); if (Has("sansherbe")) _herbs.Skip = Arg("sansherbe").Split(','); }
     void Aim(float s, float yaw, float pitch, float eye, float fov) { var (p, d) = Relief.OnTrail(s); _walker.P = new(p.X, p.Y); _walker.Yaw = MathF.Atan2(-d.X, -d.Y) - Mathf.DegToRad(yaw); _walker.Pitch = Mathf.DegToRad(pitch); _walker.Eye = eye; _walker.Speed = 0; _cam.Fov = fov; _walker.Place(0); _snap = true; }
 
     void StartCapture()
@@ -22,7 +22,7 @@ public sealed partial class Main
             if (v >= 0 && frame > 4) { gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(GetViewport().GetViewportRid()); cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(GetViewport().GetViewportRid()); n++; }
             if (v < 0 || ++frame >= wait)
             {
-                if (v >= 0) { var img = GetViewport().GetTexture().GetImage(); var f = $"{dir}{list[v].Item1}.png"; img.SavePng(f); GD.Print($"VUE {list[v].Item1,-13} gpu {gpu / Math.Max(1, n):0.0} ms cpu {cpu / Math.Max(1, n):0.0} ms, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000} k triangles, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} appels, video {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} Mo, expo {_eye:0.00}"); }
+                if (v >= 0) { var img = GetViewport().GetTexture().GetImage(); var f = $"{dir}{list[v].Item1}.png"; img.SavePng(f); GD.Print($"VUE {list[v].Item1,-13} gpu {gpu / Math.Max(1, n):0.0} ms cpu {cpu / Math.Max(1, n):0.0} ms, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000} k triangles, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} appels, herbes {_herbs.Triangles / 1000} k, arbres {_trees.Triangles / 1000} k, video {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} Mo, expo {_eye:0.00}"); if (Has("detail")) GD.Print("  " + _herbs.Detail()); }
                 if (++v >= list.Count) { _tool = _ => { }; GetTree().Quit(); return; } var c = list[v]; Aim(c.Item2, c.Item3, c.Item4, c.Item5, c.Item6); frame = 0; gpu = cpu = 0; n = 0;
             }
         };

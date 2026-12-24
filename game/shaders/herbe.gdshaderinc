@@ -15,7 +15,7 @@ void vertex() {
 void fragment() {
 	vec3 alb = v_c.rgb; vec3 nm = vec3(0.0, 0.0, 1.0); float dist = distance(v_w, g_cam);
 #ifdef DECOUPE
-	vec4 c = texture(tex_c, UV); float lv = textureQueryLod(tex_c, UV).x; ALPHA = c.a * (1.0 + max(0.0, lv) * 0.25); ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex_c, 0)); alb *= c.rgb; NORMAL_MAP = vec3(texture(tex_n, UV).rg, 1.0); NORMAL_MAP_DEPTH = 1.0;
+	vec4 c = texture(tex_c, UV); float lv = textureQueryLod(tex_c, UV).x; ALPHA = c.a * (1.0 + max(0.0, lv) * 0.25); ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex_c, 0)); alb *= c.rgb * mix(0.62 + 0.55 * fract(v_r * 5.3 + v_w.x * 0.37), 1.0, smoothstep(14.0, 6.0, dist) * float(!lying)); NORMAL_MAP = vec3(texture(tex_n, UV).rg, 1.0); NORMAL_MAP_DEPTH = 1.0;
 #endif
 	vec4 m = texture(g_map_a, site_uv(v_w.xz)); alb *= tint; float lum = dot(alb, vec3(0.3, 0.59, 0.11)); alb = mix(alb, lum * vec3(1.75, 1.0, 0.42), clamp(dry * 1.6 - 0.6 * v_r, 0.0, 1.0));
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float sno = g_season.z * smoothstep(0.35, 0.85, wn.y + (v_r - 0.5) * 0.5) * smoothstep(0.02, 0.10, v_cov.g + (v_r - 0.5) * 0.08); alb = mix(alb, vec3(0.80, 0.83, 0.88), sno);

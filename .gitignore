@@ -11,3 +11,4 @@ donnees/
 # Photos et sons personnels de Léo
 references/*
 !references/LISEZMOI.md
+__pycache__/
