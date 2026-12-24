@@ -91,12 +91,19 @@ public sealed partial class Main : Node3D
 
     void StartEar(bool offline) { var l = Seasons.Of(Season); Ear = new(this, Fauna, Wind, l.Leaf * (Season == Season.Winter ? 0 : 1), l.Wet, offline); _walker.Foot = side => { float c = MathF.Cos(_walker.Yaw), s = MathF.Sin(_walker.Yaw); Ear.Foot(new(_walker.P.X, _walker.P.Y), _walker.Speed, _walker.Eye < 1.2f, side, new(c, -s)); }; }
     public override void _ExitTree() => Ear?.Close();
-    float _gain => 1.34f * F(Arg("expo", "1"));
+    float _dazzle; (float Sky, float Sun) _seen; float _gain => 1.34f * F(Arg("expo", "1"));
+    /// <summary>Éblouissement de la brume éclairée par le soleil, dans la direction du regard : mêmes densités que brume.gdshader, sans les volutes.</summary>
+    float Glare(Vector3 eye, V3 dir)
+    {
+        float c = Math.Clamp(V3.Dot(dir, _toSun), -1, 1), phase = .1204f / MathF.Pow(1.518f - 1.44f * c, 1.5f), sum = 0, power = 4.4f * Relief.Smoothstep(-.02f, .12f, _toSun.Y); const float step = 4; var o = eye.N();
+        for (int k = 1; k <= 12; k++) { var q = o + dir * (k * step); float h = q.Y - Relief.Height(q.X, q.Z); if (h < 0) break; float low = MathF.Exp(-MathF.Max(0, q.Y - .8f) * .42f) * .5f; sum += (.0045f + .019f * low * MathF.Exp(-h * .35f)) * step * Cover.SunAt(q) * MathF.Exp(-k * .06f); }
+        return sum * phase * power;
+    }
     /// <summary>Met à jour ce qui dépend du regard : niveaux de détail, exposition de l'œil.</summary>
     void Refresh()
     {
         var p = _cam.GlobalPosition; Gfx.Global("g_cam", p); var size = GetViewport().GetVisibleRect().Size; var v = new View(_cam, size.X / size.Y); _ground.Update(v); _trees.Bare = Season == Season.Winter; _trees.Update(v, _toSun.G()); _herbs.Update(v, _snap ? 100000 : 6, Cover, _toSun); _props.Update(v); foreach (var x in _pose) x.Sync(v, 2, Wind, 0); _insects.Sync(v); if (_snap) _webs.Ready(_cam.GlobalPosition); _webs.Sync(v, 58 / _cam.Fov); _ants.Sync(v, 58 / _cam.Fov); _fauna.Sync(v, MathF.Tan(Mathf.DegToRad(29)) / MathF.Tan(Mathf.DegToRad(_cam.Fov) / 2));
-        float g = 0, s = 0; for (int k = 1; k <= 4; k++) { var q = (p + v.F * k * 4).N(); q.Y = MathF.Max(q.Y, Relief.Height(q.X, q.Z) + 1); g += Cover.SkyAt(q) / 4; s += Cover.SunAt(q) / 4; } float want = _exposure * _gain / MathF.Pow(.10f + g * 1.0f + s * .75f + s * s * 1.3f, .62f); _eye = _snap ? want : Mathf.Lerp(_eye, want, 1 - MathF.Exp(-(float)GetProcessDeltaTime() * 1.1f)); _env.TonemapExposure = Has("vus") ? 1 : _eye;
+        float g = 0, s = 0; for (int k = 1; k <= 4; k++) { var q = (p + v.F * k * 4).N(); q.Y = MathF.Max(q.Y, Relief.Height(q.X, q.Z) + 1); g += Cover.SkyAt(q) / 4; s += Cover.SunAt(q) / 4; } float want = _exposure * _gain / MathF.Pow(.10f + g * 1.0f + s * .75f + s * s * 1.3f + (_dazzle = Glare(p, v.F.N())) * 2.4f, .62f); _seen = (g, s); _eye = _snap ? want : Mathf.Lerp(_eye, want, 1 - MathF.Exp(-(float)GetProcessDeltaTime() * 1.1f)); _env.TonemapExposure = Has("vus") ? 1 : _eye;
     }
     bool _snap = true;
 }

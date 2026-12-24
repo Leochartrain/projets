@@ -42,7 +42,12 @@ public class FlockTests
     [Fact] public void La_corneille_reste_aux_cimes_et_fuit_de_loin()
     {
         var f = Site.Of(Season.Winter).Morning(3); var pair = f.Birds.Birds.Where(b => b.K == BirdKind.Crow).ToArray(); Assert.Equal(2, pair.Length); Assert.All(pair, b => Assert.NotNull(b.Voice)); Assert.NotSame(pair[0].Voice, pair[1].Voice); int calls = 0; f.Heard += c => { if (c.Kind == "corneille" && c.Say != null) calls++; }; Site.Live(f, 900, each: t => { foreach (var b in pair) { f.Eye = pair[0].Pos; Assert.True(b.Pos.Y - f.Relief.Height(b.Pos.X, b.Pos.Z) > 12, $"corneille à {b.Pos.Y - f.Relief.Height(b.Pos.X, b.Pos.Z):0} m ({b.Doing})"); } }); Assert.InRange(calls, 8, 120);
-        var c = pair[0]; for (int i = 0; i < 3000 && c.Flying; i++) f.Step(1 / 30f); var w = c.Pos + new Vector3(16, 0, 4); w.Y = f.Relief.Height(w.X, w.Z) + 1.65f; bool fled = false; for (int i = 0; i < 1500 && !fled; i++) { f.Walker = new() { Present = true, P = w, Speed = 1.2f, Noise = .6f }; f.Step(1 / 30f); fled = c.Flying && c.Doing == "s'enfuit"; } Assert.True(fled, "la corneille se laisse approcher");
+        // un marcheur vient de 60 m jusque sous son arbre : elle part avant qu'il y soit
+        var c = pair[0]; for (int a = 0; a < 3; a++)
+        {
+            for (int i = 0; i < 3000 && c.Flying; i++) f.Step(1 / 30f); var to = c.Pos; var from = to + new Vector3(MathF.Cos(a * 2.1f), 0, MathF.Sin(a * 2.1f)) * 60; bool left = false; float at = 0; for (float t = 0; t < 50 && !left; t += 1 / 30f) { var p = Vector3.Lerp(from, to, t / 50); p.Y = f.Relief.Height(p.X, p.Z) + 1.65f; at = Vector2.Distance(new(p.X, p.Z), new(c.Pos.X, c.Pos.Z)); f.Walker = new() { Present = true, P = p, Speed = 1.2f, Noise = f.StepNoise(new(p.X, p.Z), 1.2f, false) }; f.Step(1 / 30f); left = c.Flying; }
+            Assert.True(left, $"approche {a} : la corneille laisse venir le marcheur sous son arbre (à {at:0} m)"); f.Walker = default; Site.Live(f, 60);
+        }
     }
     [Fact] public void Deux_orites_seulement_crient_chacune_avec_sa_voix()
     {

@@ -38,10 +38,14 @@ public class WoodpeckerTests
     }
     [Fact] public void Le_pic_vert_fouille_un_sol_degage_puis_file_derriere_un_tronc()
     {
-        var f = Site.Of(Season.Summer).Morning(6); var b = Get(f, "picvert"); float ground = 0, dig = 0, n = 0, bush = 0; Site.Live(f, 900, each: t => { n++; if (b.Doing is "cherche au sol" or "sonde le sol") { ground++; bush += f.Vista.Bush(new(b.Pos.X, b.Pos.Z)); if (b.Doing == "sonde le sol") dig++; } }); Assert.InRange(ground / n, .25f, .95f); Assert.True(dig / ground > .25f, $"sonde {dig / ground:0%}"); Assert.True(bush / ground < .12f, $"dans les ronces ({bush / ground:0.00})");
-        // un marcheur vient droit sur lui
-        for (int i = 0; i < 9000 && b.Doing is not ("cherche au sol" or "sonde le sol"); i++) f.Step(1 / 30f); var to = b.Pos; var a = to + Vector3.Normalize(new(1, 0, .4f)) * 45; float left = 99; for (float t = 0; t < 45 && left > 90; t += 1 / 30f) { var p = Vector3.Lerp(a, to, MathF.Min(1, t * 1.2f / 45)); p.Y = f.Relief.Height(p.X, p.Z) + 1.65f; f.Walker = new() { Present = true, P = p, Speed = 1.2f, Noise = f.StepNoise(new(p.X, p.Z), 1.2f, false) }; f.Step(1 / 30f); if (b.Flying && b.Doing == "s'enfuit") left = Vector3.Distance(p, b.Pos); }
-        Assert.InRange(left, 9, 48); for (int i = 0; i < 600 && b.Flying; i++) f.Step(1 / 30f); Assert.True(b.OnBark, $"posé ailleurs que sur un tronc ({b.Doing})");
+        float ground = 0, dig = 0, n = 0, bush = 0; int fled = 0; foreach (int seed in new[] { 7, 8, 6 })
+        {
+            var f = Site.Of(Season.Summer).Morning(seed); var b = Get(f, "picvert"); Site.Live(f, 600, each: t => { n++; if (b.Doing is "cherche au sol" or "sonde le sol") { ground++; bush += f.Vista.Bush(new(b.Pos.X, b.Pos.Z)); if (b.Doing == "sonde le sol") dig++; } });
+            // un marcheur vient droit sur lui ; s'il part de lui-même entre-temps, la matinée ne compte pas
+            for (int i = 0; i < 9000 && b.Doing is not ("cherche au sol" or "sonde le sol"); i++) f.Step(1 / 30f); var to = b.Pos; var a = to + Vector3.Normalize(new(1, 0, .4f)) * 45; float left = 99; for (float t = 0; t < 45 && left > 90; t += 1 / 30f) { var p = Vector3.Lerp(a, to, MathF.Min(1, t * 1.2f / 45)); p.Y = f.Relief.Height(p.X, p.Z) + 1.65f; f.Walker = new() { Present = true, P = p, Speed = 1.2f, Noise = f.StepNoise(new(p.X, p.Z), 1.2f, false) }; f.Step(1 / 30f); if (b.Flying && b.Doing == "s'enfuit") left = Vector3.Distance(p, b.Pos); else Assert.True(b.OnBark || b.Flying || Vector3.Distance(p, b.Pos) > 7, $"matinée {seed} : il se laisse approcher à {Vector3.Distance(p, b.Pos):0} m ({b.Doing})"); }
+            if (left > 90) continue; fled++; Assert.InRange(left, 9, 48); for (int i = 0; i < 600 && b.Flying; i++) f.Step(1 / 30f); Assert.True(b.OnBark, $"posé ailleurs que sur un tronc ({b.Doing})");
+        }
+        Assert.True(fled >= 2, $"{fled} fuites sur 3"); Assert.InRange(ground / n, .25f, .95f); Assert.True(dig / ground > .25f, $"sonde {dig / ground:0%}"); Assert.True(bush / ground < .12f, $"dans les ronces ({bush / ground:0.00})");
     }
     [Fact] public void Un_pic_inquiet_tourne_derriere_son_tronc()
     {

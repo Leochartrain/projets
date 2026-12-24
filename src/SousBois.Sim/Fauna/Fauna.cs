@@ -4,7 +4,7 @@ namespace SousBois.Sim;
 /// <summary>La matinée des bêtes. Elle se déroule que le promeneur soit là ou non : rien n'est déclenché par son passage.</summary>
 public sealed class Fauna
 {
-    public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye; /* hauteur du soleil, sinus : règle les heures des bêtes de nuit */ public float Sun = .25f;
+    public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* sens de sa marche */ public Vector2 WalkerDir = Vector2.UnitX; Vector2 _last; /* où se trouve l'objectif */ public Vector3 Eye; /* hauteur du soleil, sinus : règle les heures des bêtes de nuit */ public float Sun = .25f;
     public readonly VoiceBank Bank; public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
     /// <summary>Bosses du tapis de feuilles que l'image ajoute près de l'œil : les pattes s'y posent. Sans image, rien.</summary>
     public Func<float, float, float>? Bumps; public float Soil(float x, float z) => Relief.Height(x, z) + (Bumps?.Invoke(x, z) ?? 0);
@@ -105,7 +105,7 @@ public sealed class Fauna
 
     public void Step(float dt)
     {
-        T += dt; if (Walker.Present) { var w = Walker; w.OnTrail = Relief.Smoothstep(3.2f, 1.6f, Relief.TrailAt(w.P.X, w.P.Z)); Walker = w; }
+        T += dt; if (Walker.Present) { var w = Walker; w.OnTrail = Relief.Smoothstep(3.2f, 1.6f, Relief.TrailAt(w.P.X, w.P.Z)); Walker = w; var at = new Vector2(w.P.X, w.P.Z); var go = at - _last; _last = at; if (go.LengthSquared() is > 1e-8f and < 4) WalkerDir = Vector2.Normalize(WalkerDir * .8f + Vector2.Normalize(go) * .2f + new Vector2(1e-5f, 0)); }
         foreach (var m in Mammals) { var p = m.Pos; float d = Vector3.Distance(p, Eye); m.Step(dt, d < 60 || d < 130 && InView(p)); }
         Birds.Step(dt); if (_cries.Count > 0) { var l = _cries.ToArray(); _cries.Clear(); foreach (var c in l) { Heard?.Invoke(c); foreach (var m in Mammals) m.Listen(c); foreach (var b in Birds.Birds) b.Hear(c); Birds.Nest?.Hear(c); } }
     }

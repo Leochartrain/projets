@@ -4,7 +4,7 @@ Promenade photoréaliste dans un hectare de la forêt de Bercé (Godot 4.8 .NET,
 
 ## Commandes (Git Bash, à la racine)
 - `. tools/env.sh` puis `build`, `vues <préfixe> [--views=1,8] [--season=Autumn] [--chez="nid:.4,180,.2,36"]`, `parcours 60`
-- `vues` accepte aussi `--at="repère,cap,tangage,œil,champ;…"`, `--quand="geste"`, `--graine=`, `--sans=arbres,herbes,…`, `--ombre=portée,coupure,flou`. Noms pour `--chez` : espèces, `loge`, `terrier`, `toile0`, `fourmiliere`, `colonne0`, `fourmi0`, `eau0`, `herbe.Fern2`
+- `vues` accepte aussi `--at="repère,cap,tangage,œil,champ;…"`, `--quand="geste"`, `--graine=`, `--sans=arbres,herbes,…`, `--ombre=portée,coupure,flou`, `--expo=`, `--ciel=`, `--contraste=`. Noms pour `--chez` : espèces, `loge`, `terrier`, `toile0`, `fourmiliere`, `colonne0`, `fourmi0`, `eau0`, `herbe.Fern2`, `arbuste.3`
 - `vus Spring 1` : ce qu'un promeneur voit vraiment. `--essai=<dossier/>` : les quatre saisons à la suite
 - `lance sousbois` (ou `Sous-bois.cmd`) : jouer
 - `tools/check.ps1` : compilation, tests, essai des saisons ; à passer avant chaque commit important

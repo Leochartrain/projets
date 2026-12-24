@@ -55,10 +55,10 @@ public sealed class Forest
     /// <summary>Houx, noisetiers et jeunes hêtres.</summary>
     void Under(Random rnd)
     {
-        void Model(Species s, Foliage fo, params (float h, float c)[] a) { foreach (var (h, c) in a) ShrubModels.Add(new Tree(s, ShrubModels.Count * 37 + 3, h, c, fo)); }
-        Model(Species.Beech, FoliageOf(Species.Beech), (.7f, .28f), (1.2f, .5f), (1.9f, .8f), (2.8f, 1.15f), (4.0f, 1.5f), (1.5f, .75f), (5.5f, 1.8f));
+        void Model(Species s, Foliage fo, params (float h, float c)[] a) { foreach (var (h, c) in a) ShrubModels.Add(new Tree(s, ShrubModels.Count * 37 + 3, h, c, fo, s is Species.Beech or Species.Hornbeam)); }
+        Model(Species.Beech, FoliageOf(Species.Beech), (.7f, .32f), (1.2f, .60f), (1.9f, 1.0f), (2.8f, 1.45f), (4.0f, 1.9f), (1.5f, .85f), (5.5f, 2.3f));
         Model(Species.Holly, FoliageOf(Species.Holly), (.6f, .3f), (1.2f, .55f), (2.0f, .8f), (3.1f, 1.15f), (4.6f, 1.5f));
-        Model(Species.Hazel, FoliageOf(Species.Hazel), (3.4f, 1.6f), (4.4f, 2.0f), (2.6f, 1.2f)); Model(Species.Hornbeam, FoliageOf(Species.Hornbeam), (1.6f, .7f), (3.0f, 1.2f), (6.5f, 2.0f), (9f, 2.6f)); Model(Species.Beech, FoliageOf(Species.Beech), (7.2f, 2.3f), (9.5f, 2.9f), (6.2f, 2.5f));
+        Model(Species.Hazel, FoliageOf(Species.Hazel), (3.4f, 1.6f), (4.4f, 2.0f), (2.6f, 1.2f)); Model(Species.Hornbeam, FoliageOf(Species.Hornbeam), (1.6f, .8f), (3.0f, 1.45f), (6.5f, 2.4f), (9f, 2.9f)); Model(Species.Beech, FoliageOf(Species.Beech), (7.2f, 2.7f), (9.5f, 3.1f), (6.2f, 2.7f));
         var grid = new Dictionary<(int, int), List<Vector2>>(); bool Free(float x, float z, float d) { int i = (int)MathF.Floor(x / 3), j = (int)MathF.Floor(z / 3); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (grid.TryGetValue((i + a, j + b), out var l)) foreach (var p in l) if (Vector2.DistanceSquared(p, new(x, z)) < d * d) return false; return true; }
         void Take(float x, float z) { var k = ((int)MathF.Floor(x / 3), (int)MathF.Floor(z / 3)); if (!grid.TryGetValue(k, out var l)) grid[k] = l = []; l.Add(new(x, z)); }
         foreach (var t in Trees) Take(t.X, t.Z); float R(float a, float b) => a + (b - a) * (float)rnd.NextDouble();

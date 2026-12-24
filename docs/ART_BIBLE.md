@@ -39,8 +39,8 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 Douze points de vue fixes, comparés à des photos. On note les trois écarts les plus visibles, on corrige le premier, on recommence.
 
 Écarts connus au 24 décembre au soir :
-1. Jeunes arbres : silhouette en parapluie, branches rayonnant autour d'un axe.
-2. Gros troncs : les mêmes taches de lichen reviennent.
-3. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
+1. Gros troncs : taches noires et claires trop contrastées, les mêmes lichens reviennent.
+2. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
+3. Entre les troncs, moins de feuillage que sur les photos.
 
-Corrigés depuis la première version : fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.
+Corrigés depuis la première version : jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.

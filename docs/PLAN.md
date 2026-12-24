@@ -11,7 +11,7 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 | 0. Reconnaissance | Faite. Lieu choisi par moi : à valider |
 | 1. Fondations | Faites : relief IGN, arbres, mesures, essai de charge |
 | 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, moins bien le nez sur les feuilles de jacinthes |
-| 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 60 images/s de moyenne, 47 pour les 1 % les plus lentes (objectif : 60 et 40) |
+| 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 61 images/s de moyenne, 45 pour les 1 % les plus lentes (objectif : 60 et 40) |
 | 4. Atmosphère et son | 99 voix réelles de 25 espèces présentes dans la forêt. Vent, eau et pas provisoires (calculés) |
 | 5. Faune visible | **Toutes les espèces du brief y sont**, plus quelques autres (liste ci-dessous) |
 | 6. Finition | Menu, réglages, quatre saisons qui changent sur place, sans écran noir. Reste l'exécutable Windows |
@@ -29,16 +29,18 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 
 | | Printemps | Été | Automne | Hiver |
 |---|---|---|---|---|
-| Chevrette | 69 % | 6 % | 44 % | 56 % |
-| Brocard | 17 % | 17 % | 61 % | 47 % |
-| Faon | 78 % | sous 3 % | | |
-| Biche | | 31 % | 78 % | 92 % |
-| Cerf | | | 42 % | |
-| Laie | 8 % | 6 % | 25 % | 44 % |
-| Renarde | 8 % | 3 % | 6 % | 19 % |
-| Écureuil (petits au printemps) | 36 % | 25 % | 67 % | 89 % |
+| Chevrette | 36 % | 19 % | 19 % | 53 % |
+| Brocard | 33 % | 19 % | 28 % | 64 % |
+| Faon | 56 % | 11 % | | |
+| Biche | | 17 % | 61 % | 86 % |
+| Cerf | | | 14 % | |
+| Laie | 8 % | 3 % | 19 % | 36 % |
+| Renarde | 8 % | sous 3 % | sous 3 % | 11 % |
+| Écureuil (petits au printemps) | 22 % | 33 % | 78 % | 92 % |
 
-Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction.
+Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Chevreuils vus à 26 m environ.
+
+**Si je cours, la forêt se vide.** Même tronçon de sentier, huit matinées de printemps : 3,4 oiseaux à moins de 14 m en marchant, 1,1 en courant ; trois fois moins de chants. Avant le 24 décembre au soir, courir ne changeait rien au nombre d'oiseaux proches : c'était un défaut.
 
 ## À juger par Léo
 
@@ -74,7 +76,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction.
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : jeunes arbres en parapluie, lichens répétés sur les gros troncs, feuilles en rubans plats de très près.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : taches des gros troncs, feuilles en rubans plats de très près, feuillage entre les troncs.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).

@@ -37,14 +37,16 @@ public sealed class Tree
     sealed class Branch { public List<Vector3> P = []; public float R0, R1; public int Order; public float Phase, Sway0; public bool Dead; }
     public readonly struct Spray(Vector3 at, Vector3 dir, Vector3 up, float size, float phase, float sway, float shade, int kind) { public readonly Vector3 At = at, Dir = dir, Up = up; public readonly float Size = size, Phase = phase, Sway = sway, Shade = shade; public readonly int Kind = kind; }
     readonly List<Branch> _b = []; public readonly List<Spray> Sprays = []; readonly Random _r; readonly Habit _h; public readonly Species Kind; public readonly float Height, Crown, Radius, CrownBase; readonly float[] _lobes; readonly Foliage _f;
-    public readonly int Seed;
+    public readonly int Seed; readonly bool _shaded;
 
-    public Tree(Species kind, int seed, float height, float crown, Foliage f)
+    /// <param name="shaded">Jeune arbre à l'ombre des grands : il s'étale en plateaux au lieu de monter.</param>
+    public Tree(Species kind, int seed, float height, float crown, Foliage f, bool shaded = false)
     {
         Kind = kind; Seed = seed; Height = height; Crown = crown; _f = f; _h = Habit.All[kind]; _r = new(seed * 7919 + (int)kind * 131);
         Radius = kind switch { Species.Hazel => .022f + height * .0035f, Species.Holly => .012f + height * .0085f, _ => MathF.Max(.02f, (height * .0085f + crown * .022f - .02f) * _h.TrunkK * U(.88f, 1.14f)) };
         CrownBase = height * _h.Bole * U(.88f, 1.1f); _lobes = [.. Enumerable.Range(0, 5 + _r.Next(3)).Select(k => U(0, 6.283f))];
-        if (kind == Species.Hazel) Coppice(); else Grow();
+        _shaded = shaded; if (shaded) { Radius = (.0030f + height * .0052f) * U(.88f, 1.14f); CrownBase = height * (height < 5 ? U(.12f, .24f) : U(.26f, .33f)); }
+        if (kind == Species.Hazel) Coppice(); else if (shaded) Shaded(); else Grow();
     }
     float U(float a, float b) => a + (b - a) * (float)_r.NextDouble(); float G() => (U(-1, 1) + U(-1, 1) + U(-1, 1)) / 1.7f;
     static Vector3 Rot(Vector3 v, Vector3 axis, float deg) => Vector3.Transform(v, Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), deg * MathF.PI / 180));
@@ -68,8 +70,8 @@ public sealed class Tree
         if (Height < 7 && Kind != Species.Holly) nb = (int)Math.Clamp(Height * 4.2f, 7, 24);
         for (int k = 0; k < nb; k++)
         {
-            float u = (k + U(.1f, .9f)) / nb, y = MathF.Min(CrownBase + (top - CrownBase) * u, top * .985f); az += 137.5f + G() * 26; float ang = _h.LowAngle + (_h.TopAngle - _h.LowAngle) * MathF.Pow(u, .8f) + G() * 7;
-            float ue = Math.Clamp((y - CrownBase) / span + .10f, 0, .96f), len = MathF.Max(.12f, Env(ue) / MathF.Max(.42f, MathF.Sin(ang * MathF.PI / 180)) * U(.78f, 1.14f)); float tr = trunk.R0 + (trunk.R1 - trunk.R0) * y / top;
+            float u = (k + U(.1f, .9f)) / nb, y = MathF.Min(CrownBase + (top - CrownBase) * u, top * .985f); az += 137.5f + G() * (Wild ? 52 : 26); float ang = _h.LowAngle + (_h.TopAngle - _h.LowAngle) * MathF.Pow(u, .8f) + G() * (Wild ? 15 : 7);
+            float ue = Math.Clamp((y - CrownBase) / span + .10f, 0, .96f), len = MathF.Max(.12f, Env(ue) / MathF.Max(.42f, MathF.Sin(ang * MathF.PI / 180)) * (Wild ? U(.42f, 1.32f) : U(.78f, 1.14f))); float tr = trunk.R0 + (trunk.R1 - trunk.R0) * y / top;
             Limb(At(y), Rot(Rot(Vector3.UnitY, Vector3.UnitX, ang), Vector3.UnitY, az), len, MathF.Min(tr * .62f, .008f + len * .0125f), 1, y / Height);
         }
         if (Kind is Species.Oak or Species.Hornbeam) for (int k = 0; k < 4; k++) { az += 90 + G() * 20; Limb(trunk.P[^1], Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(14, 36)), Vector3.UnitY, az), (Height - top) * U(.85f, 1.2f), trunk.R1 * .8f, 1, top / Height); }
@@ -79,13 +81,78 @@ public sealed class Tree
             int g = Kind == Species.Oak ? _r.Next(4, 12) : _r.Next(2, 6);
             for (int k = 0; k < g; k++) { float y = U(2.4f, CrownBase); var d = Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(50, 95)), Vector3.UnitY, U(0, 360)); bool dead = _r.NextDouble() < .4; float r = trunk.R0 + (trunk.R1 - trunk.R0) * y / top; if (dead) { var s = new Branch { R0 = U(.012f, .035f), R1 = .006f, Order = 2, Dead = true, Phase = U(0, 1), Sway0 = y / Height }; var p = At(y); for (int i = 0; i < 4; i++) { s.P.Add(p); p += d * U(.12f, .3f); d = Vector3.Normalize(d + new Vector3(G(), G() - .2f, G()) * .3f); } s.P = Soft(s.P, 3); s.R1 = MathF.Max(s.R1, s.R0 * .42f); _b.Add(s); } else Limb(At(y) + d * r * .5f, d, U(.6f, 1.5f), .012f, 2, y / Height); }
         }
+        if (Height > 9 && Kind is Species.Beech or Species.Hornbeam)   // branches d'ombre, longues et plates, sous le houppier : elles meublent l'espace entre les troncs
+        {
+            int g = _r.Next(6, 11); float a = U(0, 6.28f); for (int k = 0; k < g; k++) { a += 2.4f + G() * .8f; float y = 3.0f + (CrownBase * 1.08f - 3.0f) * MathF.Pow((k + U(0, 1)) / g, .8f), l = MathF.Min(Crown * .95f, 1.3f + y * .20f) * U(.55f, 1.2f); Plate(At(y), Dir(a, U(-.10f, .22f)), l, .007f + l * .0085f, y / Height, 2, true); }
+        }
+    }
+    /// <summary>Feuillus de futaie : jamais deux branches pareilles.</summary>
+    bool Wild => Kind is not (Species.Holly or Species.Pine);
+
+    /// <summary>Jeune hêtre ou jeune charme sous les grands arbres : tige sinueuse qui penche vers la lumière et se couche en haut,
+    /// branches presque horizontales et très inégales, groupées par pousses annuelles.</summary>
+    void Shaded()
+    {
+        float la = U(0, MathF.Tau), lean = U(.03f, .15f), bow = U(.05f, .17f), a1 = U(0, 6.28f), a2 = U(0, 6.28f), top = Height * .92f; var to = new Vector3(MathF.Cos(la), 0, MathF.Sin(la)); var across = new Vector3(-to.Z, 0, to.X); int n = Math.Clamp((int)(top / .16f), 9, 26);
+        var trunk = new Branch { R0 = Radius, R1 = MathF.Max(.0028f, Radius * .22f), Phase = U(0, 1) };
+        for (int i = 0; i <= n; i++) { float t = i / (float)n; trunk.P.Add(to * (Height * (lean * t + bow * t * t * t + .016f * MathF.Sin(t * 7 + a1) * t)) + across * (Height * (.022f * MathF.Sin(t * 4.6f + a2) * t + (i == 0 ? 0 : i % 2 == 0 ? .003f : -.003f))) + Vector3.UnitY * (top * t)); }
+        _b.Add(trunk); Vector3 At(float y) { float q = Math.Clamp(y / top, 0, .9999f) * n; int i = (int)q; return Vector3.Lerp(trunk.P[i], trunk.P[i + 1], q - i); }
+        float y = CrownBase, plane = la + U(-.7f, .7f), gap = (top - CrownBase) / Math.Clamp(8 + Height * 2.3f, 9, 25) * 2; int s = 1; float up = Kind == Species.Hornbeam ? .12f : 0;
+        while (y < top * .96f)
+        {
+            double pick = _r.NextDouble(); int c = pick < .3 ? 1 : pick < .8 ? 2 : 3;
+            for (int k = 0; k < c && y < top * .97f; k++)
+            {
+                float u = (y - CrownBase) / (top - CrownBase); plane += .5f + G() * .45f; float az = plane + (s > 0 ? 0 : MathF.PI) + G() * .4f; s = -s;
+                float form = u < .3f ? .72f + u / .3f * .28f : 1 - (u - .3f) / .7f * .52f, l = Crown * form * (1 + .36f * MathF.Cos(az - la)) * U(.42f, 1.15f), el = up - .06f + .75f * u * u + G() * .13f;
+                Plate(At(y), Dir(az, el), MathF.Max(.16f, l), MathF.Min((trunk.R0 + (trunk.R1 - trunk.R0) * y / top) * .7f, .0026f + l * .0066f), y / Height, 1); y += gap * U(.05f, .22f);
+            }
+            y += gap * U(.45f, 1.25f);
+        }
+        Plate(trunk.P[^1], Vector3.Normalize(Vector3.Normalize(trunk.P[^1] - trunk.P[^2]) + to * .45f), Crown * U(.36f, .6f), trunk.R1, .95f, 1);
+    }
+    static Vector3 Dir(float az, float el) => new(MathF.Cos(az) * MathF.Cos(el), MathF.Sin(el), MathF.Sin(az) * MathF.Cos(el));
+
+    /// <summary>Branche d'ombre : elle sort en montant, s'aplatit, retombe au bout ; ses rameaux s'étalent de part et d'autre, tous dans le même plan.</summary>
+    void Plate(Vector3 p, Vector3 d, float len, float r, float sway, int order, bool wide = false)
+    {
+        int n = Math.Clamp((int)(len / .14f), 3, 16); float seg = len / n; var b = new Branch { R0 = MathF.Max(r, .0026f), R1 = MathF.Max(.0016f, r * .28f), Order = order, Phase = U(0, 1), Sway0 = sway }; wide |= order == 1; float lift = wide ? U(.10f, .28f) : .05f, sag = U(.08f, .30f), roll = G() * .15f; int z = _r.Next(2) * 2 - 1;
+        for (int i = 0; i <= n; i++)
+        {
+            b.P.Add(p); p += d * seg; float t = i / (float)n, a = G() * .08f + z * .06f, c = MathF.Cos(a), si = MathF.Sin(a); z = -z; float own = d.Y > .35f ? .9f : 2.6f; d = Vector3.Normalize(new Vector3(d.X * c - d.Z * si, d.Y + (lift * (1 - t) - sag * t - d.Y) * MathF.Min(.5f, own / n), d.X * si + d.Z * c));
+        }
+        _b.Add(b); Vector3 At(float q, out Vector3 dir) { q = Math.Clamp(q, 0, .9999f) * n; int i = (int)q; dir = Vector3.Normalize(b.P[i + 1] - b.P[i]); return Vector3.Lerp(b.P[i], b.P[i + 1], q - i); }
+        Vector3 Over(Vector3 dir) { var side = Vector3.Cross(dir, Vector3.UnitY); side = side.LengthSquared() < .01f ? Vector3.UnitX : Vector3.Normalize(side); return Vector3.Normalize(Vector3.Cross(side, dir) + side * roll); }
+        float gap = Math.Clamp(len * .135f, .10f, Height < 5 ? .22f : .30f); int s = _r.Next(2) * 2 - 1;
+        for (float q = MathF.Max(gap * .8f, len * (wide ? .20f : .12f)); q < len * .96f; q += gap * U(.7f, 1.3f))
+        {
+            var o = At(q / len, out var dir); var over = Over(dir); var flat = Vector3.Cross(dir, over); float a = U(.72f, 1.08f), l = MathF.Min((len - q) * U(.5f, .9f) + .12f, len * .6f) * MathF.Min(1, .55f + 1.6f * q / len); var e = Vector3.Normalize(dir * MathF.Cos(a) + flat * (s * MathF.Sin(a)) + Vector3.UnitY * (G() * .05f)); s = -s;
+            if (wide && l > .7f) Plate(o, e, l, (b.R0 + (b.R1 - b.R0) * q / len) * .6f, sway + .1f * q / len, 2); else Tuft(o, e, over, l, q / len, sway);
+        }
+        At(.999f, out var end); Tuft(b.P[^1] - end * MathF.Min(.10f, len * .2f), end, Over(end), MathF.Max(.42f, gap * 1.7f), 1, sway);
+    }
+    /// <summary>Rameau feuillé posé dans le plan de sa branche. Longueur en mètres : les feuilles gardent leur vraie taille.</summary>
+    void Tuft(Vector3 p, Vector3 d, Vector3 up, float len, float along, float sway)
+    {
+        up = Vector3.Normalize(up + new Vector3(G(), 0, G()) * .13f); up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); int kind = _r.Next(4); float cy = (CrownBase + Height) / 2, dr = new Vector3(p.X / MathF.Max(Crown, .3f), (p.Y - cy) / MathF.Max((Height - CrownBase) / 2, .3f), p.Z / MathF.Max(Crown, .3f)).Length();
+        Sprays.Add(new(p, d, up, Math.Clamp(len / _f.Sprays[kind].Size, .34f, 1.12f), U(0, 1), sway + along * .2f, Math.Clamp(.35f + dr * .7f, .4f, 1), kind));
     }
 
     /// <summary>Noisetier : cépée de perches arquées partant de la souche.</summary>
     void Coppice()
     {
-        int n = _r.Next(7, 13); float az = U(0, 360);
-        for (int k = 0; k < n; k++) { az += 137.5f + G() * 20; float h = Height * U(.55f, 1.05f); Limb(new Vector3(MathF.Cos(az), 0, MathF.Sin(az)) * U(.04f, .22f) - Vector3.UnitY * .08f, Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(6, 26)), Vector3.UnitY, az), h, Radius * U(.7f, 1.2f), 1, .1f, .28f); }
+        int n = _r.Next(8, 13); float az = U(0, 6.28f);
+        for (int k = 0; k < n; k++)
+        {
+            az += 2.4f + G() * .45f; float len = Height * U(.60f, 1.18f), lean = U(.06f, .40f), bend = U(.35f, 1.05f), turn = G() * .5f; const int seg = 14; var b = new Branch { R0 = Radius * U(.6f, 1.15f), R1 = .0030f, Order = 1, Phase = U(0, 1), Sway0 = .1f }; var p = Dir(az, 0) * U(.04f, .26f) - Vector3.UnitY * .08f;
+            for (int i = 0; i <= seg; i++) { b.P.Add(p); float t = i / (float)seg, tilt = lean + bend * MathF.Pow(t, 1.7f), a = az + turn * t + G() * .10f; p += new Vector3(MathF.Cos(a) * MathF.Sin(tilt), MathF.Cos(tilt), MathF.Sin(a) * MathF.Sin(tilt)) * (len / seg); }
+            _b.Add(b); int s = _r.Next(2) * 2 - 1; for (float q = U(.30f, .46f); q < .97f; q += U(.050f, .095f))
+            {
+                float x = q * seg; int i = Math.Min(seg - 1, (int)x); var o = Vector3.Lerp(b.P[i], b.P[i + 1], x - i); float a = az + turn * q + s * U(.8f, 1.7f), l = Crown * U(.22f, .62f) * (1.15f - .55f * q); s = -s;
+                Plate(o, Dir(a, U(.0f, .35f)), l, .0028f + l * .0045f, .1f + .5f * q * q, 2);
+            }
+            var end = Vector3.Normalize(b.P[^1] - b.P[^2]); Tuft(b.P[^1] - end * .1f, end, Vector3.Normalize(Vector3.Cross(Vector3.Normalize(Vector3.Cross(end, Vector3.UnitY)), end)), .5f, 1, .6f);
+        }
     }
 
     /// <summary>Rayon du bois jusqu'à 4 cm, rangé de .5 à .8 dans l'alpha : la neige s'amincit avec la branche, et une brindille garde au moins un pixel de large.</summary>
@@ -98,6 +165,7 @@ public sealed class Tree
         {
             b.P.Add(p); p += d * seg; float t = i / (float)n; d = Rot(d, side, G() * w); d = Rot(d, Vector3.Cross(side, d), G() * w); d = Vector3.Normalize(d + Vector3.UnitY * (_h.Rise * 1.6f * (1 - t) - _h.Droop * t * t * .55f) * MathF.Min(1, seg * 2.2f)); side = Perp(d);
         }
+        if (order == 1) { b.P = Soft(b.P, 2); n *= 2; } // une charpentière se courbe, elle ne se coude pas : un écureuil y court
         _b.Add(b); int s = _r.Next(2) * 2 - 1; Vector3 At(float q, out Vector3 dir) { q = Math.Clamp(q, 0, .9999f) * n; int i = (int)q; dir = Vector3.Normalize(b.P[i + 1] - b.P[i]); return Vector3.Lerp(b.P[i], b.P[i + 1], q - i); }
         bool divide = order < 2 && len > 1.5f; float gap = divide ? _h.Spacing * Math.Clamp(len / 5, .5f, 1.15f) : _h.SprayGap * Math.Clamp(len / 1.6f, .45f, 1.1f);
         for (float q = MathF.Max(bare * len, gap * .6f); q < len * .985f; q += gap * U(.75f, 1.25f))
@@ -168,7 +236,7 @@ public sealed class Tree
             }
             else
             {
-                if (lod >= 1 && n > 4) { int st = lod == 1 ? 2 : lod == 2 ? 3 : 6; var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
+                if (lod >= 1 && n > 4) { int st = (lod == 1 ? 2 : lod == 2 ? 3 : 6) * (b.Order == 1 && !_shaded && Kind != Species.Hazel ? 2 : 1); var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
                 if (lod == 0 && Fork(m, b, sides)) continue; var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) : 0, Thick(b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f))), null, i => new(L[i] * .35f, b.Phase));
             }
         }
@@ -215,17 +283,23 @@ public sealed class Tree
     /// pendant que les autres grandissent. keep : ne garde que les rangs sous cette valeur.</summary>
     public MeshData Cards(float keep = 1, bool quad = false)
     {
-        var m = new MeshData(); var centre = new Vector3(0, CrownBase + (Height - CrownBase) * .4f, 0);
+        float fold = keep < .4f || Kind is Species.Pine or Species.Holly ? 0 : _shaded ? .38f : .26f; var m = new MeshData(); var centre = new Vector3(0, CrownBase + (Height - CrownBase) * .4f, 0);
         foreach (var s in Sprays)
         {
             if (s.Phase > keep) continue; var (size, hull) = _f.Sprays[s.Kind]; var side = Vector3.Normalize(Vector3.Cross(s.Dir, s.Up)); var nrm = Vector3.Cross(side, s.Dir); var soft = Vector3.Normalize(Vector3.Normalize(s.At - centre) * .45f + nrm * .9f);
             // un petit rameau est le bout d'un grand : les feuilles gardent leur vraie taille
             float cut = Math.Clamp(s.Size, .34f, 1), scale = MathF.Max(1, s.Size); var poly = Clip(hull, cut); if (poly.Count < 3) continue; if (quad) { Vector2 lo = new(9, 9), hi = new(-9, -9); foreach (var h in poly) { lo = Vector2.Min(lo, h); hi = Vector2.Max(hi, h); } bool cw = Turn(poly) < 0; poly = [lo, new(hi.X, lo.Y), hi, new(lo.X, hi.Y)]; if (cw) poly.Reverse(); } var foot = new Vector2(.5f, cut); float droop = _h.Droop * .28f + .03f;
-            var cell = new Vector2(s.Kind % 2, s.Kind / 2) * .5f; int f = m.P.Count;
-            foreach (var h in poly) { float t = cut - h.Y; var o = side * ((h.X - foot.X) * size * scale) + s.Dir * (t * size * scale) - Vector3.UnitY * (droop * size * t * t); m.Add(s.At + o, soft, new(side, 1), cell + h * .5f, new(MathF.Min(1, s.Sway * s.Sway), s.Phase, t, s.Shade), new(t * size, s.Phase)); m.O.Add(o); }
-            for (int i = 1; i < poly.Count - 1; i++) m.Tri(f, f + i + 1, f + i);
+            var cell = new Vector2(s.Kind % 2, s.Kind / 2) * .5f; if (fold == 0) Fan(poly, 0); else { Fan(Half(poly, 1), 1); Fan(Half(poly, -1), -1); }
+            // pliée en toit le long du rameau : les feuilles pendent de chaque côté, et la carte se voit encore de profil
+            void Fan(List<Vector2> q, int half)
+            {
+                if (q.Count < 3) return; int f = m.P.Count; var n = half == 0 ? soft : Vector3.Normalize(soft + side * (half * fold * .9f));
+                foreach (var h in q) { float t = cut - h.Y; var o = side * ((h.X - foot.X) * size * scale) - nrm * (MathF.Abs(h.X - foot.X) * size * scale * fold * (half == 0 ? 0 : 1)) + s.Dir * (t * size * scale) - Vector3.UnitY * (droop * size * t * t); m.Add(s.At + o, n, new(side, 1), cell + h * .5f, new(MathF.Min(1, s.Sway * s.Sway), s.Phase, t, s.Shade), new(t * size, s.Phase)); m.O.Add(o); }
+                for (int i = 1; i < q.Count - 1; i++) m.Tri(f, f + i + 1, f + i);
+            }
         }
         return m;
+        static List<Vector2> Half(List<Vector2> h, int s) { var o = new List<Vector2>(); for (int i = 0; i < h.Count; i++) { var a = h[i]; var b = h[(i + 1) % h.Count]; bool ia = (a.X - .5f) * s >= 0, ib = (b.X - .5f) * s >= 0; if (ia) o.Add(a); if (ia != ib) o.Add(Vector2.Lerp(a, b, (.5f - a.X) / (b.X - a.X))); } return o; }
         static float Turn(List<Vector2> p) { float s = 0; for (int i = 0; i < p.Count; i++) { var a = p[i]; var b = p[(i + 1) % p.Count]; s += a.X * b.Y - b.X * a.Y; } return s; }
         static List<Vector2> Clip(Vector2[] h, float y) { var o = new List<Vector2>(); for (int i = 0; i < h.Length; i++) { var a = h[i]; var b = h[(i + 1) % h.Length]; bool ia = a.Y <= y, ib = b.Y <= y; if (ia) o.Add(a); if (ia != ib) o.Add(Vector2.Lerp(a, b, (y - a.Y) / (b.Y - a.Y))); } return o; }
     }

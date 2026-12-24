@@ -19,8 +19,9 @@ public class LifeTests
     [Fact] public void Chaque_voix_est_celle_de_l_espece() { var f = Site.Of(Season.Spring).Morning(5); foreach (var b in f.Birds.Birds) if (b.Voice is { } v) Assert.StartsWith(b.K.Name, v.Id); }
     [Fact] public void Quand_on_court_la_foret_se_vide()
     {
-        float Near(float speed) { var f = Site.Of(Season.Spring).Morning(31); Site.Live(f, 60); double n = 0; int k = 0; Site.Live(f, 100, 40, speed, 0, t => { if (t < 10) return; k++; n += f.Birds.Birds.Count(b => b.Brood == null && Vector3.Distance(b.Pos, f.Walker.P) < 14 && b.Pos.Y < f.Walker.P.Y + 6); }); return (float)(n / k); }
-        float walk = Near(.8f), run = Near(3.4f); Assert.True(run < walk * .75f + .05f, $"oiseaux proches : {walk:0.00} en marchant, {run:0.00} en courant");
+        // le même tronçon, une fois en marchant, une fois en courant, sur trois matinées : une seule peut tromper
+        float Near(float speed) { double n = 0; int k = 0; foreach (int seed in new[] { 31, 32, 33 }) { var f = Site.Of(Season.Spring).Morning(seed); Site.Live(f, 40); Site.Live(f, 110 / speed, 40, speed, 0, t => { if (t * speed < 12) return; k++; n += f.Birds.Birds.Count(b => b.Brood == null && Vector3.Distance(b.Pos, f.Walker.P) < 14 && b.Pos.Y < f.Walker.P.Y + 6); }); } return (float)(n / k); }
+        float walk = Near(1.2f), run = Near(3.4f); Assert.True(run < walk * .6f, $"oiseaux proches : {walk:0.00} en marchant, {run:0.00} en courant");
     }
     [Fact] public void Le_chevreuil_fuit_le_coureur()
     {

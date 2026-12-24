@@ -30,8 +30,8 @@ public sealed class Stem
 /// <summary>Une charpentière : de son départ sur le tronc jusqu'à son bout fin.</summary>
 public sealed class Bough
 {
-    public readonly Stem T; public readonly int Index; public readonly Vector3[] P; public readonly float[] S; public readonly float Length, R0, R1, Sway, Phase; public readonly Vector3 Lo, Hi; /* hauteur et azimut de l'attache */ public readonly float H, Az;
-    public Bough(Stem t, Tree.Limbs b, int i) { T = t; Index = i; P = [.. b.P.Select(t.World)]; S = new float[P.Length]; for (int k = 1; k < P.Length; k++) S[k] = S[k - 1] + Vector3.Distance(P[k], P[k - 1]); Length = S[^1]; R0 = b.R0 * t.T.Scale; R1 = b.R1 * t.T.Scale; Sway = b.Sway; Phase = b.Phase; H = P[0].Y - t.T.Y; var o = P[Math.Min(2, P.Length - 1)] - t.Axis(H); Az = MathF.Atan2(o.Z, o.X); Lo = Hi = P[0]; foreach (var p in P) { Lo = Vector3.Min(Lo, p); Hi = Vector3.Max(Hi, p); } }
+    public readonly Stem T; public readonly int Index; public readonly Vector3[] P; public readonly float[] S; public readonly float Length, R0, R1, Sway, Phase; public readonly Vector3 Lo, Hi, /* vers où elle s'écarte du tronc */ Out; /* hauteur et azimut de l'attache */ public readonly float H, Az;
+    public Bough(Stem t, Tree.Limbs b, int i) { T = t; Index = i; P = [.. b.P.Select(t.World)]; S = new float[P.Length]; for (int k = 1; k < P.Length; k++) S[k] = S[k - 1] + Vector3.Distance(P[k], P[k - 1]); Length = S[^1]; R0 = b.R0 * t.T.Scale; R1 = b.R1 * t.T.Scale; Sway = b.Sway; Phase = b.Phase; H = P[0].Y - t.T.Y; var o = P[Math.Min(2, P.Length - 1)] - t.Axis(H); Az = MathF.Atan2(o.Z, o.X); var far = P[^1] - P[0]; far.Y = 0; Out = far.LengthSquared() < 1e-4f ? new(MathF.Cos(Az), 0, MathF.Sin(Az)) : Vector3.Normalize(far); Lo = Hi = P[0]; foreach (var p in P) { Lo = Vector3.Min(Lo, p); Hi = Vector3.Max(Hi, p); } }
     int Seg(float s) { int i = 1; while (i < S.Length - 1 && S[i] < s) i++; return i; }
     public Vector3 At(float s) { int i = Seg(s); return Vector3.Lerp(P[i - 1], P[i], (s - S[i - 1]) / MathF.Max(1e-4f, S[i] - S[i - 1])); }
     /// <summary>Direction adoucie, pour que le corps ne casse pas à chaque segment.</summary>
@@ -60,7 +60,7 @@ public sealed class BoughHold : Hold
 {
     public readonly Bough B; public float S; public BoughHold(Bough b, float s) { B = b; S = s; Root = new(b.T.T.X, b.T.T.Y, b.T.T.Z); Sway = b.Sway * b.Sway; Phase = b.Phase; }
     public Vector2 At => new(0, -S); public override float Wide => B.R(S) * .82f; public override float Ground(float x, float z) { float r = B.R(-z); return MathF.Sqrt(MathF.Max(0, r * r - x * x)) - r; }
-    (Vector3 X, Vector3 Y, Vector3 Z) Axes(float s) { var d = B.Dir(s); var x = Vector3.Cross(d, Vector3.UnitY); x = x.LengthSquared() < 1e-4f ? Vector3.UnitX : Vector3.Normalize(x); return (x, Vector3.Cross(x, d), -d); }
+    (Vector3 X, Vector3 Y, Vector3 Z) Axes(float s) { var d = B.Dir(s); /* sur une branche dressée, le dessus est le côté du tronc : sinon il tournerait autour du bois au moindre coude */ var x = Vector3.Cross(d, Vector3.UnitY - B.Out * (.9f * Relief.Smoothstep(.45f, .85f, d.Y))); x = x.LengthSquared() < 1e-4f ? Vector3.UnitX : Vector3.Normalize(x); return (x, Vector3.Cross(x, d), -d); }
     public override Vector3 Point(Vector3 l) { float s = -l.Z, q = Math.Clamp(s, 0, B.Length); var (x, y, z) = Axes(q); return B.At(q) - z * (s - q) + x * l.X + y * (B.R(q) + l.Y); }
     public override Quaternion Frame(Vector3 l) { var (x, y, z) = Axes(Math.Clamp(-l.Z, 0, B.Length)); return Basis(x, y, z); }
 }
