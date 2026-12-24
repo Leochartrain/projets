@@ -6,10 +6,10 @@ namespace SousBois;
 /// <summary>Les bêtes à l'écran : la simulation décide, cette vue pose les corps, les robes de saison et l'entrée du terrier.</summary>
 public sealed class FaunaView
 {
-    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; View _v; bool _on;
-    public FaunaView(Node3D root, Fauna f)
+    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; readonly List<BirdView> _birds = []; readonly Wind _wind; View _v; bool _on;
+    public FaunaView(Node3D root, Fauna f, Wind wind)
     {
-        F = f; foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
+        F = f; _wind = wind; foreach (var b in f.Birds.Birds) _birds.Add(new(root, b)); foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
         foreach (var (n, c) in Coats(f.Season)) { var s = BeastSkin.Get(n); foreach (var m in s.Mat) m.SetShaderParameter("coat", c); s.FurMat.SetShaderParameter("coat", c); }
     }
     /// <summary>Robes de saison : roux vif du chevreuil l'été, gris-brun l'hiver ; renard et sanglier plus sombres et plus fournis l'hiver.</summary>
@@ -22,7 +22,7 @@ public sealed class FaunaView
     {
         if (w != null) { var p = w.P; F.Walker = new() { Present = true, P = new(p.X, F.Relief.Height(p.X, p.Y) + w.Eye, p.Y), Speed = w.Speed, Low = w.Eye < 1.2f, Noise = F.StepNoise(new(p.X, p.Y), w.Speed, w.Eye < 1.2f), Still = still }; } F.Step(dt);
     }
-    public void Sync(in View v) { _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f)); } }
+    public void Sync(in View v, float zoom) { foreach (var b in _birds) b.Sync(v, zoom, _wind, F.Season == Season.Spring ? .15f : 0); _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f)); } }
 
     /// <summary>Gueule du terrier : un conduit sombre qui s'enfonce dans le talus, bordé de terre fraîche et de racines.</summary>
     static MeshInstance3D Burrow(Fauna f)

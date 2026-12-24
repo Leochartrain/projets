@@ -4,7 +4,7 @@ namespace SousBois.Sim;
 /// <summary>Le promeneur tel que les bêtes le perçoivent.</summary>
 public struct Walker { public Vector3 P; public float Speed; public bool Low; /* bruit des pas, de 0 à 1 */ public float Noise; /* secondes sans bouger */ public float Still; public bool Present; }
 /// <summary>Un cri ou un bruit dans la forêt : qui, où, et ce qu'il signifie.</summary>
-public readonly record struct Cry(object Who, string Kind, string Call, Vector3 P, float Loud);
+public readonly record struct Cry(object Who, string Kind, string Call, Vector3 P, float Loud, Phrase? Say = null);
 /// <summary>Degrés de réaction, du repos à la fuite.</summary>
 public enum Mood { Calm, Vigilant, Alert, Avoid, Flee }
 /// <summary>Ce qu'une espèce perçoit : distances en mètres.</summary>

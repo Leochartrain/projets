@@ -113,6 +113,22 @@ public sealed class Tree
         Sprays.Add(new(p, d, u, size * k * U(.86f, 1.14f), U(0, 1), sway + along * .2f, Math.Clamp(.35f + dr * .7f, .4f, 1), _r.Next(4)));
     }
 
+    /// <summary>Endroits où un oiseau peut se poser : dessus d'une branche presque horizontale, loin de la verticale, assez fine pour ses doigts.</summary>
+    public readonly record struct Roost(Vector3 P, Vector3 Dir, float R, float Sway, float Phase);
+    Roost[]? _roosts; public Roost[] Roosts => _roosts ??= FindRoosts();
+    Roost[] FindRoosts()
+    {
+        var l = new List<Roost>(); for (int k = 0; k < _b.Count; k++) { var b = _b[k]; if (k == 0 && Kind != Species.Hazel) continue; float len = 0, next = .25f; for (int i = 1; i < b.P.Count; i++) len += Vector3.Distance(b.P[i], b.P[i - 1]); float at = 0; for (int i = 1; i < b.P.Count; i++) { var d = b.P[i] - b.P[i - 1]; float s = d.Length(); if (s < 1e-4f) continue; d /= s; at += s; if (at < next || MathF.Abs(d.Y) > .72f) continue; float r = b.R0 + (b.R1 - b.R0) * MathF.Pow(at / len, .8f); if (r < .0022f) continue; next = at + .45f; var up = Vector3.Normalize(Vector3.UnitY - d * d.Y); l.Add(new(b.P[i] + up * r * .92f, d, r, b.Sway0 * b.Sway0, b.Phase)); } }
+        return [.. l];
+    }
+    /// <summary>Rayon de l'écorce à une hauteur et dans une direction du modèle.</summary>
+    public float Bark(float y, float a) => Bole(y).R * Flare(y, a);
+    /// <summary>Axe et rayon du tronc à une hauteur donnée.</summary>
+    public (Vector3 C, float R) Bole(float y)
+    {
+        var b = _b[0]; var p = b.P; float top = p[^1].Y; y = Math.Clamp(y, 0, top); for (int i = 1; i < p.Count; i++) if (p[i].Y >= y) return (Vector3.Lerp(p[i - 1], p[i], (y - p[i - 1].Y) / MathF.Max(1e-4f, p[i].Y - p[i - 1].Y)), b.R1 + (b.R0 - b.R1) * MathF.Pow(MathF.Max(0, 1 - y / top), .82f)); return (p[^1], b.R1);
+    }
+
     /// <summary>Rayon de l'empattement : contreforts qui se prolongent en racines.</summary>
     float Flare(float y, float a)
     {

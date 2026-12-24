@@ -5,10 +5,10 @@ namespace SousBois.Sim;
 public sealed class Fauna
 {
     public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye;
-    public readonly List<Mammal> Mammals = []; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
+    public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
     /// <summary>Ce que voit l'objectif : une bête n'apparaît ni ne disparaît jamais devant lui.</summary>
     public Func<Vector3, bool> InView = _ => false;
-    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; _model = model; Rnd = new(411); Den = MakeDen(); Rnd = new(seed); Settle(); }
+    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, Func<string, BirdModel> bird, VoiceBank bank, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; _model = model; Rnd = new(411); Den = MakeDen(); Rnd = new(seed); Settle(); Birds = new(this, bird, bank, seed + 5); }
     float R(float a, float b) => a + (b - a) * Rnd.NextSingle();
 
     /// <summary>Installe les familles selon la saison, chacune là où elle vivrait.</summary>
@@ -69,11 +69,11 @@ public sealed class Fauna
     /// <summary>Petit tronc proche où frotter ses bois.</summary>
     public Vector2 Trunk(Vector2 p, float reach) { var b = p; float s = 1e9f; foreach (var t in Forest.Trees) { float d = Vector2.Distance(p, new(t.X, t.Z)); if (d < reach && d > 2 && t.R < .16f && d + Rnd.NextSingle() * 8 < s) { s = d; b = new(t.X, t.Z); } } return b; }
     public bool Unseen(Vector3 p) => !Walker.Present || !InView(p) || Vector3.Distance(p, Walker.P) > 25 && Cover.Through(p + new Vector3(0, .4f, 0), Walker.P) < .02f;
-    public void Emit(object who, string kind, string call, Vector3 p, float loud) => _cries.Add(new(who, kind, call, p, loud));
+    public void Emit(object who, string kind, string call, Vector3 p, float loud, Phrase? say = null) => _cries.Add(new(who, kind, call, p, loud, say));
 
     public void Step(float dt)
     {
         T += dt; foreach (var m in Mammals) { var p = m.Pos; float d = Vector3.Distance(p, Eye); m.Step(dt, d < 60 || d < 130 && InView(p)); }
-        if (_cries.Count > 0) { var l = _cries.ToArray(); _cries.Clear(); foreach (var c in l) { Heard?.Invoke(c); foreach (var m in Mammals) m.Listen(c); } }
+        Birds.Step(dt); if (_cries.Count > 0) { var l = _cries.ToArray(); _cries.Clear(); foreach (var c in l) { Heard?.Invoke(c); foreach (var m in Mammals) m.Listen(c); foreach (var b in Birds.Birds) b.Hear(c); } }
     }
 }

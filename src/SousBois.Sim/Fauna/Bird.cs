@@ -1,0 +1,122 @@
+using System.Numerics;
+namespace SousBois.Sim;
+
+/// <summary>Un endroit où se tenir : branche, écorce ou sol.</summary>
+public readonly record struct Spot(Vector3 P, Vector3 Up, Vector3 Dir, float Sway = 0, float Phase = 0, Vector3 Root = default);
+
+/// <summary>Un oiseau : ce qu'il veut, ce qu'il perçoit, et sa tenue à chaque instant.</summary>
+public sealed class Bird
+{
+    public readonly Aviary A; public readonly BirdKind K; public readonly string Skin; public readonly Mind Mind; public readonly bool Male, Child; public readonly BirdModel M; public Bird? Parent; public Voice? Voice; public Vector2 Home; public float Size = 1; readonly Random R;
+    // ---- tenue, lue par l'affichage
+    public Vector3 Pos, Up = Vector3.UnitY, Fwd = -Vector3.UnitZ; public float HeadYaw, HeadPitch, HeadRoll, Beak, TailPitch, TailYaw, Fan, Droop, Pitch, Crouch, Puff, Air, Bank, Flap, Hand, Fold = 1, Tuck, Blink, Stride; public Spot At; public bool Flying => _s == S.Fly; public float Late, Watch; public string Doing = "perché"; /* pied posé, battement entendu */ public bool Landed, Beat;
+    enum S { Perch, Sing, Preen, Ground, Climb, Fly, Freeze, Beg, Mob } S _s = S.Perch; float _t, _clock, _head, _hy, _hp, _hr, _sense, _quiet, _gap, _food, _hop, _hopT = -1, _peck, _bob, _flick, _alarmGap, _flapPh, _dist, _len, _v, _yaw, _blink, _call, _turn; Vector3 _p0, _p1, _p2, _p3, _from, _to, _last; Spot _goal; S _then; int _hops; Vector3? _look; Phrase? _say; float _sayT; Aviary.Bole? _bole; float _by, _baz, _bh; bool _shut; int _mobs;
+    public Bird(Aviary a, BirdKind k, string skin, BirdModel m, bool male, bool child, Vector2 home, int seed) { A = a; K = k; Skin = skin; M = m; Male = male; Child = child; Home = home; R = new(seed); Mind = new(new(k.Flight * (child ? .55f : 1), k.Flight * 3.5f, k.Hearing, 0, 22, 70)); _clock = Rnd(0, 50); _gap = Rnd(1, 20); _food = Rnd(0, 1); _t = Rnd(2, 12); Sit(a.Perch(this, Home, 10, k.Low, k.High) ?? a.OnGround(Home, Rnd(0, 6.28f))); _yaw = MathF.Atan2(-Fwd.X, -Fwd.Z); }
+    float Rnd(float a, float b) => a + (b - a) * R.NextSingle(); static float Sm(float a, float b, float x) => Relief.Smoothstep(a, b, x); static float Ease(float v, float to, float rate, float dt) => v + (to - v) * (1 - MathF.Exp(-rate * dt));
+    public Vector3 EyeAt => Pos + Up * (M.Head.Y * .9f); Vector2 Flat => new(Pos.X, Pos.Z); public bool Singing => _say != null && _say.Call is "chant" or "tambour"; public bool Busy => _s is S.Fly or S.Freeze or S.Mob; public float QuietFor => _quiet; float Walk => A.F.Walker.Present ? Vector3.Distance(A.F.Walker.P, Pos) : 999;
+
+    // ---- déplacements
+    void Sit(Spot s)
+    {
+        At = s; Pos = s.P; Up = s.Up; Crouch = .012f * K.Hop / .11f; Landed = true; if (_bole is not null && MathF.Abs(s.Up.Y) < .5f) return; var side = Vector3.Cross(Vector3.UnitY, s.Dir); if (side.LengthSquared() < .01f) side = Vector3.UnitX; side = Vector3.Normalize(side); if (Vector3.Dot(side, Fwd) < 0) side = -side; Fwd = s.Dir == Vector3.Zero ? Vector3.Normalize(new(Fwd.X, 0, Fwd.Z)) : Vector3.Normalize(side + s.Dir * Rnd(-.35f, .35f)); Fwd = Vector3.Normalize(Fwd - Up * Vector3.Dot(Fwd, Up));
+    }
+    public void Go(Spot to, string why = "vole") { StopSong(); _goal = to; _p0 = Pos; _p3 = to.P; float l = Vector3.Distance(_p0, _p3); if (l < .02f) { Sit(to); return; } (_p1, _p2) = A.Path(_p0, _p3, l, K, R); _len = 0; var q = _p0; for (int k = 1; k <= 12; k++) { var b = Bez(k / 12f); _len += Vector3.Distance(b, q); q = b; } _dist = 0; _v = 1.6f; _then = MathF.Abs(to.Up.Y) < .5f ? S.Climb : to.Dir == Vector3.Zero ? S.Ground : S.Perch; if (_then != S.Climb) _bole = null; _s = S.Fly; Doing = why; _last = Pos; _flapPh = 0; if (_mobs == 0) _t = 9; if (K == BirdKind.Pigeon && Walk < 60) A.F.Emit(this, K.Name, "envol", Pos, .8f); else if (Walk < 14) A.F.Emit(this, K.Name, "ailes", Pos, .15f); }
+    Vector3 Bez(float u) { float v = 1 - u; return _p0 * (v * v * v) + _p1 * (3 * v * v * u) + _p2 * (3 * v * u * u) + _p3 * (u * u * u); }
+    void Fly(float dt)
+    {
+        float left = _len - _dist; float want = MathF.Min(K.Speed, 1.4f + left * 5.5f); _v = want < _v ? want : MathF.Min(want, _v + dt * 26); _dist += _v * dt; if (_dist >= _len - .01f || left < .015f) { Land(); return; }
+        float u = _dist / _len, env = Sm(.8f, 2.5f, _dist) * Sm(1.2f, 3.5f, left), ph = _dist / (K.Speed * .46f) * MathF.Tau; var p = Bez(u) + new Vector3(0, K.Bounce * MathF.Sin(ph) * env * .5f, 0); var d = p - _last; _last = p; Pos = p; if (d.LengthSquared() > 1e-8f) { var f = Vector3.Normalize(d); float y = MathF.Atan2(-f.X, -f.Z), t = MathF.IEEERemainder(y - _yaw, MathF.Tau); Bank = Ease(Bank, Math.Clamp(t / MathF.Max(dt, .001f) * .10f, -.9f, .9f), 8, dt); _yaw = y; float brake = Sm(1.1f, .15f, left), climb = MathF.Asin(Math.Clamp(f.Y, -1, 1)); climb = climb * (.55f - .3f * brake) + brake * .75f + .10f; Fwd = Vector3.Normalize(new(-MathF.Sin(y) * MathF.Cos(climb), MathF.Sin(climb), -MathF.Cos(y) * MathF.Cos(climb))); Up = Vector3.Normalize(Vector3.UnitY - Fwd * Fwd.Y); }
+        bool closed = K.Bounce > .05f && MathF.Cos(ph) < -.25f && env > .6f || K.Glide > 0 && env > .7f && MathF.Sin(_dist * .35f) > 1 - 2 * K.Glide; bool glide = closed && K.Glide > 0; if (!closed) { float f0 = K.Flap * (1 + .3f * Sm(1.2f, .2f, left) + .25f * Sm(1, .2f, _dist)); float b = _flapPh; _flapPh += dt * f0; Beat = MathF.Floor(b) != MathF.Floor(_flapPh); } float s = MathF.Sin(_flapPh * MathF.Tau), c = MathF.Cos(_flapPh * MathF.Tau); Flap = glide ? Ease(Flap, .12f, 10, dt) : .12f + K.Stroke * s; Hand = glide ? Ease(Hand, 0, 10, dt) : -.55f * c * K.Stroke; Fold = Ease(Fold, glide ? .12f : closed ? 1 : .10f + .28f * MathF.Max(0, c), closed ? 26 : 34, dt); Air = Ease(Air, 1, 18, dt); Tuck = Ease(Tuck, Sm(.7f, .25f, left) > .5f ? .15f : 1, 9, dt); Fan = Ease(Fan, Sm(1.6f, .3f, left), 10, dt); Pitch = Ease(Pitch, -.50f * (1 - .5f * Sm(1, .2f, left)), 9, dt); HeadPitch = Ease(HeadPitch, .30f, 9, dt); HeadYaw = Ease(HeadYaw, 0, 9, dt); HeadRoll = Ease(HeadRoll, 0, 9, dt); Crouch = 0; TailPitch = Ease(TailPitch, -.12f, 6, dt);
+    }
+    void Land() { _s = _then; Sit(_goal); Fan = .5f; _yaw = MathF.Atan2(-Fwd.X, -Fwd.Z); _hopT = -1; _hops = 0; _head = 0; if (K.TailUp > 0) _flick = 1; if (_then == S.Ground) _t = Rnd(15, 60); else if (_then == S.Climb) _t = Rnd(20, 80); else _t = Rnd(3, 14); if (_mobs > 0) { _s = S.Mob; _t = Rnd(3, 8); } }
+
+    // ---- perception
+    public void Hear(Cry c)
+    {
+        if (c.Who == this) return; float d = Vector3.Distance(c.P, Pos); if (c.Call == "epervier" && d < 75) { if (_s != S.Freeze) { StopSong(); _s = _s == S.Fly ? S.Fly : S.Freeze; } _quiet = Rnd(35, 160); _gap = _quiet + Rnd(0, 40); return; }
+        if (c.Call is "alarme" or "fuite" && d < 38) { Mind.Alarm(d < 12 ? .48f : .30f, c.P); _look = c.P; _head = .8f; _gap = MathF.Max(_gap, Rnd(5, 18)); } else if (c.Call == "houspille" && K.Mobs && !Child && d < 48 && _mobs == 0 && A.Owl != null && R.NextSingle() < .5f && _quiet <= 0) { _mobs = R.Next(3, 9); _t = Rnd(.5f, 6); }
+        else if (c.Call is "chant" && c.Kind == K.Name && Male && d < 95) { _gap = MathF.Max(_gap, (c.Say?.Length ?? 2) + Rnd(.3f, 1.4f)); if (d < 18 && R.NextSingle() < .3f) _look = c.P; }
+    }
+    void Danger(float dt)
+    {
+        _sense -= dt; if (_sense > 0) return; _sense = Walk < 40 ? .2f : .5f; Mind.Sense(A.F, EyeAt, _sense); _alarmGap -= _sense; var m = Mind.Mood; if (m == Mood.Calm || _s == S.Fly || !A.F.Walker.Present) return; var w = Mind.Threat; float l = Vector3.Distance(w, Pos);
+        if (m >= Mood.Avoid) { bool panic = m == Mood.Flee || l < K.Flight * .7f; Mind.Fled(Pos, A.F.T); if (panic && K.Alarmist > R.NextSingle()) Alarm(); var h = new Vector2(Pos.X - w.X, Pos.Z - w.Z); h = h.LengthSquared() < .01f ? Vector2.UnitX : Vector2.Normalize(h); var to = Flat + h * Rnd(10, 20) * (Child ? .5f : 1); Go(A.Perch(this, to, 7, K.Low + 1.5f, K.High + 4) ?? A.OnGround(to, 0), "s'enfuit"); Mind.Arousal = .55f; }
+        else if (m == Mood.Alert && _alarmGap <= 0 && R.NextSingle() < K.Alarmist * .25f) { _alarmGap = Rnd(4, 14); Alarm(); }
+    }
+    public void Alarm() => Say("alarme", .8f);
+    bool Say(string call, float loud) { var v = Voice != null && Voice.Has(call) ? Voice : call is "chant" or "tambour" ? null : A.Bank.Any(K.Name, call); var p = v?.Next(call, R); if (p == null) { if (call != "chant") A.F.Emit(this, K.Name, call, EyeAt, loud * .5f); return false; } _say = p; _sayT = 0; A.F.Emit(this, K.Name, call, EyeAt, loud, p); return true; }
+    void StopSong() { if (_say != null) { A.F.Hush(this); _say = null; } }
+
+    // ---- vie
+    public void Step(float dt)
+    {
+        Landed = Beat = false; _clock += dt; _quiet -= dt; _food += dt / 420; if (_say != null) { _sayT += dt; if (_sayT >= _say.Length) _say = null; } Danger(dt); if (_s == S.Fly) { Fly(dt); Mouth(dt); Lids(dt); return; }
+        Air = Ease(Air, 0, 22, dt); Fold = Ease(Fold, 1, 22, dt); Tuck = Ease(Tuck, 0, 16, dt); Fan = Ease(Fan, 0, 5, dt); Bank = 0; _t -= dt; _gap -= dt; float pitch = K.Pitch, puff = .0f, droop = 0, tail = K.TailUp * .2f; if (Child) puff = .5f;
+        if (_mobs > 0 && _s != S.Mob && _s != S.Freeze && _t <= 0 && A.Owl != null) { _mobs--; Go(A.Perch(this, new(A.Owl.Pos.X, A.Owl.Pos.Z), 4.5f, A.Owl.Pos.Y - A.F.Relief.Height(A.Owl.Pos.X, A.Owl.Pos.Z) - 2, A.Owl.Pos.Y - A.F.Relief.Height(A.Owl.Pos.X, A.Owl.Pos.Z) + 2.5f) ?? At, "houspille"); if (_mobs == 0) _t = 4; return; }
+        switch (_s)
+        {
+            case S.Freeze: Doing = "figé"; Crouch = Ease(Crouch, M.Hip.Y * .55f, 6, dt); puff = -.4f; _look = null; if (_quiet <= 0) { _s = S.Perch; _t = Rnd(2, 8); } break;
+            case S.Mob: Doing = "houspille"; if (A.Owl != null) _look = A.Owl.Pos + new Vector3(0, .25f, 0); _head = 1; Face(_look!.Value, dt, 6); if (_flick <= 0 && R.NextSingle() < dt * 2.5f) _flick = 1; if (_bob <= 0 && R.NextSingle() < dt * 1.5f) _bob = 1; if (_say == null && R.NextSingle() < dt * .9f) Say(Voice != null && Voice.Has("alarme") || A.Bank.Any(K.Name, "alarme") != null ? "alarme" : "cri", .7f); if (_t <= 0) { _s = S.Perch; _t = 0; if (_mobs <= 1) { _mobs = 0; _t = Rnd(1, 4); } } break;
+            case S.Beg: { Doing = "quémande"; var p = Parent!; _look = p.EyeAt; _head = 1; Face(p.Pos, dt, 7); pitch = .28f; droop = .35f + .16f * MathF.Sin(_clock * 70); if (_say == null && R.NextSingle() < dt * 3) Say("jeune", .6f); if (Vector3.Distance(p.Pos, Pos) > 5 || _t < 0) { _s = S.Perch; _t = Rnd(4, 10); } } break;
+            case S.Sing:
+                Doing = "chante"; pitch = .22f + K.Pitch; tail = -.10f; puff = .25f; if (_say != null) { HeadPitchTo(.34f + .08f * MathF.Sin(_clock * 5)); _head = MathF.Max(_head, .15f); tail += .03f * MathF.Sin(_clock * 38) * Beak; } else if (_gap <= 0) { if (A.Rival(this) || !Say(K == BirdKind.Woodpecker ? "tambour" : "chant", 1)) _gap = Rnd(1, 4); else _gap = _say!.Length + Rnd(K.GapLow, K.GapHigh); } else if (_turn <= 0 && R.NextSingle() < dt * .05f) TurnAbout(); if (_t <= 0 && _say == null) { _s = S.Perch; _t = Rnd(2, 10); } break;
+            case S.Preen: Doing = "se toilette"; { float c = _clock * .9f, side = MathF.Sin(MathF.Floor(c / 3) * 2.4f) > 0 ? 1 : -1; bool under = MathF.Sin(MathF.Floor(c / 5) * 4.1f) > .3f; _hy = under ? side * .5f : side * 2.35f; _hp = under ? -.95f : -.35f; _hy += .10f * MathF.Sin(_clock * 19); _hp += .10f * MathF.Sin(_clock * 23); Snap(dt, 9); puff = .6f; droop = under ? 0 : .12f; Beak = .10f + .10f * MathF.Sin(_clock * 21); } if (_t <= 0) { _s = S.Perch; _t = Rnd(2, 8); _flick = 1; Puff = 1.4f; } Settle(dt, pitch, puff, droop, tail); Lids(dt); return;
+            case S.Ground: Forage(dt, ref pitch, ref tail); break;
+            case S.Climb: Clamber(dt, ref pitch, ref tail); break;
+            default: Doing = "perché"; if (Child && Parent is { } pa && Vector3.Distance(pa.Pos, Pos) < 3 && !pa.Flying) { _s = S.Beg; _t = 9; break; } if (_t <= 0) Next(); break;
+        }
+        Hopping(dt); Glance(dt); Settle(dt, pitch, puff, droop, tail); Mouth(dt); Lids(dt);
+        if (_say == null && _s is S.Perch or S.Ground or S.Climb && _quiet <= 0 && (_call -= dt) < 0) { _call = Rnd(14, 70); if (Mind.Arousal < .3f && R.NextSingle() < .7f) Say("cri", .5f); }
+    }
+    void Next()
+    {
+        int s = (int)A.F.Season; float song = Male && !Child && Voice != null && _quiet <= 0 && Mind.Arousal < .3f ? K.Song[s] : 0; float r = R.NextSingle();
+        if (Child) { if (R.NextSingle() < .3f) { _s = S.Preen; _t = Rnd(5, 14); } else if (Parent != null && Vector3.Distance(Parent.Pos, Pos) > 14 || R.NextSingle() < .25f) Go(A.Perch(this, new(Parent!.Pos.X, Parent.Pos.Z), 6, .3f, 3.5f) ?? At, "suit"); else _t = Rnd(4, 15); return; }
+        if (A.Hungry(this) is { } child && r < .5f) { Go(A.Beside(child, R), "nourrit"); _then = S.Perch; _food = .2f; return; }
+        if (r < song * .62f && _food < 1.1f) { float h = Pos.Y - A.F.Relief.Height(Pos.X, Pos.Z); if (At.Dir != Vector3.Zero && MathF.Abs(Up.Y) > .5f && h > K.PostLow * .8f && R.NextSingle() < .8f) { _s = S.Sing; _t = Rnd(60, 240); _gap = MathF.Min(_gap, Rnd(.5f, 3)); } else if (A.Perch(this, Home, K.Territory * .7f, K.PostLow, K.PostHigh, true) is { } post) { Go(post, "gagne son poste"); _t = 0; _then = S.Sing; } else _t = 3; return; }
+        if (r > .9f) { _s = S.Preen; _t = Rnd(8, 30); return; } _food *= .5f; float q = R.NextSingle(); if (q < K.Trunk && A.Trunk(this) is { } b) { _bole = b.B; _by = b.Y; _baz = b.Az; _bh = K == BirdKind.Nuthatch ? Rnd(-3, 3) : 0; Go(A.OnBark(b.B, b.Y, b.Az, _bh), "vole au tronc"); return; }
+        if (q < K.Trunk + K.Ground) { var g = A.Feeding(this); Go(A.OnGround(g, Rnd(0, 6.28f)), "descend"); return; }
+        if (R.NextSingle() < .35f && _s == S.Perch) { TurnAbout(); _t = Rnd(3, 10); return; } var c = Vector2.Lerp(Home, Flat, .55f); Go(A.Perch(this, c, MathF.Min(K.Territory * .5f, 14), K.Low, K.High) ?? At, "change de perchoir");
+    }
+    void TurnAbout() { _turn = .18f; Fwd = Vector3.Normalize(-Fwd + At.Dir * Rnd(-.3f, .3f)); Fwd = Vector3.Normalize(Fwd - Up * Vector3.Dot(Fwd, Up)); _yaw = MathF.Atan2(-Fwd.X, -Fwd.Z); HeadYaw = Math.Clamp(-HeadYaw, -1, 1); Crouch = -.01f; }
+    void Face(Vector3 p, float dt, float rate) { if (MathF.Abs(Up.Y) < .5f) return; var d = p - Pos; d -= Up * Vector3.Dot(d, Up); if (d.LengthSquared() < 1e-4f) return; d = Vector3.Normalize(d); float c = Vector3.Dot(d, Fwd); if (c > .8f) return; if (At.Dir != Vector3.Zero) { if (c < -.1f && _turn <= 0) TurnAbout(); return; } Fwd = Vector3.Normalize(Vector3.Lerp(Fwd, d, 1 - MathF.Exp(-rate * dt)) + Vector3.Cross(Up, Fwd) * .001f); }
+
+    /// <summary>Au sol : quelques sauts ou une course, un arrêt, un regard, un coup de bec.</summary>
+    void Forage(float dt, ref float pitch, ref float tail)
+    {
+        Doing = "cherche au sol"; if (_hopT >= 0) return; if (_peck > 0) { _peck -= dt; float u = 1 - _peck / .42f; pitch = -1.05f * MathF.Sin(MathF.PI * MathF.Min(1, u * 1.05f)); _hp = -.55f; _hy = 0; if (_peck <= 0 && R.NextSingle() < .35f) _peck = .42f; tail = -pitch * .25f; return; }
+        _hop -= dt; if (_hop > 0) { if (K.Run > 0) { pitch = .30f; if (_hop > .5f && R.NextSingle() < dt * .8f) { _hr = Rnd(-.55f, .55f); _hy = Rnd(-.6f, .6f); } } if (_hop < .45f && _hop + dt >= .45f && R.NextSingle() < .55f) _peck = .42f; return; }
+        if (_hops <= 0) { _hops = R.Next(1, 5); float a = Rnd(-1.2f, 1.2f); var g = A.F.Relief; var h = new Vector2(Home.X - Pos.X, Home.Y - Pos.Z); if (h.Length() > K.Territory * .6f) a = 0; Fwd = Vector3.Normalize(Vector3.Transform(h.Length() > K.Territory * .6f ? Vector3.Normalize(new(h.X, 0, h.Y)) : Fwd, Quaternion.CreateFromAxisAngle(Vector3.UnitY, a))); }
+        var to = Pos + Fwd * K.Hop * Rnd(.8f, 1.3f) * (K.Run > 0 ? 1.1f : 1); if (A.F.Clear(to.X, to.Z, .05f) > 0 || A.F.Relief.StreamAt(to.X, to.Z) < 1) { _hops = 0; _hop = .3f; Fwd = -Fwd; return; } to.Y = A.F.Relief.Height(to.X, to.Z) + .004f; _from = Pos; _to = to; _hopT = 0; _hops--; if (_hops <= 0) _hop = K.Run > 0 ? Rnd(.9f, 3.2f) : Rnd(.4f, 2); else _hop = K.Run > R.NextSingle() ? .005f : Rnd(.03f, .12f); if (_t <= 0 && _hops <= 0) { _s = S.Perch; _t = 0; }
+    }
+    /// <summary>Sur l'écorce : le pic monte en spirale, la sittelle va dans tous les sens, tête en bas comprise.</summary>
+    void Clamber(float dt, ref float pitch, ref float tail)
+    {
+        if (_bole is not { } b) { _s = S.Perch; return; } Doing = "grimpe"; bool nut = K == BirdKind.Nuthatch; pitch = nut ? -.32f : -.10f; tail = nut ? 0 : -.18f; if (_hopT >= 0) return; if (_peck > 0) { _peck -= dt; float w = MathF.Sin(_clock * (nut ? 26 : 34)); _hp = -.25f - .32f * MathF.Max(0, w); pitch += -.12f * MathF.Max(0, w); HeadPitch = _hp; if (w > .9f && _clock - _last.X > .12f) { _last.X = _clock; if (Walk < 45) A.F.Emit(this, K.Name, "tape", EyeAt, .35f); } return; }
+        _hop -= dt; if (_hop > 0) return; if (_hops <= 0) { _hops = R.Next(1, 6); if (nut) _bh += Rnd(-1.1f, 1.1f); else _bh = Rnd(-.5f, .5f); if (R.NextSingle() < .4f) { _peck = Rnd(.5f, 1.8f); _hop = .2f; return; } if (_by > b.Top - 1) _bh = nut ? MathF.PI : 0; if (_by < b.Low + 1) _bh = 0; }
+        float y = _by + MathF.Cos(_bh) * K.Hop, r = MathF.Max(.05f, b.R); float az = _baz + MathF.Sin(_bh) * K.Hop / r; _hops--; if (y > b.Top || y < b.Low || _t <= 0 && _hops <= 0) { _s = S.Perch; _t = 0; Next(); return; } _by = y; _baz = az; var s = A.OnBark(b, y, az, _bh); _from = Pos; _to = s.P; _goal = s; _hopT = 0; Up = s.Up; Fwd = s.Dir; At = s; _hop = _hops > 0 ? Rnd(.05f, .2f) : Rnd(.4f, 2.6f);
+    }
+    void Hopping(float dt)
+    {
+        _turn -= dt; if (_hopT < 0) return; float l = Vector3.Distance(_from, _to), d = K.Run > 0 && _hops > 0 ? .085f : .11f + l * .35f; _hopT += dt / d; float u = MathF.Min(1, _hopT); float h = (MathF.Abs(Up.Y) < .5f ? .12f : K.Run > 0 && _hops > 0 ? .10f : .32f) * l; Pos = Vector3.Lerp(_from, _to, u) + Up * (4 * u * (1 - u) * h); Stride = MathF.Sin(u * MathF.PI) * (_hops % 2 == 0 ? 1 : -1) * (K.Run > 0 ? 1 : .15f); if (u >= 1) { _hopT = -1; Pos = _to; Landed = true; Crouch = MathF.Max(Crouch, K.Hop * .06f); Stride = 0; if (_s == S.Ground) At = new(Pos, Vector3.UnitY, Vector3.Zero); }
+    }
+
+    // ---- tenue fine
+    void HeadPitchTo(float v) => _hp = v;
+    /// <summary>Les oiseaux bougent la tête par à-coups, puis la gardent parfaitement fixe.</summary>
+    void Glance(float dt)
+    {
+        _head -= dt; if (_head <= 0) { _head = Rnd(.25f, 1.6f) * (Mind.Mood >= Mood.Alert ? .6f : 1); if (Mind.Mood >= Mood.Vigilant && Mind.Danger > .08f && R.NextSingle() < .7f) _look = Mind.Threat; else if (R.NextSingle() < .75f) _look = null; if (_look == null && _s != S.Sing) { _hy = Rnd(-1.25f, 1.25f); _hp = Rnd(-.30f, .30f); _hr = R.NextSingle() < .25f ? Rnd(-.45f, .45f) : 0; } else if (_look == null) { _hy = Rnd(-.6f, .6f); _hr = 0; } }
+        if (_look is { } p) { var d = p - EyeAt; var right = Vector3.Cross(Fwd, Up); float x = Vector3.Dot(d, right), y = Vector3.Dot(d, Up), z = Vector3.Dot(d, Fwd); float a = MathF.Atan2(-x, z); _hy = Math.Clamp(a + (MathF.Abs(a) < 1.2f && _s is not (S.Beg or S.Mob) ? .55f * (MathF.Sin(_clock * .4f) > 0 ? 1 : -1) : 0), -1.9f, 1.9f); _hp = Math.Clamp(MathF.Atan2(y, MathF.Sqrt(x * x + z * z)), -.8f, .8f); }
+        Snap(dt, 20);
+    }
+    void Snap(float dt, float rate) { HeadYaw = Ease(HeadYaw, _hy, rate, dt); HeadPitch = Ease(HeadPitch, _hp, rate, dt); HeadRoll = Ease(HeadRoll, _hr, rate, dt); }
+    void Settle(float dt, float pitch, float puff, float droop, float tail)
+    {
+        if (_bob > 0) { _bob -= dt / .28f; Crouch = MathF.Sin(MathF.PI * Math.Clamp(_bob, 0, 1)) * M.Hip.Y * .5f; } else { if (_s is S.Perch or S.Ground && K.Bob > 0 && R.NextSingle() < dt * K.Bob * (Mind.Mood >= Mood.Alert ? .9f : .10f)) { _bob = 1; _flick = 1; } Crouch = Ease(Crouch, _s == S.Freeze ? M.Hip.Y * .55f : 0, 11, dt); }
+        if (_flick > 0) _flick -= dt / .3f; else if (K.Flick > 0 && _s is S.Perch or S.Ground && R.NextSingle() < dt * K.Flick * (Mind.Mood >= Mood.Alert ? 1 : .22f)) _flick = 1; float f = MathF.Max(0, MathF.Sin(MathF.PI * Math.Clamp(_flick, 0, 1))); TailPitch = Ease(TailPitch, tail + f * (.35f + K.TailUp), 24, dt); Droop = Ease(Droop, droop + f * .22f, 26, dt); Pitch = Ease(Pitch, pitch + (Mind.Mood >= Mood.Alert && _s == S.Perch ? .18f : 0) - (_hopT >= 0 ? .15f : 0), 13, dt); Puff = Ease(Puff, puff + (A.F.Season == Season.Winter ? .8f : 0), 2.5f, dt); TailYaw = Ease(TailYaw, 0, 6, dt); Flap = .1f; Hand = 0; if (_turn > 0) Pos = At.P + Up * (.02f * MathF.Sin(MathF.PI * _turn / .18f)); else if (_hopT < 0 && _s != S.Ground) Pos = At.P;
+    }
+    /// <summary>Bec ouvert exactement comme l'enveloppe du son qu'on entend.</summary>
+    void Mouth(float dt) { float to = _say == null ? _s == S.Beg ? .55f + .12f * MathF.Sin(_clock * 30) : 0 : _say.Call == "tambour" ? 0 : MathF.Pow(_say.Open(_sayT), .6f) * (K == BirdKind.Pigeon || K == BirdKind.Cuckoo ? .12f : .52f); Beak = to > Beak ? Ease(Beak, to, 60, dt) : Ease(Beak, to, 28, dt); if (_say != null) { Puff = MathF.Max(Puff, .25f + to * .5f); if (_say.Call == "tambour") { HeadPitch = -.30f - .20f * MathF.Max(0, MathF.Sin(_sayT * 110)); } } }
+    void Lids(float dt) { _blink -= dt; if (_blink < -.09f) _blink = Rnd(1, 6); Blink = _blink < 0 ? 1 : 0; }
+}
