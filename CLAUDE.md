@@ -4,15 +4,22 @@ Promenade photoréaliste dans un hectare de la forêt de Bercé (Godot 4.8 .NET,
 
 ## Commandes (Git Bash, à la racine)
 - `. tools/env.sh` puis `build`, `vues <préfixe> [--views=1,8] [--season=Autumn] [--chez="nid:.4,180,.2,36"]`, `parcours 60`
+- `vues` accepte aussi `--at="repère,cap,tangage,œil,champ;…"`, `--quand="geste"`, `--graine=`, `--sans=arbres,herbes,…`, `--ombre=portée,coupure,flou`. Noms pour `--chez` : espèces, `loge`, `terrier`, `toile0`, `fourmiliere`, `colonne0`, `fourmi0`, `eau0`, `herbe.Fern2`
+- `vus Spring 1` : ce qu'un promeneur voit vraiment. `--essai=<dossier/>` : les quatre saisons à la suite
 - `lance sousbois` (ou `Sous-bois.cmd`) : jouer
 - `tools/check.ps1` : compilation, tests, essai des saisons ; à passer avant chaque commit important
-- Éthologie sans image : `dotnet tools/ethology/bin/Release/net10.0/Ethology.dll --matins=6`
+- Éthologie sans image : `dotnet tools/ethology/bin/Release/net10.0/Ethology.dll --matins=6 [--saison=Autumn] [--promeneur=balade --vus] [--suivre=renarde]`
+- Tests en quatre parties parallèles (environ 100 s) : `--filter` sur `LifeTests`, `SquirrelTests|WoodpeckerTests`, `FlockTests|GroundTests`, puis le reste
 
 ## Pièges
 - .NET, Godot, Blender et les bibliothèques Python sont portables dans `D:\claude\outils`.
 - `vues` lance l'ancienne version si la compilation échoue : lire la sortie de `build` d'abord.
 - `SousBois.Sim` ne référence jamais Godot. Les comportements y vivent, `game/` ne fait qu'afficher.
 - Godot affiche les triangles dans le sens horaire. Un modèle retourné paraît « vide » de face.
+- `PROJECTION_MATRIX[1][1]` est négatif sous Vulkan : toujours `abs(...)`. Pas de `dFdx` dans `foret.gdshaderinc` (sert aussi au brouillard). Jamais de `//` au milieu d'une ligne de shader : `/* */`.
+- Avant une mesure de fluidité, une exécution à blanc après tout changement de shader. La taille de la carte d'ombre se règle dans `project.godot` ; changée en marche, Godot l'arrondit à une puissance de deux.
+- Maillages et textures : toujours `Gfx.Surface` et `Gfx.Texture`, qui protègent les données du ramasse-miettes.
+- Reliefs `_n.webp` sans alpha = BC5 (sols, écorces, objets) ; avec alpha = plantes. `tools/imports.py` règle les deux.
 - Pas de `return` dans une fonction `light()`. Les matériaux forestiers incluent `foret.gdshaderinc` et finissent par `MIST`.
 - 8 Go de RAM : une seule tâche lourde à la fois (Blender, import Godot ou simulation).
 - Voix : enregistrements de terrain seulement, jamais de synthèse. Après ajout : `tools/voix.py <espèce>`, lire la planche dans `captures/voix/`, puis `tools/credits.py`.

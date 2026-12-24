@@ -77,16 +77,24 @@ public sealed class Fawn : Mammal
 }
 
 /// <summary>Terrier de renard : l'entrée, et la famille qui y rentre à la moindre alerte.</summary>
-public sealed class Den { public Vector2 P; public float Yaw; public Vector2 Mouth; public List<Cub> Cubs = []; public Vixen? Mother; }
+public sealed class Den
+{
+    public Vector2 P; public float Yaw; public Vector2 Mouth; public List<Cub> Cubs = []; public Vixen? Mother;
+    /// <summary>Rythme de la portée : temps de jeu restant s'il est positif, de sommeil sous terre s'il est négatif (secondes).</summary>
+    public float Play = 400;
+    public void Tick(float dt, Func<float, float, float> rnd) { if (Play > 0) { Play -= dt; if (Play <= 0) Play = -rnd(480, 1080); } else { Play += dt; if (Play >= 0) Play = rnd(300, 720); } }
+}
 
-/// <summary>Renarde : veille près du terrier, se toilette, part chasser et revient ; son glapissement renvoie les petits sous terre.</summary>
+/// <summary>Renarde : chasse au loin presque toute la matinée, revient ravitailler ses petits quelques minutes, veille, se toilette et repart à couvert ; son glapissement renvoie les petits sous terre.</summary>
 public sealed class Vixen : Mammal
 {
     public static readonly Senses S = new(30, 100, 66, 110, 60, 220, .34f); readonly Den _d; int _left; float _next = 60; readonly Voice? _voice;
     /// <summary>En janvier, saison du rut, le renard aboie par courtes séries.</summary>
     public override string? Speaks => F.Season == Season.Winter ? "renard" : null;
     enum A { Guard, Groom, Hunt, Return, Alert, Slip } A _a = A.Guard; float _t; Vector2 _seat; float _bark;
-    public Vixen(Fauna f, BeastModel m, Den d, int seed) : base(f, "renarde", m, Species4.Fox, S, d.P, seed, seed) { _d = d; if (f.Season == Season.Winter) _voice = f.Bank.Lend("renard", "alarme"); _next = Rnd(30, 150); d.Mother = this; _seat = Around(d.P, 2.2f, 4.5f); P = _seat; Yaw = YawTo(d.P - P); Q.Teleport(P, Yaw); _t = Rnd(120, 260); Accel = 2.2f; Wide = .18f; Turn = 3.4f; if (d.Cubs != null && R.NextSingle() < .7f) { Gone = true; _hide = Around(P, 34, 55); P = _hide; _t = Rnd(150, 420); } }
+    public Vixen(Fauna f, BeastModel m, Den d, int seed) : base(f, "renarde", m, Species4.Fox, S, d.P, seed, seed) { _d = d; if (f.Season == Season.Winter) _voice = f.Bank.Lend("renard", "alarme"); _next = Rnd(30, 150); d.Mother = this; d.Play = R.NextSingle() < .55f ? -Rnd(60, 900) : Rnd(60, 700); _seat = Around(d.P, 2.2f, 4.5f); P = _seat; Yaw = YawTo(d.P - P); Q.Teleport(P, Yaw); _t = Rnd(40, 120); Accel = 2.2f; Wide = .18f; Turn = 3.4f; if (f.Season == Season.Spring ? R.NextSingle() < .88f : R.NextSingle() < .7f) { Gone = true; _hide = Hidden(); P = _hide; _t = f.Season == Season.Spring ? Rnd(180, 1100) : Rnd(150, 420); } }
+    /// <summary>Un coin d'où l'on part et revient sans être vu du sentier.</summary>
+    Vector2 Hidden() { var best = Around(_d.P, 34, 60); float low = 9; for (int k = 0; k < 12; k++) { var p = Around(_d.P, 34, 60); var m = (p + _d.P) * .5f; float v = F.Vista.At(p) + F.Vista.At(m) + MathF.Max(0, 34 - F.Relief.TrailAt(p.X, p.Y)) * .05f + MathF.Max(0, 20 - F.Relief.TrailAt(m.X, m.Y)) * .05f; if (v < low) (best, low) = (p, v); } return best; }
     protected override void OnCry(Cry c) { float d = Vector3.Distance(c.P, Pos); if (c.Call == "alarme" && d < 40) { Mind.Alarm(.45f, c.P); Hear(c.P, 5); } else if (d < 20) Hear(c.P, 1.5f); }
     protected override void Think(float dt)
     {
@@ -97,10 +105,10 @@ public sealed class Vixen : Mammal
         {
             case A.Alert: Doing = "vigilance"; Pose(0, 0, 1); Watch(Mind.Threat + new Vector3(0, .5f, 0)); if (mood >= Mood.Avoid) { _a = A.Slip; Go(Refuge(Mind.Threat, 30, 55), 4, 2); } else if (_t <= 0 && mood < Mood.Alert) { _a = A.Return; Go(_seat, 1.6f, .5f); } break;
             case A.Slip: Doing = "s'éclipse"; Pose(0, 0, .5f); Watch(null); if (!Moving) { Pose(0, 0, 1); Doing = "observe de loin"; Watch(Mind.Threat); if (mood == Mood.Calm) { _a = A.Return; Go(_seat, 1.7f, .5f); } } break;
-            case A.Guard: Doing = "veille"; Pose(0, 1, .2f); Scan(dt, 3); if (_t <= 0) { float r = R.NextSingle(); if (r < .5f) { _a = A.Groom; _t = Rnd(15, 45); } else if (r < .72f) { _a = A.Hunt; _t = Rnd(30, 60); Go(Around(P, 35, 60), 1.8f, 1); } else _t = Rnd(60, 180); } break;
-            case A.Groom: Doing = "se toilette"; Pose(0, 1, 0); { var s = Quadruped.Dir(Yaw + 2.5f); Watch(Pos + new Vector3(s.X * .4f, .12f + .05f * MathF.Sin(Clock * 6), s.Y * .4f)); } if (_t <= 0) { _a = A.Guard; _t = Rnd(80, 220); } break;
-            case A.Hunt: Doing = "part chasser"; Pose(0, 0, 0); Scan(dt, 3); if (!Moving) { if (F.Unseen(Pos)) { Gone = true; _hide = P; _t = Rnd(260, 700); } else Go(Around(P, 15, 30), 1.8f, 1); } break;
-            case A.Return: Doing = "revient"; Pose(0, 0, 0); Watch(_d.Cubs.Count > 0 ? _d.Cubs[0].Pos : null); if (!Moving) { if (Dist(_seat) > 2) Go(_seat, 1.6f, .5f); else { _a = A.Guard; _t = Rnd(120, 300); foreach (var c in _d.Cubs) c.Greet(this); } } break;
+            case A.Guard: Doing = "veille"; Pose(0, 1, .2f); Scan(dt, 3); if (_t <= 0) { float r = R.NextSingle(); if (r < .25f) { _a = A.Groom; _t = Rnd(15, 45); } else if (r < (F.Season == Season.Spring ? .92f : .72f)) { _a = A.Hunt; _t = Rnd(30, 60); Go(Hidden(), 1.8f, 1); } else _t = Rnd(40, 120); } break;
+            case A.Groom: Doing = "se toilette"; Pose(0, 1, 0); { var s = Quadruped.Dir(Yaw + 2.5f); Watch(Pos + new Vector3(s.X * .4f, .12f + .05f * MathF.Sin(Clock * 6), s.Y * .4f)); } if (_t <= 0) { _a = A.Guard; _t = Rnd(30, 90); } break;
+            case A.Hunt: Doing = "part chasser"; Pose(0, 0, 0); Scan(dt, 3); if (!Moving) { if (F.Unseen(Pos)) { Gone = true; _hide = P; _t = F.Season == Season.Spring ? Rnd(600, 1500) : Rnd(260, 700); } else Go(Around(P, 15, 30), 1.8f, 1); } break;
+            case A.Return: Doing = "revient"; Pose(0, 0, 0); Watch(_d.Cubs.Count > 0 ? _d.Cubs[0].Pos : null); if (!Moving) { if (Dist(_seat) > 2) Go(_seat, 1.6f, .5f); else { _a = A.Guard; _t = Rnd(60, 160); _d.Play = MathF.Max(_d.Play, 150); /* son retour les fait sortir */ foreach (var c in _d.Cubs) c.Greet(this); } } break;
         }
     }
     Vector2 _hide; void Pose(float g, float l, float a) { Q.Graze = g; Q.Lie = l; Q.Alert = a; }
@@ -109,17 +117,19 @@ public sealed class Vixen : Mammal
 /// <summary>Renardeau de six semaines : poursuites, bonds, luttes, siestes, et le terrier au premier cri de la mère.</summary>
 public sealed class Cub : Mammal
 {
-    readonly Den _d; enum A { Under, Out, Explore, Chase, Stalk, Pounce, Wrestle, Nap, Dive, Follow } A _a; float _t; Cub? _mate; Vixen? _ma; float _yaw0;
-    public Cub(Fauna f, BeastModel m, Den d, int seed) : base(f, "renardeau", m, Species4.Cub, new(12, 45, 24, 18, 40, 200, .30f), d.P, seed, seed) { _d = d; d.Cubs.Add(this); Accel = 5; Turn = 6; Wide = .1f; bool under = R.NextSingle() < .3f; if (under) { _a = A.Under; Gone = true; _t = Rnd(20, 90); } else { P = Around(d.P, .8f, 3); _a = A.Explore; _t = Rnd(3, 12); Q.Teleport(P, Yaw); } }
-    public void Alarm() { if (!Gone && _a != A.Dive) { _a = A.Dive; _t = R.NextSingle() * .5f; } } public void Greet(Vixen v) { if (!Gone && _a is not A.Dive) { _a = A.Follow; _ma = v; _t = Rnd(8, 20); } }
+    readonly Den _d; enum A { Under, Out, Explore, Chase, Stalk, Pounce, Wrestle, Nap, Dive, Follow, Bed } A _a; float _t; Cub? _mate; Vixen? _ma; float _yaw0;
+    public Cub(Fauna f, BeastModel m, Den d, int seed) : base(f, "renardeau", m, Species4.Cub, new(12, 45, 24, 18, 40, 200, .30f), d.P, seed, seed) { _d = d; d.Cubs.Add(this); Accel = 5; Turn = 6; Wide = .1f; bool under = d.Play < 0 || R.NextSingle() < .2f; if (under) { _a = A.Under; Gone = true; _t = Rnd(4, 40); } else { P = Around(d.P, .8f, 3); _a = A.Explore; _t = Rnd(3, 12); Q.Teleport(P, Yaw); } }
+    public void Alarm() { if (!Gone && _a != A.Dive) { _a = A.Dive; _t = R.NextSingle() * .5f; } } public void Greet(Vixen v) { if (Gone) { if (Mind.Arousal < .2f) _t = Rnd(1, 9); } else if (_a is not A.Dive) { _a = A.Follow; _ma = v; _t = Rnd(8, 20); } }
     protected override void OnCry(Cry c) { if (c.Call == "alarme" && Vector3.Distance(c.P, Pos) < 14) { Mind.Alarm(.4f, c.P); Hear(c.P, 3); } }
     protected override void Think(float dt)
     {
-        _t -= dt; Listening(dt); Q.Leap = 0; Q.Crouch = 0; Q.Graze = 0; Q.Lie = 0; Q.Curl = 0; Q.Alert = 0; Q.Breath = .7f; if (Gone) { if (_t <= 0 && Mind.Arousal < .2f && _d.Cubs.All(c => c == this || !c.Gone || c._t > _t - 3)) { Gone = false; P = _d.Mouth; Yaw = _d.Yaw; _a = A.Out; _t = Rnd(2, 6); Q.Teleport(P, Yaw); Go(_d.P + Quadruped.Dir(_d.Yaw) * Rnd(.5f, 1.2f), .4f, .15f); } return; }
+        _t -= dt; Listening(dt); if (_d.Cubs[0] == this) _d.Tick(dt, Rnd); Q.Leap = 0; Q.Crouch = 0; Q.Graze = 0; Q.Lie = 0; Q.Curl = 0; Q.Alert = 0; Q.Breath = .7f; if (Gone) { if (_t <= 0 && _d.Play > 0 && Mind.Arousal < .2f && _d.Cubs.All(c => c == this || !c.Gone || c._t > _t - 3)) { Gone = false; P = _d.Mouth; Yaw = _d.Yaw; _a = A.Out; _t = Rnd(2, 6); Q.Teleport(P, Yaw); Go(_d.P + Quadruped.Dir(_d.Yaw) * Rnd(.5f, 1.2f), .4f, .15f); } return; }
+        if (_d.Play < 0 && _a is A.Explore or A.Nap or A.Out) { _a = A.Bed; _t = 40; }
         if (Mind.Mood >= Mood.Alert && _a != A.Dive) { _a = A.Dive; _t = Rnd(0, .4f); if (_d.Mother is null or { Gone: true }) foreach (var c in _d.Cubs) if (c != this) c.Alarm(); }
         switch (_a)
         {
             case A.Dive: Doing = "file au terrier"; Q.Alert = 1; if (_t > 0) { Halt(); Watch(Mind.Threat); break; } Go(_d.Mouth, 3.6f, .16f); Watch(null); if (Dist(_d.Mouth) < .3f) { Gone = true; Halt(); Speed = 0; _a = A.Under; _t = Rnd(110, 320); Doing = "sous terre"; } break;
+            case A.Bed: Doing = "rentre dormir"; Watch(null); if (!Moving || _t % 5 < dt) Go(_d.Mouth, .75f, .16f); if (Dist(_d.Mouth) < .3f) { Gone = true; Halt(); Speed = 0; _a = A.Under; _t = Rnd(2, 30); Doing = "sous terre"; } break;
             case A.Out: Doing = "sort, hésite"; Q.Alert = .8f; Scan(dt, 1.2f); if (_t <= 0) Next(); break;
             case A.Explore: Doing = "explore"; if (!Moving) { Q.Graze = _t % 5 < 2.4f ? 1 : 0; Watch(null); if (R.NextSingle() < dt * .35f) Go(Around(_d.P, .6f, 4.2f), Rnd(.35f, .9f), .15f); } else Scan(dt, 1.5f); if (_t <= 0) Next(); break;
             case A.Chase:

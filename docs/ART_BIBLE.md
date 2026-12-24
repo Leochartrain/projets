@@ -34,7 +34,9 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 ## Méthode
 Douze points de vue fixes, comparés à des photos. On note les trois écarts les plus visibles, on corrige le premier, on recommence.
 
-Écarts connus au 24 décembre :
+Écarts connus au 24 décembre au soir :
 1. Fougères trop plates et trop régulières de près.
-2. Ruisseau : surface encore trop grise, pas assez transparente.
-3. Jacinthes lointaines : la nappe violette manque de tiges et de relief.
+2. Jeunes arbres : étages de feuilles trop horizontaux, en parapluie.
+3. Gros troncs : les mêmes taches de lichen reviennent.
+
+Corrigés depuis la première version : nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.
