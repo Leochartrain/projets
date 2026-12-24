@@ -231,7 +231,8 @@ public sealed class Tree
     }
 
     /// <summary>Vraies feuilles en relief, pour les jeunes arbres vus de tout près : chaque feuille suit son contour.</summary>
-    public MeshData Leaves(float density = 1, float maxHeight = 99)
+    /// <param name="lines">Si présent : rien n'est maillé, on y range la nervure (base, pointe) et la largeur (bord, bord) de chaque feuille.</param>
+    public MeshData Leaves(float density = 1, float maxHeight = 99, List<Vector3>? lines = null)
     {
         var m = new MeshData(); var r = new Random(Seed + 5); float V(float a, float b) => a + (b - a) * (float)r.NextDouble(); float step = Kind switch { Species.Oak => .046f, Species.Hazel => .046f, Species.Holly => .022f, _ => .026f } / density; var wood = m;
         foreach (var s in Sprays)
@@ -243,7 +244,7 @@ public sealed class Tree
             }
             void Leaf(Vector3 p, Vector3 d, float t)
             {
-                float g = _f.Leaf * V(.72f, 1.15f) * (Height < 4 ? .92f : 1); var up = Vector3.Normalize(s.Up + new Vector3(V(-1, 1), V(-.3f, .3f), V(-1, 1)) * (Kind == Species.Holly ? .7f : .38f)); d = Vector3.Normalize(d + new Vector3(0, V(-.45f, .12f), 0)); up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up); var (uo, us, pr) = _f.Leaves[r.Next(4)]; float asp = us.X / us.Y, id = V(0, .96f), fold = V(.10f, .32f), curl = V(-.15f, .5f); int f = m.P.Count;  var col = new Vector4(s.Sway * s.Sway, s.Phase, 1, s.Shade);
+                float g = _f.Leaf * V(.72f, 1.15f) * (Height < 4 ? .92f : 1); var up = Vector3.Normalize(s.Up + new Vector3(V(-1, 1), V(-.3f, .3f), V(-1, 1)) * (Kind == Species.Holly ? .7f : .38f)); d = Vector3.Normalize(d + new Vector3(0, V(-.45f, .12f), 0)); up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up); var (uo, us, pr) = _f.Leaves[r.Next(4)]; float asp = us.X / us.Y, id = V(0, .96f), fold = V(.10f, .32f), curl = V(-.15f, .5f); int f = m.P.Count; if (lines != null) { var q = p + d * (.62f * g) - up * (curl * .19f * g); lines.Add(p); lines.Add(p + d * g - up * (curl * .5f * g)); lines.Add(q - sd * (asp * g * .45f)); lines.Add(q + sd * (asp * g * .45f)); return; }  var col = new Vector4(s.Sway * s.Sway, s.Phase, 1, s.Shade);
                 foreach (int i in stackalloc[] { 0, 1, 3, 5 })
                 {
                     float y = i == 0 ? .02f : i == 1 ? .22f : i == 3 ? .62f : .985f, c = curl * y * y; var mid = p + d * (y * g) - up * (c * g * .5f);

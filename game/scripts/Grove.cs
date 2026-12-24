@@ -7,7 +7,7 @@ namespace SousBois;
 /// <summary>Une saison entière, calculée sans toucher à l'écran : relief, arbres, lumière, bêtes, plantes. Se prépare en arrière-plan pendant que l'on se promène encore dans la précédente.</summary>
 public sealed class Grove
 {
-    public readonly Season Season; public readonly float Day, Hour; public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Fauna Fauna; public readonly HerbMap Herbs; public readonly Props Props; public readonly Insects Insects; public readonly byte[] Light, Far, HeightMap; public readonly V3 ToSun; public readonly string Log;
+    public readonly Season Season; public readonly float Day, Hour; public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Fauna Fauna; public readonly HerbMap Herbs; public readonly Props Props; public readonly Insects Insects; public readonly Webs Webs; public readonly byte[] Light, Far, HeightMap; public readonly V3 ToSun; public readonly string Log;
     /// <summary>Ce qui ne change pas d'une saison à l'autre : relief, arbres, nature du sol, couronnes.</summary>
     public sealed class Land
     {
@@ -27,7 +27,7 @@ public sealed class Grove
         var sw = Stopwatch.StartNew(); var log = new System.Text.StringBuilder(); void Lap(string n) { log.Append($"{n} {sw.ElapsedMilliseconds}, "); sw.Restart(); } (Season, Day, Hour) = (s, day, hour); var l = Seasons.Of(s);
         var w = Common.Value; Lap($"terrain ({w.Log})"); (Relief, Forest) = (w.Relief.Copy(), w.Forest); Ground = new(w.Ground, Relief); Cover = new(w.Crowns); Lap("copie"); Cover.SetLeaves(l.Leaf); Cover.ComputeSky(); Lap("ciel"); ToSun = SunPosition.At(day, hour); Cover.ComputeSun(Low(ToSun)); Light = Cover.Pack(); Lap("soleil");
         Fauna = new(Relief, Forest, Ground, Cover, s, Beast, Bird, VoiceBank.Read(FileAccess.FileExists("res://assets/voix/voix.json") ? FileAccess.GetFileAsString("res://assets/voix/voix.json") : ""), seed); Fauna.Dig(); HeightMap = System.Runtime.InteropServices.MemoryMarshal.AsBytes(Relief.H.AsSpan()).ToArray(); Lap("faune");
-        Herbs = new(Relief, Ground, Cover, Forest, Fauna.Clearings); Far = Herbs.FarMap(512); Lap("herbes"); Cells = HerbView.Around(Herbs, at ?? Relief.OnTrail(Walker.Start).Item1); Lap("semis"); Props = new(Relief, Ground, Cover, Forest); Lap("objets"); Insects = new(Relief, Forest, Cover, Herbs, s, insects) { Sun = ToSun }; Lap("insectes"); Log = log.ToString();
+        Herbs = new(Relief, Ground, Cover, Forest, Fauna.Clearings); Far = Herbs.FarMap(512); Lap("herbes"); Cells = HerbView.Around(Herbs, at ?? Relief.OnTrail(Walker.Start).Item1); Lap("semis"); Props = new(Relief, Ground, Cover, Forest); Lap("objets"); Insects = new(Relief, Forest, Cover, Herbs, s, insects) { Sun = ToSun }; Lap("insectes"); Webs = new(Relief, Forest, Cover, s, ToSun, seed); Lap("toiles"); Log = log.ToString();
     }
     /// <summary>Le soleil éclaire encore un peu quand il touche l'horizon.</summary>
     public static V3 Low(V3 s) => s.Y < .03f ? V3.Normalize(new(s.X, .03f, s.Z)) : s;

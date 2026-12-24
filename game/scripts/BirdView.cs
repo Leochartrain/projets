@@ -20,7 +20,7 @@ public sealed class BirdSkin
         { var r = Arrays(g.P, g.N, g.I); r[(int)Godot.Mesh.ArrayType.TexUV] = u1; r[(int)Godot.Mesh.ArrayType.TexUV2] = u2; r[(int)Godot.Mesh.ArrayType.Color] = col; r[(int)Godot.Mesh.ArrayType.Custom0] = un; Wing = Done(r, Gfx.Mat("aile", ("wing", new Vector2(span, chord * .75f))), (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift)); }
     }
     static Godot.Collections.Array Arrays(System.Numerics.Vector3[] p, System.Numerics.Vector3[] n, int[] i) { var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = p.Select(v => v.G()).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = n.Select(v => v.G()).ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = i; return a; }
-    static ArrayMesh Done(Godot.Collections.Array a, ShaderMaterial m, Mesh.ArrayFormat f) { var o = new ArrayMesh(); o.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a, null, null, f); o.SurfaceSetMaterial(0, m); o.CustomAabb = new(new(-.8f, -.8f, -.8f), new(1.6f, 1.6f, 1.6f)); return o; }
+    static ArrayMesh Done(Godot.Collections.Array a, ShaderMaterial m, Mesh.ArrayFormat f) { var o = new ArrayMesh(); Gfx.Surface(o, a, f); o.SurfaceSetMaterial(0, m); o.CustomAabb = new(new(-.8f, -.8f, -.8f), new(1.6f, 1.6f, 1.6f)); return o; }
 }
 
 /// <summary>Un oiseau à l'écran : la simulation donne la tenue, le shader plie le corps.</summary>

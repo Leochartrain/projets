@@ -19,7 +19,7 @@ public sealed class BeastSkin
     static ImageTexture Hair()
     {
         const int n = 256; var h = new float[n * n]; var c = new byte[n * n]; var r = new Random(4); for (int i = 0; i < 9000; i++) { int x = r.Next(n), y = r.Next(n), l = 2 + r.Next(3); float v = .25f + .75f * r.NextSingle(); byte tone = (byte)r.Next(256); for (int k = 0; k < l; k++) for (int a = -1; a <= 1; a++) { int q = (y + k) % n * n + (x + a + n) % n; float w = v * (1 - .35f * MathF.Abs(a)) * (1 - .12f * k); if (w > h[q]) { h[q] = w; c[q] = tone; } } }
-        var b = new byte[n * n * 2]; for (int i = 0; i < h.Length; i++) { b[i * 2] = (byte)(h[i] * 255); b[i * 2 + 1] = c[i]; } var im = Image.CreateFromData(n, n, false, Image.Format.Rg8, b); im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
+        var b = new byte[n * n * 2]; for (int i = 0; i < h.Length; i++) { b[i * 2] = (byte)(h[i] * 255); b[i * 2 + 1] = c[i]; } var im = Image.CreateFromData(n, n, false, Image.Format.Rg8, b); im.GenerateMipmaps(); return Gfx.Texture(im);
     }
     /// <summary>Mèche : une trentaine de longs poils couchés de bas en haut, inégaux, un peu ondulés (rouge : présence ; vert : teinte de chacun).</summary>
     static ImageTexture Lock()
@@ -29,7 +29,7 @@ public sealed class BeastSkin
             float x0 = r.NextSingle() * w, end = .26f + .74f * r.NextSingle(), wave = (r.NextSingle() - .5f) * 16, ph = r.NextSingle() * 6, lean = (r.NextSingle() - .5f) * 34, fat = 1.1f + 1.4f * r.NextSingle(); byte tone = (byte)r.Next(256);
             for (int y = 0; y < h * end; y++) { float t = y / (h * end), x = x0 + wave * MathF.Sin(t * 3 + ph) + lean * t * t, half = fat * (1 - .80f * t); for (int k = (int)(x - half - 1); k <= x + half + 1; k++) { float v = Math.Clamp(half + .5f - MathF.Abs(k - x), 0, 1); int q = y * w + ((k % w) + w) % w; if (v > a[q]) { a[q] = v; c[q] = tone; } } }
         }
-        var b = new byte[w * h * 2]; for (int i = 0; i < a.Length; i++) { b[i * 2] = (byte)(a[i] * 255); b[i * 2 + 1] = c[i]; } var im = Image.CreateFromData(w, h, false, Image.Format.Rg8, b); im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
+        var b = new byte[w * h * 2]; for (int i = 0; i < a.Length; i++) { b[i * 2] = (byte)(a[i] * 255); b[i * 2 + 1] = c[i]; } var im = Image.CreateFromData(w, h, false, Image.Format.Rg8, b); im.GenerateMipmaps(); return Gfx.Texture(im);
     }
     /// <summary>Panache : des mèches couchées vers la pointe, longues sur les côtés et courtes dessus, puis les pinceaux d'oreilles en hiver.</summary>
     ArrayMesh Locks(string skin)
@@ -47,7 +47,7 @@ public sealed class BeastSkin
         }
         if (cold) foreach (int e in new[] { Bone.EarR, Bone.EarL }) { var t = Model.Tip[e].G(); var up = (t - j[e].G()).Normalized(); up = (up + Vector3.Up * .8f).Normalized(); var back = Vector3.Back; for (int k = 0; k < 26; k++) { var o = new Vector3(R(-1, 1), R(-.2f, .2f), R(-1, 1)).Normalized(); var d0 = (up + o * R(0, .22f)).Normalized(); var d1 = (up + o * R(.05f, .42f) + back * .16f).Normalized(); var side = d0.Cross(o).Normalized(); Strip(t - up * R(.002f, .013f) + o * R(0, .0022f), d0, d1, side, (o + up * .2f).Normalized(), R(.026f, .042f), .0032f, .0085f, e, e, 0); } }
         var a0 = new Godot.Collections.Array(); a0.Resize((int)Godot.Mesh.ArrayType.Max); a0[(int)Godot.Mesh.ArrayType.Vertex] = P.ToArray(); a0[(int)Godot.Mesh.ArrayType.Normal] = N.ToArray(); a0[(int)Godot.Mesh.ArrayType.TexUV] = U.ToArray(); a0[(int)Godot.Mesh.ArrayType.Color] = C.ToArray(); a0[(int)Godot.Mesh.ArrayType.Bones] = B.ToArray(); a0[(int)Godot.Mesh.ArrayType.Weights] = W.ToArray(); a0[(int)Godot.Mesh.ArrayType.Index] = I.ToArray();
-        var (root, tip) = cold ? (new Vector3(.060f, .026f, .015f), new Vector3(.175f, .064f, .030f)) : kit ? (new(.130f, .050f, .026f), new(.280f, .112f, .050f)) : (new Vector3(.125f, .044f, .020f), new Vector3(.300f, .112f, .048f)); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a0); m.SurfaceSetMaterial(0, Gfx.Mat("bete_panache", ("tex_hair", _lock ??= Lock()), ("root_c", root), ("tip_c", tip))); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
+        var (root, tip) = cold ? (new Vector3(.060f, .026f, .015f), new Vector3(.175f, .064f, .030f)) : kit ? (new(.130f, .050f, .026f), new(.280f, .112f, .050f)) : (new Vector3(.125f, .044f, .020f), new Vector3(.300f, .112f, .048f)); var m = new ArrayMesh(); Gfx.Surface(m, a0); m.SurfaceSetMaterial(0, Gfx.Mat("bete_panache", ("tex_hair", _lock ??= Lock()), ("root_c", root), ("tip_c", tip))); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
     }
     static ArrayMesh Build(BeastModel.Level l, ShaderMaterial mat, int shells)
     {
@@ -57,7 +57,7 @@ public sealed class BeastSkin
             for (int i = 0; i < n; i++) { int o = s * n + i; P[o] = l.P[i].G(); N[o] = l.N[i].G(); U[o] = new(l.U[i].X, l.U[i].Y); var f = l.Flow[i]; T[o * 4] = f.X; T[o * 4 + 1] = f.Y; T[o * 4 + 2] = f.Z; T[o * 4 + 3] = 1; C[o] = new(l.Gloss[i], shells == 0 ? 0 : (s + 1f) / shells, MathF.Min(1, f.W / FurMax)); for (int k = 0; k < 4; k++) { B[o * 4 + k] = l.B[i * 4 + k]; W[o * 4 + k] = l.W[i * 4 + k]; } }
             for (int i = 0; i < keep.Length; i++) I[s * keep.Length + i] = keep[i] + s * n;
         }
-        var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = P; a[(int)Godot.Mesh.ArrayType.Normal] = N; a[(int)Godot.Mesh.ArrayType.Tangent] = T; a[(int)Godot.Mesh.ArrayType.TexUV] = U; a[(int)Godot.Mesh.ArrayType.Color] = C; a[(int)Godot.Mesh.ArrayType.Bones] = B; a[(int)Godot.Mesh.ArrayType.Weights] = W; a[(int)Godot.Mesh.ArrayType.Index] = I; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a); m.SurfaceSetMaterial(0, mat); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
+        var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = P; a[(int)Godot.Mesh.ArrayType.Normal] = N; a[(int)Godot.Mesh.ArrayType.Tangent] = T; a[(int)Godot.Mesh.ArrayType.TexUV] = U; a[(int)Godot.Mesh.ArrayType.Color] = C; a[(int)Godot.Mesh.ArrayType.Bones] = B; a[(int)Godot.Mesh.ArrayType.Weights] = W; a[(int)Godot.Mesh.ArrayType.Index] = I; var m = new ArrayMesh(); Gfx.Surface(m, a); m.SurfaceSetMaterial(0, mat); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
     }
 }
 

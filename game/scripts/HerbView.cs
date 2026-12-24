@@ -54,7 +54,7 @@ public sealed class HerbView
     static (Texture2D, Texture2D) Card(Kind q, Func<string, Foliage> f)
     {
         if (_cards.TryGetValue(q.Herb, out var t)) return t; var (w, h, col, nor) = FarCard.Make(q.Herb, q.Pack, q.Wide, q.High, q.Variants, f); var c = Image.CreateFromData(w, h, true, Image.Format.Rgba8, col); var n = Image.CreateFromData(w, h, true, Image.Format.Rgba8, nor);
-        c.Compress(Image.CompressMode.S3Tc, Image.CompressSource.Srgb); n.Compress(Image.CompressMode.S3Tc); return _cards[q.Herb] = (ImageTexture.CreateFromImage(c), ImageTexture.CreateFromImage(n));
+        c.Compress(Image.CompressMode.S3Tc, Image.CompressSource.Srgb); n.Compress(Image.CompressMode.S3Tc); return _cards[q.Herb] = (Gfx.Texture(c), Gfx.Texture(n));
     }
     static MeshData Cross(Kind q, int v)
     {

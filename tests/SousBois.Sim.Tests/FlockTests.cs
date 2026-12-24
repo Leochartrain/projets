@@ -22,7 +22,7 @@ public class FlockTests
     {
         foreach (var (s, count) in new[] { (Season.Summer, 9), (Season.Winter, 11) })
         {
-            var f = Site.Of(s).Morning(4); var b = f.Birds.Band!; Assert.Equal(count, b.Flock.Count); float path = 0, far = 0, n = 0, hang = 0, still = 0; var last = b.At; var p = b.Flock.ToDictionary(o => o, o => (P: o.Pos, T: 0f)); Site.Live(f, 900, each: t =>
+            var f = Site.Of(s).Morning(4); var b = f.Birds.Band!; Assert.Equal(count, b.Flock.Count); float path = 0, far = 0, n = 0, hang = 0; var last = b.At; var p = b.Flock.ToDictionary(o => o, o => (P: o.Pos, T: 0f)); Site.Live(f, 900, each: t =>
             {
                 f.Eye = new(b.At.X, f.Relief.Height(b.At.X, b.At.Y) + 3, b.At.Y); path += Vector2.Distance(last, b.At); last = b.At; if (t < 30) return; foreach (var o in b.Flock) { Assert.True(Site.Finite(o.Pos) && Site.Finite(o.Fwd)); n++; far += Vector2.Distance(new(o.Pos.X, o.Pos.Z), b.At); if (o.Up.Y < -.4f && !o.Flying) hang++; Assert.True(o.Pos.Y > f.Relief.Height(o.Pos.X, o.Pos.Z) + (o.Flying ? .01f : .4f), $"à terre ({o.Doing})"); }
             }); Assert.True(path > 90, $"{s} : {path:0} m de chemin"); Assert.True(far / n < 9, $"{s} : dispersée ({far / n:0.0} m)"); Assert.True(hang / n > .08f, $"{s} : pendues {hang / n:0%} du temps");

@@ -66,6 +66,6 @@ public sealed class PrintsView
             } + wob * (k == 0 ? .7f : 1); float soft = k == 0 ? .16f : .12f, deep = Relief.Smoothstep(-.02f, soft, d), rim = Relief.Smoothstep(-.34f, -.04f, d) * (1 - Relief.Smoothstep(-.04f, .05f, d));
             if (k == 0) { float lug = Relief.Smoothstep(.25f, .55f, MathF.Abs(MathF.Sin(y * 13 + MathF.Abs(x) * 5))) * Relief.Smoothstep(.10f, .22f, d); deep *= .72f + .28f * lug; } im[(j * W + i) * 2] = (byte)(255 * Math.Clamp(deep, 0, 1)); im[(j * W + i) * 2 + 1] = (byte)(255 * Math.Clamp(rim * (.7f + 1.2f * MathF.Abs(wob) * 8), 0, 1));
         }
-        var g = Image.CreateFromData(W, H, false, Image.Format.Rg8, im); g.GenerateMipmaps(); return ImageTexture.CreateFromImage(g);
+        var g = Image.CreateFromData(W, H, false, Image.Format.Rg8, im); g.GenerateMipmaps(); return Gfx.Texture(g);
     }
 }
