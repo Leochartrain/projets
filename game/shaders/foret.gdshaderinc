@@ -38,7 +38,7 @@ float sunlight(vec3 w, float t, float dist) { return mix(flecks(w, t, 0.0), t, s
 // Lumière d'ambiance : ciel par les trouées, vert transmis par les cimes, rebond du sol.
 vec3 ambient(vec3 n, float sky) {
 	float up = n.y * 0.5 + 0.5;
-	return g_sky * sky * (0.30 + 0.95 * up * up) + g_canopy * (0.35 + 0.65 * sqrt(sky)) * (0.45 + 0.55 * up) + g_floor * (1.0 - up) * (0.25 + sky);
+	return g_sky * sky * (0.16 + 1.10 * up * up) + g_canopy * (0.20 + 0.80 * sqrt(sky)) * (0.25 + 0.75 * up) + g_floor * (1.0 - up) * (0.12 + sky) * 0.8;
 }
 // Brume : plus claire vers le soleil et dans les trouées.
 vec4 mist(vec3 w, float sky) {
@@ -57,4 +57,5 @@ vec3 wind(vec3 w, vec3 root, float sway, float phase, float flutter) {
 	o += vec3(sin(t * 9.0 + w.x * 9.0 + phase * 91.0), cos(t * 11.0 + w.z * 8.0 + phase * 71.0), sin(t * 8.0 + w.y * 9.0)) * (0.009 * b * smoothstep(0.3, 1.0, f));
 	return o;
 }
+#define MIST(w, sky) vec4 mi = mist(w, sky); ALBEDO *= 1.0 - mi.a; SPECULAR *= 1.0 - mi.a; RADIANCE.rgb *= 1.0 - mi.a; EMISSION = mi.rgb * mi.a
 float hash1(float n) { return fract(sin(n * 91.345) * 47453.5453); }

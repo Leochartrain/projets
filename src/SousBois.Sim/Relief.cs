@@ -39,7 +39,16 @@ public sealed class Relief
         Trail = Distance(TrailLine, true); Stream = Distance(StreamLine, false);
         StreamBed = StreamLine.Select(p => Raw(p.X, p.Y)).ToArray(); for (int k = 1; k < StreamBed.Length; k++) StreamBed[k] = MathF.Min(StreamBed[k], StreamBed[k - 1] - .002f);
         _micro = new float[N * N]; Shape();
-        Parallel.For(0, NF, j => { for (int i = 0; i < NF; i++) { float x = i * PasF - Cx, z = j * PasF - Cz; H[j * NF + i] = Cubic(_h, x, z) + Cubic(_micro, x, z) + Fine(x, z); } });
+        Parallel.For(0, NF, j => { for (int i = 0; i < NF; i++) { float x = i * PasF - Cx, z = j * PasF - Cz; H[j * NF + i] = Bed(x, z, Cubic(_h, x, z) + Cubic(_micro, x, z) + Fine(x, z)); } });
+    }
+
+    /// <summary>Niveau de l'eau au point k du ruisseau.</summary>
+    public float Water(int k) => StreamBed[k] - .02f;
+    /// <summary>Le lit : toujours sous l'eau en son milieu, avec des creux et des radiers.</summary>
+    float Bed(float x, float z, float h)
+    {
+        float d = StreamAt(x, z); if (d > 2.2f) return h; int k = Nearest(StreamLine, new(x, z)); float wide = .55f + .45f * Noise.Fbm(k * .11f, 3.7f, 2, 90), deep = .05f + .16f * Noise.Fbm(k * .16f, 9.1f, 2, 91); float t = Water(k) - deep * (1 - MathF.Pow(MathF.Min(1, d / wide), 2)) + MathF.Max(0, d - wide) * .55f + (Noise.Fbm(x * 2.2f, z * 2.2f, 2, 92) - .5f) * .07f;
+        return h + (MathF.Min(h, t) - h) * Smoothstep(2.2f, 1.1f, d);
     }
 
     /// <summary>Relief final au pas de 25 cm, partagé avec la carte graphique : ce qu'on voit est ce sur quoi on marche.</summary>

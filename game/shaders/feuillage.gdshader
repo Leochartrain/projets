@@ -30,6 +30,6 @@ void fragment() {
 	float sno = g_season.z * smoothstep(0.45, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5 + (r - 0.5) * 0.5); col = mix(col, vec3(0.8, 0.83, 0.88), sno * 0.9);
 	ALBEDO = col * (0.88 + 0.24 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.55, 1.0, v_shade);
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; wn = normalize(wn + vec3(0.0, 0.35, 0.0)); vec3 amb = ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * trans * 0.45 * (1.0 - wood); IRRADIANCE = vec4(amb * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.32, 1.0);
-	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.4); v_t = trans * (1.0 - wood) * (1.0 - sno); FOG = mist(v_w, v_cov.g);
+	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.4); v_t = trans * (1.0 - wood) * (1.0 - sno); MIST(v_w, v_cov.g);
 }
 

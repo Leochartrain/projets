@@ -21,5 +21,5 @@ void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float sno = g_season.z * smoothstep(0.35, 0.85, wn.y + (v_r - 0.5) * 0.5) * smoothstep(0.02, 0.10, v_cov.g + (v_r - 0.5) * 0.08); alb = mix(alb, vec3(0.80, 0.83, 0.88), sno);
 	alb *= mix(1.0, 0.80, g_season.w); ALBEDO = alb; ROUGHNESS = mix(gloss, gloss * 0.7, g_season.w); SPECULAR = shine;
 	float ao = mix(0.42, 1.0, smoothstep(0.0, lying ? 0.03 : 0.16, v_low)) * mix(1.0, m.a, 0.7); vec3 up = normalize(wn + vec3(0.0, 0.5, 0.0)); IRRADIANCE = vec4((ambient(up, v_cov.g) + ambient(-up, v_cov.g) * vec3(0.9, 1.15, 0.4) * v_c.a * 0.5) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.45, 1.0);
-	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.6); v_t = vec3(1.05, 1.25, 0.45) * v_c.a * (1.0 - sno) * (lying ? 0.7 : 1.0); if (!textured) v_t = mix(v_t, vec3(v_c.a), step(alb.g * 1.15, alb.b)); FOG = mist(v_w, v_cov.g);
+	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.6); v_t = vec3(1.05, 1.25, 0.45) * v_c.a * (1.0 - sno) * (lying ? 0.7 : 1.0); if (!textured) v_t = mix(v_t, vec3(v_c.a), step(alb.g * 1.15, alb.b)); MIST(v_w, v_cov.g);
 }

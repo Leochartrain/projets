@@ -28,8 +28,8 @@ public sealed class TreesView
     void Materials(Species s)
     {
         string n = Nom(s), e = s switch { Species.Holly => "hetre", _ => n }, l = s == Species.Pine ? "pin" : n; var mc = Gfx.Tex("ecorces/mousse_c.webp"); var mn = Gfx.Tex("ecorces/mousse_n.webp");
-        _bark[s] = Gfx.Mat("bois", ("tex_c", Gfx.Tex($"ecorces/{e}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{e}_n.webp")), ("moss_c", mc), ("moss_n", mn), ("relief", s switch { Species.Oak => 1.5f, Species.Pine => 1.4f, Species.Beech or Species.Holly => .7f, _ => 1f }), ("mossy", s switch { Species.Birch or Species.Pine => .55f, Species.Hazel or Species.Holly => .7f, _ => 1f }),
-            ("tint", s switch { Species.Beech => new Vector3(1.25f, 1.32f, 1.42f), Species.Hornbeam => new(.98f, .98f, 1.02f), Species.Oak => new(1.05f, 1.0f, .98f), Species.Birch => new(.95f, .95f, 1.0f), Species.Hazel => new(.62f, .52f, .44f), Species.Holly => new(1.0f, 1.12f, .95f), _ => Vector3.One }), ("high", s == Species.Pine ? new Vector3(.52f, .25f, .11f) : Vector3.One), ("high_from", s == Species.Pine ? 7f : 999f));
+        _bark[s] = Gfx.Mat("bois", ("tex_c", Gfx.Tex($"ecorces/{e}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{e}_n.webp")), ("moss_c", mc), ("moss_n", mn), ("relief", s switch { Species.Oak => 1.5f, Species.Pine => 1.4f, Species.Beech or Species.Holly => .7f, _ => 1f }), ("mossy", s switch { Species.Birch or Species.Pine => .55f, Species.Beech or Species.Hazel or Species.Holly => .74f, _ => .95f }),
+            ("tint", s switch { Species.Beech => new Vector3(1.22f, 1.40f, 1.78f), Species.Hornbeam => new(.98f, .98f, 1.02f), Species.Oak => new(1.02f, 1.02f, 1.14f), Species.Birch => new(.95f, .95f, 1.0f), Species.Hazel => new(.62f, .52f, .44f), Species.Holly => new(1.0f, 1.12f, .95f), _ => Vector3.One }), ("high", s == Species.Pine ? new Vector3(.52f, .25f, .11f) : Vector3.One), ("high_from", s == Species.Pine ? 7f : 999f));
         var tc = Gfx.Tex($"feuilles/{l}_rameau_c.png"); var tn = Gfx.Tex($"feuilles/{l}_rameau_n.png"); float ever = s is Species.Pine or Species.Holly ? 1 : 0;
         (Vector3 spring, Vector3 summer, Vector3 fa, Vector3 fb, Vector3 trans) = s switch
         {
