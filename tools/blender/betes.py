@@ -84,18 +84,22 @@ def quatre(W):
     k = np.argsort(-W, 1)[:, 4:]; W = W.copy(); np.put_along_axis(W, k, 0, 1); return W / np.maximum(W.sum(1, keepdims=True), 1e-9)
 def distance(P, a, b):
     d = b - a; t = np.clip(((P - a) @ d) / max(d @ d, 1e-9), 0, 1); q = a + t[:, None] * d; return np.linalg.norm(P - q, axis=1), t
-def metamorphose(V, W, H, E, spec, echelle=1.0):
-    """spec : os -> (longueur, épaisseur). Les articulations se replacent en chaîne, puis chaque sommet suit ses os."""
+def metamorphose(V, W, H, E, spec, echelle=1.0, tourne=None, point=None):
+    """spec : os -> (longueur, épaisseur). tourne : os -> angle en degrés autour de l'axe des épaules (redresser une patte, fermer la bouche).
+    Les articulations se replacent en chaîne, puis chaque sommet suit ses os."""
+    tourne = tourne or {}; T = []
     def g(n): return next((v for k, v in spec.items() if k == n or n.endswith(k) or n.startswith(k)), (1, 1))
     H2 = np.zeros_like(H); E2 = np.zeros_like(E); M = []
     for i, (n, p) in enumerate(OS):
-        l, e = g(n); d = E[i] - H[i]; L = np.linalg.norm(d); d = d / max(L, 1e-9); A = np.eye(3) * e + np.outer(d, d) * (l - e); M.append(A)
+        l, e = g(n); d = E[i] - H[i]; L = np.linalg.norm(d); d = d / max(L, 1e-9); A = np.eye(3) * e + np.outer(d, d) * (l - e); a = math.radians(tourne.get(n, 0)); Rx = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); T.append((T[p] if p >= 0 else np.eye(3)) @ Rx); A = T[-1] @ A; M.append(A)
         if p < 0: H2[i] = H[i]
         else: H2[i] = H2[p] + M[p] @ (H[i] - H[p])
         E2[i] = H2[i] + A @ (E[i] - H[i])
     V2 = np.zeros_like(V)
     for i in range(NB): w = W[:, i:i + 1]; m = w[:, 0] > 0; V2[m] += w[m] * (H2[i] + (V[m] - H[i]) @ M[i].T)
-    z = V2[:, 2].min(); o = np.array([0, 0, z]); return (V2 - o) * echelle, (H2 - o) * echelle, (E2 - o) * echelle
+    z = V2[:, 2].min(); o = np.array([0, 0, z])
+    if point: return (H2[NOM[point[0]]] + M[NOM[point[0]]] @ (np.array(point[1]) - H[NOM[point[0]]]) - o) * echelle
+    return (V2 - o) * echelle, (H2 - o) * echelle, (E2 - o) * echelle
 
 # ------------------------------------------------------------------ peinture
 def bruit(P, g=0):
@@ -252,20 +256,20 @@ def famille(nom_base, o, V, J, B, variantes, peindre, niveaux=(14000, 3200, 900)
     print(f"  niveaux {[tris(a) for a, *_ in L]} {time.time() - t0:.0f} s", flush=True)
     for v in variantes:
         lods = []; textures = []
-        Vh, _, _ = metamorphose(V, W, H, E, v['spec'], v.get('echelle', 1)); Nh = normales(Vh, Fh)
+        Vh, _, _ = metamorphose(V, W, H, E, v['spec'], v.get('echelle', 1), v.get('tourne')); Nh = normales(Vh, Fh)
         for k, (a, Va, Wa, (Iv, Dv)) in enumerate(L):
             ordre, U, F, c = eclater(a, dict(V=Va, W=Wa)); N = normales(c["V"], F)
             # normales continues aux coutures
             cle = {}; S = np.zeros((len(Va), 3)); np.add.at(S, ordre, N); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-9); N = S[ordre]; w = c["W"]; g = lambda *n: sum(w[:, NOM[x]] for x in n)
             zones = np.stack([g("tete"), sum(w[:, NOM[p + q]] for p in ("AG", "AD", "PG", "PD") for q in ("_avant", "_canon", "_pied", "_jambe") if p + q in NOM), g("oreilleG", "oreilleD"), g("cou1", "cou2"), g("machoire")], 1)
-            V2, H2, E2 = metamorphose(c["V"], w, H, E, v["spec"], v.get("echelle", 1)); S = (Nh[Iv] * Dv[..., None]).sum(1); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-9); N2 = S[ordre]; T = taille_tex >> k
+            V2, H2, E2 = metamorphose(c["V"], w, H, E, v["spec"], v.get("echelle", 1), v.get("tourne")); S = (Nh[Iv] * Dv[..., None]).sum(1); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-9); N2 = S[ordre]; T = taille_tex >> k
             if v.get("retouche"): V2 = v["retouche"](V2, w, H2)
             C = np.concatenate([c["V"], N, zones], 1)[None]; me = a.data; P0 = np.concatenate([Va, S * 0, np.zeros((len(Va), 5))], 1); P0 = np.zeros((len(Va), 11)); P0[ordre] = C[0]; I, M = etaler(a, T, P0); K = I[M]; Q = K[:, 3:6] / np.maximum(np.linalg.norm(K[:, 3:6], axis=1, keepdims=True), 1e-6); im = np.zeros((T, T, 4), np.float32); im[M] = v["peindre"](K[:, :3], Q, K[:, 6:]); im = deborder(im, M, 10 if k == 0 else 5); textures.append((k, T, im))
             # sens du poil : vers l'arrière et le bas, vers le bas sur les pattes, vers l'arrière sur la tête
             j = lisse(.35, .8, zones[:, 1])[:, None]; t = lisse(.3, .7, zones[:, 0] + zones[:, 4])[:, None]; f = np.array([0, -1, -.42]) * (1 - j) * (1 - t) + np.array([0, -.12, -1]) * j * (1 - t) + np.array(flux_tete) * t; f = f - N2 * (f * N2).sum(1, keepdims=True); f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-6)
-            poil = v["poil"] * (1 - .55 * j[:, 0]) * (1 - .55 * t[:, 0]) * (1 - .4 * lisse(.3, .7, zones[:, 2])); ras = v.get("ras"); poil = np.where(ras(c["V"], w) if ras else False, 0, poil); l = dict(V=V2, N=N2, U=U, flux=f, poil=poil, brillant=np.zeros(len(V2)), W=w, F=F)
+            pl = v["poil"]; poil = (pl(c["V"], w) if callable(pl) else pl) * (1 - .55 * j[:, 0]) * (1 - .55 * t[:, 0]) * (1 - .4 * lisse(.3, .7, zones[:, 2])); ras = v.get("ras"); poil = np.where(ras(c["V"], w) if ras else False, 0, poil); l = dict(V=V2, N=N2, U=U, flux=f, poil=poil, brillant=np.zeros(len(V2)), W=w, F=F)
             if k < 2 and v.get("oeil"):
-                y = v["oeil"]; i = NOM["tete"]; A = np.array(y["c"]); r = y["r"]; centre = H2[i] + (np.array(y["c2"]) if "c2" in y else (A - H[i]) * v["spec"].get("tete", (1, 1))[1] * v.get("echelle", 1)); t = BVHTree.FromPolygons([tuple(p) for p in V2], [tuple(x) for x in F]).ray_cast(Vector((1, centre[1], centre[2])), Vector((-1, 0, 0))); centre = np.array([t[0].x - y.get('enfonce', .55) * r, centre[1], centre[2]]) if t[0] else centre; ev, en, eu, ef = yeux(H2, r, centre, y["dehors"]); m = len(l["V"]); we = np.zeros((len(ev), NB)); we[:, i] = 1; l = dict(V=np.concatenate([l["V"], ev]), N=np.concatenate([l["N"], en]), U=np.concatenate([l["U"], eu]), flux=np.concatenate([l["flux"], en]), poil=np.concatenate([l["poil"], np.zeros(len(ev))]), brillant=np.concatenate([l["brillant"], np.ones(len(ev))]), W=np.concatenate([l["W"], we]), F=np.concatenate([l["F"], ef + m]))
+                y = v["oeil"]; i = NOM["tete"]; A = np.array(y["c"]); r = y["r"]; centre = metamorphose(c["V"], w, H, E, v["spec"], v.get("echelle", 1), v.get("tourne"), ("tete", y["c"])); t = BVHTree.FromPolygons([tuple(p) for p in V2], [tuple(x) for x in F]).ray_cast(Vector((1, centre[1], centre[2])), Vector((-1, 0, 0))); centre = np.array([t[0].x - y.get('enfonce', .55) * r, centre[1], centre[2]]) if t[0] else centre; ev, en, eu, ef = yeux(H2, r, centre, y["dehors"]); m = len(l["V"]); we = np.zeros((len(ev), NB)); we[:, i] = 1; l = dict(V=np.concatenate([l["V"], ev]), N=np.concatenate([l["N"], en]), U=np.concatenate([l["U"], eu]), flux=np.concatenate([l["flux"], en]), poil=np.concatenate([l["poil"], np.zeros(len(ev))]), brillant=np.concatenate([l["brillant"], np.ones(len(ev))]), W=np.concatenate([l["W"], we]), F=np.concatenate([l["F"], ef + m]))
             if v.get("bois") and k < 2:
                 bv, bf = v["bois"](H2, {n: H2[i] for i, (n, _) in enumerate(OS)}); m = len(l["V"]); we = np.zeros((len(bv), NB)); we[:, NOM["tete"]] = 1; z0, z1 = bv[:, 2].min(), bv[:, 2].max(); bu = np.stack([np.full(len(bv), .5 + .4 * np.sin(np.arange(len(bv)))) * .9, .972 + .02 * 0 * bv[:, 2]], 1); bu[:, 0] = .02 + .4 * (bv[:, 2] - z0) / (z1 - z0); l = dict(V=np.concatenate([l["V"], bv]), N=np.concatenate([l["N"], normales(bv, bf)]), U=np.concatenate([l["U"], bu]), flux=np.concatenate([l["flux"], bv * 0]), poil=np.concatenate([l["poil"], np.zeros(len(bv))]), brillant=np.concatenate([l["brillant"], np.full(len(bv), .25)]), W=np.concatenate([l["W"], we]), F=np.concatenate([l["F"], bf + m]))
             lods.append(l)
@@ -291,6 +295,6 @@ def chevreuil():
         dict(nom="chevrette", spec=dict(oreille, cou1=(1, .90), cou2=(1, .92)), peindre=lambda P_, N, W: peindre_chevreuil(P_, N, W, P), poil=.012, ras=ras, oeil=o_),
         dict(nom="brocard", spec=dict(oreille, cou1=(1, 1.08), cou2=(1, 1.04), tete=(1.02, 1.03)), peindre=lambda P_, N, W: peindre_chevreuil(P_, N, W, dict(P, flanc=(.36, .165, .062), dos=(.27, .115, .042), front=(.11, .07, .045))), poil=.012, ras=ras, oeil=o_, bois=bois_chevreuil),
         dict(nom="faon", spec=faon, echelle=.60, peindre=lambda P_, N, W: peindre_chevreuil(P_, N, W, P, True), poil=.011, ras=ras, oeil=dict(o_, r=.0136, enfonce=.66))], None)
-ESPECES = dict(chevreuil=chevreuil)
 if __name__ == "__main__":
+    sys.modules["betes"] = sys.modules["__main__"]; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import especes; ESPECES = dict(chevreuil=chevreuil, renard=especes.renard, sanglier=especes.sanglier)
     for n in sys.argv[sys.argv.index("--") + 1:]: ESPECES[n]()
