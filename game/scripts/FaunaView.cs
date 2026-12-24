@@ -34,7 +34,7 @@ public sealed class FaunaView
             if (j > 0) for (int i = 0; i < k; i++) { int q = j * (k + 1) + i, o = q - k - 1; m.Tri(o, q, o + 1); m.Tri(o + 1, q, q + 1); }
         }
         int t = m.P.Count; { var c = l.Axis(l.Length - .05f); var d = l.Dir; for (int i = 0; i <= k; i++) m.Add(m.P[n * (k + 1) + i], d, new(0, 1, 0, 1), new(.5f + .1f * i / k, .3f), new(0, 0, 1, 1)); int z = m.Add(c, d, new(0, 1, 0, 1), new(.5f, .5f), new(0, 0, 1, 1)); for (int i = 0; i < k; i++) m.Tri(t + i, z, t + i + 1); }
-        string b = l.Kind == Species.Oak ? "chene" : "hetre"; return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("objet", ("tex_c", Gfx.Tex($"ecorces/{b}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{b}_n.webp")), ("moss_c", Gfx.Tex("ecorces/mousse_c.webp")), ("mossy", .95f), ("tint", new Vector3(.80f, .78f, .74f)))) };
+        string b = l.Kind == Species.Oak ? "chene" : "hetre"; return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("objet", ("tex_c", Gfx.Tex($"ecorces/{b}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{b}_n.webp")), ("moss_c", Gfx.Tex("ecorces/mousse_c.webp")), ("mossy", .95f), ("hollows", .5f), ("tint", new Vector3(.80f, .78f, .74f)))) };
     }
 
     /// <summary>Gueule du terrier : un conduit sombre qui s'enfonce dans le talus, bordé de terre fraîche et de racines.</summary>

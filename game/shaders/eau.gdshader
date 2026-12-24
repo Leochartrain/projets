@@ -4,7 +4,7 @@ render_mode cull_disabled, depth_draw_never, shadows_disabled;
 #include "foret.gdshaderinc"
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable; uniform sampler2D depth_t : hint_depth_texture, filter_nearest;
 varying vec3 v_w; varying vec2 v_cov; varying float v_fast; varying vec2 v_dir;
-void vertex() { v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.6, 0.0), smoothstep(30.0, 40.0, distance(v_w, g_cam))); v_fast = COLOR.r; v_dir = COLOR.gb * 2.0 - 1.0; }
+void vertex() { v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.6, 0.0), loin(distance(v_w, g_cam))); v_fast = COLOR.r; v_dir = COLOR.gb * 2.0 - 1.0; }
 // Hauteur de l'eau en mètres. u : en travers, le long du courant.
 float swell(vec2 u, float t, float fast) {
 	float a = textureLod(g_noise, u * vec2(0.23, 0.10) + vec2(0.010 * sin(t * 1.7 + u.y * 2.0), 0.012 * sin(t * 2.3 + u.x * 4.0)), 2.0).g;   // ondes presque immobiles, formées par le fond

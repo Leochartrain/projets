@@ -14,7 +14,7 @@ void vertex() {
 	float g = ground(at); vec3 n = ground_normal(at, 0.3), p = vec3(at.x, g + max(y, 0.0) + 0.012, at.y); vec3 axis = normalize(vec3(side.x, 0.25 * (q.x - 0.5), side.y)); float spin = min(s, high / v) * (2.2 + 4.5 * q2.x) * (q.y > 0.5 ? 1.0 : -1.0) + 0.9 * sin(s * sw * 2.2);
 	mat3 m = turn(axis, mix(spin, round(spin / PI) * PI, lay)) * turn(vec3(0.0, 1.0, 0.0), q.x * 6.28 + s * 0.3 * (1.0 - lay)); vec3 o = VERTEX, nn = m * vec3(0.0, 1.0, 0.0); nn = normalize(mix(nn, n * sign(nn.y + 0.001), lay * 0.8));
 	float d = distance(p, g_cam), show = smoothstep(box * 0.5, box * 0.44, max(abs(at.x - g_cam.x), abs(at.y - g_cam.z))) * smoothstep(0.0, 0.02, ph) * smoothstep(1.0, 0.985, ph); o = m * (o * size * (0.7 + 0.6 * r.z) * show); o.y = mix(o.y, -dot(o.xz, n.xz) / n.y, lay * 0.9); vec3 w = p + o; if (show < 0.01) w = vec3(1e6);
-	v_w = w; v_cov = cover(w, smoothstep(30.0, 40.0, d)); v_c = mix(tone_a, tone_b, r.z) * (0.75 + 0.5 * q2.z); VERTEX = w; NORMAL = nn; UV = (UV + vec2(mod(id, 2.0), mod(floor(id * 0.5), 2.0))) * 0.5;
+	v_w = w; v_cov = cover(w, loin(d)); v_c = mix(tone_a, tone_b, r.z) * (0.75 + 0.5 * q2.z); VERTEX = w; NORMAL = nn; UV = (UV + vec2(mod(id, 2.0), mod(floor(id * 0.5), 2.0))) * 0.5;
 }
 void fragment() {
 	vec4 c = texture(tex_c, UV); ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex_c, 0)); ALBEDO = c.rgb * v_c; ROUGHNESS = 0.6; SPECULAR = 0.3;

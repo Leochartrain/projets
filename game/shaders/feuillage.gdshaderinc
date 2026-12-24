@@ -12,7 +12,7 @@ void vertex() {
 	if (!leaves3d) { float f = left_at(d); s = pow(f, -0.44) * smoothstep(0.0, 0.10, f * 1.10 - UV2.y); if (near_cut > 0.0) s *= smoothstep(near_cut - 0.5, near_cut + 0.4, d); w += mat3(MODEL_MATRIX) * CUSTOM0.xyz * (s - 1.0); }
 	else { s = smoothstep(near_cut + 0.4, near_cut - 0.5, d); }
 	w += wind(w, root, COLOR.r, UV2.y, 0.4 + UV2.x); v_w = w; v_shade = COLOR.a; v_id = COLOR.g; v_card = UV2.y; if (s < 0.004) w = vec3(1e6);
-	v_cov = cover(w, smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = w;
+	v_cov = cover(w, loin(distance(w, g_cam))); VERTEX = w;
 	{ vec2 q = w.xz + w.y * vec2(0.62, -0.47); v_mass = vec2(textureLod(g_noise, q * 0.17, 0.0).g, textureLod(g_noise, q * 0.043 + v_i.xy, 0.0).r); }
 	// en hiver, beaucoup de jeunes hêtres et de charmes gardent une partie de leurs feuilles sèches
 	v_dry = keep_dead * smoothstep(0.35, 0.05, g_season.x) * smoothstep(0.40, 0.95, v_i.y); v_amount = max(mix(clamp(g_season.x * 1.25 - 0.25 * v_i.x, 0.0, 1.0), 1.0, evergreen), v_dry);

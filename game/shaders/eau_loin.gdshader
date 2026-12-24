@@ -3,7 +3,7 @@ render_mode cull_disabled, shadows_disabled;
 // Ruisseau à plus de 34 m : vu en rasant, ce n'est plus qu'un reflet. Relire l'écran pour ce filet d'eau coûterait une demi-milliseconde.
 #include "foret.gdshaderinc"
 varying vec3 v_w; varying vec2 v_cov; varying float v_fast;
-void vertex() { v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.6, 0.0), smoothstep(30.0, 40.0, distance(v_w, g_cam))); v_fast = COLOR.r; }
+void vertex() { v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.6, 0.0), loin(distance(v_w, g_cam))); v_fast = COLOR.r; }
 void fragment() {
 	float gg = v_cov.g, s = sunlight(v_w, v_cov.r, distance(v_w, g_cam)); vec2 r = (vec2(texture(g_noise, UV * vec2(0.62, 0.30)).g, texture(g_noise, UV * vec2(0.30, 0.62) + 0.37).g) - 0.5) * (0.10 + 0.16 * v_fast); vec3 n = normalize(vec3(r.x, 1.0, r.y)), view = normalize(g_cam - v_w), sky = ambient(vec3(0.0, 1.0, 0.0), gg);
 	float fr = 0.02 + 0.98 * pow(1.0 - max(dot(n, view), 0.0), 5.0); vec3 rd = reflect(-view, n); rd.y = max(rd.y, 0.06); rd = normalize(rd); vec2 hit = v_w.xz + rd.xz * (20.0 / max(rd.y, 0.16)); float hole = smoothstep(0.50, 0.92, textureLod(g_flecks, hit / 30.0, 2.0).r);

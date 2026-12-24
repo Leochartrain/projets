@@ -85,7 +85,7 @@ public sealed class TreesView
         Sort(e); foreach (int i in _ti)
         {
             var p = _f.Trees[i]; var o = new Vector3(p.X, p.Y, p.Z); float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 330) continue; var m = _trees[p.Variant]; var t = _tb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale;
-            if (d < 86 && Shades(v, o, down, MathF.Min(44, p.H / MathF.Max(rise, .05f)), c, 40)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
+            if (d < 86 && Shades(v, o, down, MathF.Min(44, p.H / MathF.Max(rise, .05f)), c, 36)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
             if (!v.Column(o, p.H, c)) continue; m.Wood[d < 15 ? 0 : d < 48 ? 1 : d < 115 ? 2 : 3].Add(t, i); m.Cards[d < Lod[1] ? 0 : d < Lod[2] ? 1 : d < Lod[3] ? 2 : 3].Add(t, i);
         }
         foreach (int i in _si)

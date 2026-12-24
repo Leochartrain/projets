@@ -14,14 +14,14 @@ void vertex() {
 	float d = distance(w, g_cam), rad = (COLOR.a - 0.5) * 0.1333;
 	float px = 2.0 * d / abs(PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y); if (rad > 0.0 && rad < 0.0385) { float wide = max(rad, min(px * 0.58, rad * 1.9 + 0.001)); w += NORMAL * (wide - rad); rad = wide; } // moins d'un pixel de large, une branche se casserait en pointillés
 	v_fine = COLOR.a > 0.9 ? 0.0 : 1.0 - smoothstep(1.4, 3.4, 2.0 * rad / px);
-	v_cov = cover(w + v_on * 0.8, smoothstep(30.0, 40.0, d)); VERTEX = w;
+	v_cov = cover(w + v_on * 0.8, loin(d)); VERTEX = w;
 }
 void fragment() {
 	float dist = distance(v_w, g_cam); vec2 uv = UV + vec2(v_i.x * 7.3, v_i.y * 3.1); vec4 c = texture(tex_c, uv), n = texture(tex_n, uv);
 	float mossy_ = mossy; vec3 nm = vec3(n.rg * 2.0 - 1.0, 1.0); nm.xy *= relief; float big = texture(g_noise, v_l.xy * vec2(0.11, 0.045) + v_l.zy * 0.05 + v_i.xy).r, mid = texture(g_noise, vec2(v_l.x + v_l.z, v_l.y * 0.7) * 0.45 + v_i.yx).g;
 	vec3 alb = c.rgb * tint * (0.80 + 0.80 * big) * (0.85 + 0.3 * v_i.x); alb = mix(alb, alb * vec3(0.80, 1.02, 0.72), smoothstep(0.45, 0.75, mid) * 0.55 * mossy);
 	float up = smoothstep(high_from, high_from + 5.0, v_l.y + big * 5.0); alb = mix(alb, high * (0.5 + 0.8 * c.a) * (0.8 + 0.4 * mid), up);
-	float rough = mix(0.72, 1.0, n.b) * gloss;
+	float rough = 0.96 * gloss;
 	if (v_dead.x > 0.01) { // branche morte : l'écorce tombe par plaques, le bois nu devient gris argenté et se fend dans le sens du fil ; cassé, il reste clair
 		float fil = texture(g_noise, vec2(UV.x * 2.6, UV.y * 0.16) + v_i.xy).r * 0.55 + texture(g_noise, vec2(UV.x * 9.0, UV.y * 0.55) + v_i.yx).g * 0.45, slit = smoothstep(0.40, 0.33, fil); float peel = smoothstep(0.44, 0.52, v_dead.x * 0.75 + (texture(g_noise, UV * vec2(0.55, 0.28) + v_i.yx).r - 0.5) * 1.5 + 0.02);
 		vec3 grey = mix(vec3(0.165, 0.146, 0.122), vec3(0.305, 0.282, 0.248), fil) * (0.75 + 0.5 * mid) * mix(1.0, 0.30, slit); grey = mix(grey, vec3(0.42, 0.30, 0.175) * (0.45 + 0.9 * fil), step(v_dead.y, 0.4)); alb = mix(alb, grey, peel); nm = mix(nm, vec3((fil - 0.5) * 2.2, 0.0, 1.0), peel); rough = mix(rough, 0.86, peel); mossy_ = mix(mossy_, mossy_ * 0.72, peel);
@@ -41,6 +41,6 @@ void fragment() {
 	alb *= mix(1.0, 0.72, g_season.w * (1.0 - sno)); rough = mix(rough, rough * 0.72, g_season.w * (1.0 - sno));
 	if (rise > 0.0) { wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.85 * rise)); nm = mix(nm, vec3(0.0, 0.0, 1.0), rise); NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.8 * rise)); } // au pied, la congère prend la lumière du sol
 	ALBEDO = alb; ROUGHNESS = clamp(rough, 0.3, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 1.0; SPECULAR = 0.35;
-	float ao = mix(mix(1.0, n.a, 0.8) * (0.62 + 0.38 * smoothstep(-0.1, 0.6, v_l.y)) * (0.45 + 0.55 * smoothstep(0.0, 0.7, c.a)), mix(0.82, 0.68 * texture(g_map_a, site_uv(v_w.xz)).a, rise), max(rise, sno * 0.5)); // même blanc que la neige du sol, ombre du tronc comprise
-	v_sun_f = sunlight(v_w, v_cov.r, dist) * (0.6 + 0.4 * c.a); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao * 1.18, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * 0.6) * ao, 1.0); MIST(v_w, v_cov.g);
+	float ao = mix((0.62 + 0.38 * smoothstep(-0.1, 0.6, v_l.y)) * (0.45 + 0.55 * smoothstep(0.0, 0.7, c.a)), mix(0.82, 0.68 * texture(g_map_a, site_uv(v_w.xz)).a, rise), max(rise, sno * 0.5)); // même blanc que la neige du sol, ombre du tronc comprise
+	v_sun_f = sunlight(v_w, v_cov.r, dist) * (0.68 + 0.42 * c.a); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao * 1.18, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * 0.6) * ao, 1.0); MIST(v_w, v_cov.g);
 }

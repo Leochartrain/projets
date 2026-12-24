@@ -7,7 +7,7 @@ uniform sampler2D shape : filter_linear_mipmap_anisotropic, repeat_disable;   //
 varying vec3 v_w; varying vec2 v_cov; varying vec3 v_x; varying vec3 v_z; varying vec3 v_n; varying flat vec4 v_i; varying float v_far;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float d = distance(o, g_cam), reach = INSTANCE_CUSTOM.y; v_far = smoothstep(reach, reach * 0.7, d); vec3 w = VERTEX; w.y = ground(w.xz) + 0.007 + d * 0.0012; if (d > reach) w = vec3(1e6);
-	v_w = w; v_i = INSTANCE_CUSTOM; v_x = normalize(MODEL_MATRIX[0].xyz); v_z = normalize(MODEL_MATRIX[2].xyz); v_n = ground_normal(w.xz, 0.25); v_cov = cover(w, smoothstep(30.0, 40.0, d)); VERTEX = w; NORMAL = v_n;
+	v_w = w; v_i = INSTANCE_CUSTOM; v_x = normalize(MODEL_MATRIX[0].xyz); v_z = normalize(MODEL_MATRIX[2].xyz); v_n = ground_normal(w.xz, 0.25); v_cov = cover(w, loin(d)); VERTEX = w; NORMAL = v_n;
 }
 float deep(vec2 uv) { vec2 h = texture(shape, uv).rg; return h.g * 0.30 - h.r; }
 void fragment() {

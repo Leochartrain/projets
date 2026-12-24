@@ -11,7 +11,7 @@ void vertex() {
 	vec3 o = mat3(MODEL_MATRIX) * CUSTOM0.xyz, rw = VERTEX - o; float d = distance(rw.xz, g_cam.xz), j = 0.82 + 0.36 * own; float s = step(span.x * j, d) * step(d, span.y * j) * smoothstep(last, last * 0.75, d * (0.9 + 0.2 * fract(own * 7.0))); s *= smoothstep(0.0, 0.12, presence - fract(own * 13.7) * 0.92);
 	float gy = ground(rw.xz); vec3 off = o * s; vec3 gn = vec3(0.0, 1.0, 0.0); if (s > 0.01) gn = ground_normal(rw.xz, 0.25); if (lying) off.y -= dot(off.xz, gn.xz) / gn.y; else off += vec3(gn.x, 0.0, gn.z) * o.y * 0.25; vec3 w = vec3(rw.x, gy, rw.z) + off;
 	float f = g_wind.z * (0.35 + 1.4 * smoothstep(0.42, 0.75, gust(rw.xz))), t = g_wind.w, h = UV2.x * supple; w.xz += g_wind.xy * h * h * f * (0.9 + 0.9 * sin(t * 2.6 + rw.x * 1.3 + own * 6.0)) * 0.55 + vec2(sin(t * 4.3 + own * 40.0), cos(t * 3.7 + own * 31.0)) * h * f * 0.035;
-	if (s < 0.01) w = vec3(1e6); v_w = w; v_c = COLOR; v_low = UV2.x; v_r = own; v_stem = step(UV.x, -0.5); v_cov = cover(w + vec3(0.0, 0.25, 0.0), smoothstep(30.0, 40.0, d)); VERTEX = w;
+	if (s < 0.01) w = vec3(1e6); v_w = w; v_c = COLOR; v_low = UV2.x; v_r = own; v_stem = step(UV.x, -0.5); v_cov = cover(w + vec3(0.0, 0.25, 0.0), loin(d)); VERTEX = w;
 	if (lying) NORMAL = normalize(NORMAL + (gn - vec3(0.0, 1.0, 0.0)) * sign(NORMAL.y));
 }
 void fragment() {

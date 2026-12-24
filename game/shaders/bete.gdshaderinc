@@ -1,5 +1,6 @@
 // Peau, pelage et yeux des mammifères. BASE : corps ; POIL : une couche de poil (coquilles).
 #include "foret.gdshaderinc"
+#include "ombre_douce.gdshaderinc"
 uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec4 coat = vec4(1.0, 1.0, 1.0, 0.0); uniform float fur_max = 0.06; uniform sampler2D tex_hair : filter_linear_mipmap, repeat_enable; uniform float hair_scale = 9.0; uniform float bristle = 0.35;   // soies : brins de teintes inégales, qui accrochent la lumière chacun à leur façon
 instance uniform float blink = 0.0; instance uniform float wet = 0.0; instance uniform float fluff = 1.0;
 uniform vec3 root_c = vec3(0.12, 0.04, 0.02); uniform vec3 tip_c = vec3(0.35, 0.11, 0.04);   // panache : teinte à la racine et à la pointe des longs poils
@@ -9,7 +10,7 @@ void vertex() {
 #ifdef POIL
 	float h = v_shell; VERTEX += normalize(n * (1.0 - 0.45 * h) + t * (0.35 + 0.75 * h)) * len * h; 
 #endif
-	v_w = VERTEX; v_cov = cover(v_w + vec3(0.0, 0.25, 0.0), smoothstep(30.0, 40.0, distance(v_w, g_cam)));
+	v_w = VERTEX; v_cov = cover(v_w + vec3(0.0, 0.25, 0.0), loin(distance(v_w, g_cam)));
 }
 void fragment() {
 #ifdef PANACHE
@@ -37,7 +38,7 @@ void fragment() {
 }
 float ggx(float ndh, float r) { float a = r * r; a *= a; float d = ndh * ndh * (a - 1.0) + 1.0; return a / (d * d); }
 void light() {
-	float s = ATTENUATION * v_sun_f * (v_gloss > 0.1 ? 1.0 : 0.70), w = v_gloss > 0.1 ? 0.0 : 0.22, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0); ndl *= mix(1.0, ndl, w);
+	float s = calm(ATTENUATION, FRAGCOORD.xy) * v_sun_f * (v_gloss > 0.1 ? 1.0 : 0.70), w = v_gloss > 0.1 ? 0.0 : 0.22, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0); ndl *= mix(1.0, ndl, w);
 	if (s > 0.0) {
 		float nv = abs(dot(NORMAL, VIEW)), rim = pow(1.0 - nv, 2.5) * pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * step(v_gloss, 0.1); DIFFUSE_LIGHT += LIGHT_COLOR * ((ndl + 1.6 * rim) * s / PI);
 #ifdef PANACHE

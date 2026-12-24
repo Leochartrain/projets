@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back;
 // Corps d'un oiseau : tête, mandibule, queue en éventail, ailes repliées, pattes ; tout est articulé ici, sans squelette.
 #include "foret.gdshaderinc"
+#include "ombre_douce.gdshaderinc"
 uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec3 neck; uniform vec3 gape; uniform vec3 tail; uniform vec3 hip; uniform vec3 shoulder; uniform vec3 skull; uniform vec3 lid = vec3(0.10, 0.08, 0.06); uniform float gloss = 0.28; uniform float owl = 0.0; uniform float iris = 0.35;
 instance uniform vec4 rig_a; // tête : lacet, tangage, roulis ; bec ouvert
 instance uniform vec4 rig_b; // queue : tangage, lacet, éventail ; ailes basses
@@ -20,7 +21,7 @@ void vertex() {
 	if (b.x > 0.001) { mat3 m = rz(-b.w * rig_b.w * 0.35 * b.x) * rx(rig_b.w * 0.9 * b.x); vec3 s = vec3(b.w * abs(shoulder.x), shoulder.yz); p = s + m * (p - s) * mix(1.0, rig_c.w, b.x); n = m * n; }
 	float leg = b.y; if (leg > 0.0) { vec3 q = vec3(b.w * abs(hip.x), hip.yz); if (air > 0.001) { mat3 m = rx(-1.45 * air * leg); p = q + m * (p - q) * (1.0 - 0.45 * air * leg); n = m * n; } if (abs(rig_d.x) > 0.001) { mat3 m = rx(rig_d.x * b.w * 0.55 * leg); p = q + m * (p - q); n = m * n; } }
 	float fix = leg * (1.0 - air); { mat3 m = rx(rig_c.x * (1.0 - fix)); p = hip + m * (p - hip); n = m * n; } p.y -= rig_c.y * mix(1.0, clamp(p.y / hip.y, 0.0, 1.0), fix);
-	VERTEX = p; NORMAL = n; v_w = (MODEL_MATRIX * vec4(p, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.03, 0.0), smoothstep(30.0, 40.0, distance(v_w, g_cam)));
+	VERTEX = p; NORMAL = n; v_w = (MODEL_MATRIX * vec4(p, 1.0)).xyz; v_cov = cover(v_w + vec3(0.0, 0.03, 0.0), loin(distance(v_w, g_cam)));
 }
 void fragment() {
 	vec4 c = texture(tex_c, UV); float dist = distance(v_w, g_cam); float eye = step(0.9, v_kind), bill = step(0.45, v_kind) * (1.0 - eye), foot = step(0.35, v_kind) * (1.0 - eye) * (1.0 - bill), plume = 1.0 - eye - bill - foot;
@@ -33,7 +34,7 @@ void fragment() {
 }
 float ggx(float ndh, float r) { float a = r * r; a *= a; float d = ndh * ndh * (a - 1.0) + 1.0; return a / (d * d); }
 void light() {
-	float soft = step(v_kind, 0.3), s = ATTENUATION * v_sun_f * mix(1.0, 0.85, soft), w = 0.18 * soft, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0);
+	float soft = step(v_kind, 0.3), s = calm(ATTENUATION, FRAGCOORD.xy) * v_sun_f * mix(1.0, 0.85, soft), w = 0.18 * soft, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0);
 	if (s > 0.0) {
 		float nv = abs(dot(NORMAL, VIEW)), rim = pow(1.0 - nv, 3.0) * pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * soft; DIFFUSE_LIGHT += LIGHT_COLOR * ((ndl + 1.1 * rim) * s / PI);
 		if (nl > 0.0) { vec3 h = normalize(LIGHT + VIEW); float ldh = max(dot(LIGHT, h), 0.1), ndh = max(dot(NORMAL, h), 0.0), r = max(ROUGHNESS, 0.05); SPECULAR_LIGHT += LIGHT_COLOR * (0.08 * SPECULAR_AMOUNT * ggx(ndh, r) * nl * s / (PI * ldh * ldh * (r * 4.0 + 2.0))); }

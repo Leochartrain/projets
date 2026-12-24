@@ -7,7 +7,7 @@ uniform int kind = 0; // 0 Metellina, 1 épeire diadème, 2 linyphie, 3 proie
 varying vec3 v_w; varying vec2 v_cov; varying vec4 v_c; varying vec2 v_m; varying float v_up;
 void vertex() {
 	float a = (INSTANCE_CUSTOM.x + UV.x) * 6.2832; VERTEX.z += sin(a) * 0.20 * UV.y * INSTANCE_CUSTOM.y; VERTEX.y += max(0.0, cos(a)) * 0.10 * UV.y * (1.0 - UV.y) * 4.0 * INSTANCE_CUSTOM.y;
-	v_c = COLOR; v_m = UV2; v_up = NORMAL.y; v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w, smoothstep(30.0, 40.0, distance(v_w, g_cam)));
+	v_c = COLOR; v_m = UV2; v_up = NORMAL.y; v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w, loin(distance(v_w, g_cam)));
 }
 float blob(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; return smoothstep(1.25, 0.7, length(q)); }
 void fragment() {

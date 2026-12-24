@@ -1,20 +1,23 @@
 shader_type spatial;
 render_mode cull_back, world_vertex_coords;
+#define LITIERE
 #include "foret.gdshaderinc"
 #include "lumiere.gdshaderinc"
 // Couches : 0 litière, 1 mousse et brindilles, 2 humus, 3 mousse, 4 sentier, 5 boue, 6 gravier, 7 neige, 8 vieille litière
 uniform sampler2DArray sol_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray sol_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float skirt = 0.15; uniform bool fine = false;
-const float SCALE[9] = float[9](0.88, 0.50, 0.55, 0.55, 0.55, 0.36, 0.6, 0.4, 0.80);
+const float SCALE[9] = float[9](0.88, 0.50, 0.55, 0.55, 0.55, 0.36, 0.6, 0.4, 0.45);
+// Par couche : rugosité moyenne, et part du soleil (les creux sont déjà assombris dans la couleur).
+const float ROUGH[9] = float[9](0.80, 0.93, 0.92, 0.93, 0.76, 0.52, 0.83, 0.80, 0.58); const float LIT[9] = float[9](0.80, 0.85, 0.80, 0.85, 0.85, 0.82, 0.85, 0.98, 0.82);
 varying vec3 v_w; varying vec2 v_cov;
 void vertex() {
 	vec3 w = VERTEX; w.y = ground(w.xz) - COLOR.r * skirt;
 	if (fine) { float d = distance(w, g_cam); vec4 a = textureLod(g_map_a, site_uv(w.xz) + 0.5 / 1024.0, 0.0); float h = mix(textureLod(sol_c, vec3(w.xz * SCALE[0], 0.0), 2.5).a, textureLod(sol_c, vec3(w.xz * SCALE[4], 4.0), 3.0).a * 0.5, a.r); w.y += (h - 0.55) * 0.035 * smoothstep(8.0, 5.0, d); }
-	v_w = w; v_cov = cover(w + vec3(0.0, 0.7, 0.0), smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = w; NORMAL = vec3(0.0, 1.0, 0.0);
+	v_w = w; v_cov = cover(w + vec3(0.0, 0.7, 0.0), loin(distance(w, g_cam))); VERTEX = w; NORMAL = vec3(0.0, 1.0, 0.0);
 }
 // Ombre des feuilles mortes les unes sur les autres : le soleil est bas, on regarde si la voisine dépasse.
-float cast(float h, vec2 u, vec2 to, float layer, vec2 dx, vec2 dy) { float e = g_to_sun.y / 0.055; return smoothstep(0.0, 0.16, max(textureGrad(sol_c, vec3(u + to * 0.014, layer), dx, dy).a - h - 0.014 * e, textureGrad(sol_c, vec3(u + to * 0.038, layer), dx, dy).a - h - 0.038 * e)); }
+float cast(float h, vec2 u, vec2 to, float layer, vec2 dx, vec2 dy) { float e = g_to_sun.y / 0.055; dx *= 2.0; dy *= 2.0; return smoothstep(0.0, 0.16, max(textureGrad(sol_c, vec3(u + to * 0.014, layer), dx, dy).a - h - 0.014 * e, textureGrad(sol_c, vec3(u + to * 0.038, layer), dx, dy).a - h - 0.038 * e)); }
 void pick(vec2 xz, float layer, float mixer, float lit, out vec4 c, out vec4 n, out float shade) {
 	// deux orientations mêlées pour casser la répétition
 	vec2 dx = dFdx(xz), dy = dFdy(xz); float s = SCALE[int(layer)]; vec2 to = normalize(g_to_sun.xz); shade = 0.0; c = vec4(0.0); n = vec4(0.5); // une seule orientation visible : une seule lecture
@@ -34,9 +37,8 @@ void fragment() {
 	vec4 g = texture(g_map_c, site_uv(xz)); float leafy = clamp(g.r * 1.1 + g.g * 0.8 + g.b, 0.0, 1.0) * (1.0 - g_season.z); float live = smoothstep(0.3, 0.6, g_season.x) * (1.0 - g_season.y);
 	float grain = texture(g_noise, xz * 0.9).b, grain2 = texture(g_noise, xz * 0.21).g; float carpet = smoothstep(12.0, 42.0, dist) * live; float bl = smoothstep(0.75, 0.25, grain + 0.35 - g.r * 0.95) * g.r * (g_season.x < 0.9 ? 1.0 : 0.0), gr = smoothstep(0.7, 0.3, grain2 + 0.45 - g.g - g.b) * max(max(g.g, g.b), g.r * 0.8);
 	alb = mix(alb, vec3(0.055, 0.105, 0.028) * (0.6 + 0.9 * grain), gr * carpet * 0.85); alb = mix(alb, vec3(0.135, 0.088, 0.29) * (0.55 + 0.9 * grain2), bl * carpet * 0.8);
-	alb *= 0.80 + 0.4 * q.r; float wet = clamp(g_season.w * 0.7 + b.g * 0.5 + a.g * 0.6, 0.0, 1.0); if (top == 7) wet = 0.0; alb *= mix(1.0, 0.58, wet); float rough = mix(0.62, 1.0, n.b) * mix(1.0, 0.70, wet); float pool = smoothstep(0.62, 0.95, a.g * wet * 1.5 + (0.42 - c.a) * 0.9) * a.g; rough = mix(rough, 0.16, pool); alb *= 1.0 - 0.45 * pool; float mudk = (i1 == 5 ? kk : 0.0) + (i2 == 5 ? 1.0 - kk : 0.0); alb = mix(alb, alb * vec3(0.95, 0.78, 0.60), mudk);
-	vec3 gn = ground_normal(xz, 0.25), t = normalize(vec3(gn.y, -gn.x, 0.0)), bt = cross(gn, t) ; vec2 nn = (n.rg * 2.0 - 1.0) * mix(1.25, 0.9, smoothstep(5.0, 30.0, dist)) * (1.0 - 0.62 * mudk) * (1.0 - pool); vec3 wn = normalize(gn + t * nn.x + bt * nn.y * 1.0);
+	alb *= 0.80 + 0.4 * q.r; float wet = clamp(g_season.w * 0.7 + b.g * 0.5 + a.g * 0.6, 0.0, 1.0); if (top == 7) wet = 0.0; alb *= mix(1.0, 0.58, wet); float rough = mix(0.62, 1.0, mix(ROUGH[i2], ROUGH[i1], kk)) * mix(1.0, 0.70, wet); float pool = smoothstep(0.62, 0.95, a.g * wet * 1.5 + (0.42 - c.a) * 0.9) * a.g; rough = mix(rough, 0.16, pool); alb *= 1.0 - 0.45 * pool; float mudk = (i1 == 5 ? kk : 0.0) + (i2 == 5 ? 1.0 - kk : 0.0); alb = mix(alb, alb * vec3(0.95, 0.78, 0.60), mudk);
+	vec3 gn = ground_normal(xz, 0.25), t = normalize(vec3(gn.y, -gn.x, 0.0)), bt = cross(gn, t) ; vec2 nn = (n.rg * 2.0 - 1.0) * mix(1.05, 0.9, smoothstep(5.0, 30.0, dist)) * (1.0 - 0.62 * mudk) * (1.0 - pool); vec3 wn = normalize(gn + t * nn.x + bt * nn.y * 1.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); ALBEDO = alb; ROUGHNESS = clamp(rough, 0.2, 1.0); SPECULAR = 0.38;
-	if (top == 7) n.a = mix(n.a, 1.0, 0.45 * kk); // la neige renvoie la lumière jusque dans ses creux
-	float ao = n.a * a.a * mix(1.0, 0.45 + 0.75 * c.a, 0.8) * (1.0 - 0.42 * leafy * live * (1.0 - carpet)); v_sun_f = sun * mix(1.0, 0.55 + 0.6 * c.a, 0.7) * (1.0 - 0.88 * dark * near) * 0.74; IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * mix(1.0, 0.30, max(pool, a.g))) * ao * mix(1.0, 0.45, max(pool, a.g)), 1.0); MIST(v_w, v_cov.g);
+	float ao = a.a * mix(1.0, 0.45 + 0.75 * c.a, 0.8) * (1.0 - 0.42 * leafy * live * (1.0 - carpet)); v_sun_f = sun * mix(1.0, 0.55 + 0.6 * c.a, 0.7) * (1.0 - 0.88 * dark * near) * mix(LIT[i2], LIT[i1], kk); v_fill = sun * vec2(0.055, 0.30 * lit * smoothstep(0.35, 0.85, c.a)) * (1.0 - g_season.z); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * mix(1.0, 0.30, max(pool, a.g))) * ao * mix(1.0, 0.45, max(pool, a.g)), 1.0); MIST(v_w, v_cov.g);
 }

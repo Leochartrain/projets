@@ -15,6 +15,7 @@ global uniform vec4 g_fog;     // teinte à l'ombre, densité
 
 const vec3 GRID_O = vec3(-215.0, -8.0, -235.0); const vec3 GRID_S = vec3(512.0, 80.0, 512.0);
 const float SHADOW_REACH = 44.0;
+float loin(float d) { return smoothstep(27.0, 36.0, d); } // passage des ombres dynamiques à la grille de lumière
 
 vec2 site_uv(vec2 xz) { return (xz + vec2(215.0, 235.0)) / 512.0; }
 float ground(vec2 xz) { return textureLod(g_height, (xz + vec2(215.0, 235.0)) / 512.0 + 0.5 / 2048.0, 0.0).r; }

@@ -11,7 +11,7 @@ void vertex() {
 	{ float a = pose.w, c = cos(a), s = sin(a); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); }
 	float t = smoothstep(0.55, 1.15, p.x / max(wrist.x, 0.001)), a2 = pose.y * t; { float c = cos(a2), s = sin(a2); vec2 q = vec2(max(p.x - wrist.x, 0.0), p.y); vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y); p.xy = mix(p.xy, vec2(wrist.x + r.x, r.y), step(wrist.x, p.x)); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
 	p.y += UV.x * UV.x * pose.y * -0.10 * wing.y; { float c = cos(pose.x), s = sin(pose.x); p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
-	VERTEX = p; NORMAL = n; v_w = (MODEL_MATRIX * vec4(p, 1.0)).xyz; v_n = MODEL_NORMAL_MATRIX * n; v_cov = cover(v_w, smoothstep(30.0, 40.0, distance(v_w, g_cam)));
+	VERTEX = p; NORMAL = n; v_w = (MODEL_MATRIX * vec4(p, 1.0)).xyz; v_n = MODEL_NORMAL_MATRIX * n; v_cov = cover(v_w, loin(distance(v_w, g_cam)));
 }
 void fragment() {
 	float dist = distance(v_w, g_cam); vec3 wn = normalize(v_n), v = normalize(g_cam - v_w); float up = dot(wn, v); vec3 alb = up > 0.0 ? v_top : v_under; if (up < 0.0) wn = -wn; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

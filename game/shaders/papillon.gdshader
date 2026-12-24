@@ -9,7 +9,7 @@ void vertex() {
 	v_c = COLOR; v_u2 = UV2; if (COLOR.a < 0.5) {
 		float u = COLOR.r, side = COLOR.g * 2.0 - 1.0, a = INSTANCE_CUSTOM.x - INSTANCE_CUSTOM.y * u * u, x = abs(VERTEX.x); VERTEX = vec3(side * cos(a) * x, VERTEX.y + sin(a) * x, VERTEX.z); NORMAL = normalize(vec3(-side * sin(a), cos(a), 0.0));
 	}
-	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w, smoothstep(30.0, 40.0, distance(v_w, g_cam)));
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w, loin(distance(v_w, g_cam)));
 }
 void fragment() {
 	vec3 alb = v_c.rgb; float t = 0.0; ROUGHNESS = 0.85; if (v_c.a < 0.5) { vec2 uv = FRONT_FACING ? UV : v_u2; vec4 c = texture(wings, uv); ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = uv * vec2(textureSize(wings, 0)); alb = c.rgb * 0.92; t = thin; ROUGHNESS = 0.7; }

@@ -5,7 +5,7 @@ render_mode cull_disabled, world_vertex_coords;
 #include "lumiere.gdshaderinc"
 uniform vec3 out_n; uniform vec2 oval; uniform float fresh = 1.0; uniform sampler2D bark_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform vec3 tint = vec3(1.22, 1.40, 1.78);
 varying vec3 v_w; varying vec2 v_cov; varying vec4 v_c;
-void vertex() { v_w = VERTEX; v_c = COLOR; v_cov = cover(v_w + out_n * 0.25, smoothstep(30.0, 40.0, distance(v_w, g_cam))); }
+void vertex() { v_w = VERTEX; v_c = COLOR; v_cov = cover(v_w + out_n * 0.25, loin(distance(v_w, g_cam))); }
 void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float dist = distance(v_w, g_cam), q = texture(g_noise, vec2(UV.x * 9.0, UV.y * 1.3)).g, g = texture(g_noise, UV * 3.7 + 0.31).g; float ao = v_c.a, lit = 1.0;
 	vec4 bc = texture(bark_c, UV / 1.1 + vec2(0.37, 0.21)); vec3 bark = bc.rgb * tint * (0.95 + 0.35 * g) * vec3(0.92, 1.0, 0.86); float far = length(UV / oval); // l'écorce reprend le dessus à une largeur de doigt du trou

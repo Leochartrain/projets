@@ -11,7 +11,7 @@ void vertex() {
 	float d = distance(w, g_cam); vec3 to = (g_cam - w) / d; v_t = normalize(NORMAL); v_s = normalize(cross(v_t, to)); v_px = 2.0 * d / abs(PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	// spires trop serrées pour l'écran : une sur deux, puis une sur quatre, un peu plus marquées ; on distingue toujours des cercles
 	float turn = CUSTOM0.z / v_px, k1 = smoothstep(2.0, 3.4, turn), k2 = smoothstep(1.0, 1.7, turn); v_show = CUSTOM0.z == 0.0 ? 1.0 : (CUSTOM0.y > 0.75 ? k1 : CUSTOM0.y > 0.25 ? k2 : 1.0) * mix(1.0, 4.0 / (1.0 + k2 + 2.0 * k1), 0.45);
-	v_k = vec3(UV2 * 0.001, CUSTOM0.x); v_half = v_show > 0.002 ? max(v_k.x * 1.4, v_px * 0.75) : 0.0; v_q = vec2(UV.y, UV.x * v_half); w += v_s * v_q.y; v_w = w; v_cov = cover(w, smoothstep(30.0, 40.0, d)); VERTEX = w; NORMAL = to;
+	v_k = vec3(UV2 * 0.001, CUSTOM0.x); v_half = v_show > 0.002 ? max(v_k.x * 1.4, v_px * 0.75) : 0.0; v_q = vec2(UV.y, UV.x * v_half); w += v_s * v_q.y; v_w = w; v_cov = cover(w, loin(d)); VERTEX = w; NORMAL = to;
 }
 void fragment() {
 	float r0 = v_k.x, sp = v_k.y, dist = distance(v_w, g_cam); vec3 to = (g_cam - v_w) / dist;
