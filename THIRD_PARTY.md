@@ -148,6 +148,11 @@ Uniquement des enregistrements de terrain, pris sur Wikimedia Commons (beaucoup 
 | Roitelet à triple bandeau | [Regulus ignicapilla - Common Firecrest XC545837](https://commons.wikimedia.org/wiki/File:Regulus_ignicapilla_-_Common_Firecrest_XC545837.mp3) | Benoît Van Hecke | CC BY-SA 4.0 | 1 chant |
 | Mésange nonnette | [Poecile palustris](https://commons.wikimedia.org/wiki/File:Poecile_palustris.ogg) | Vladimir Yu. Arkhipov, Arkhivov | CC BY-SA 3.0 | 4 chant |
 
+## Mesures scientifiques
+
+- Démarche des fourmis : lois et positions des pieds tirées de [Walking kinematics of ants carrying food in the mandibles vs. gaster](https://zenodo.org/record/13844044) (Bouisset, Fourcassié, Merienne), CC BY 4.0. Les valeurs sont recalculées, aucun fichier n'est repris dans le jeu.
+- Les autres sources naturalistes sont citées dans les fiches de `docs/ethogrammes/`.
+
 ## Logiciels
 
 - Godot 4.8 .NET (MIT), .NET 10 (MIT), Blender 5.2 LTS (GPL, outil seulement).

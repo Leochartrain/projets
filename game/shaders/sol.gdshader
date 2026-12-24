@@ -6,7 +6,7 @@ render_mode cull_back, world_vertex_coords;
 // Couches : 0 litière, 1 mousse et brindilles, 2 humus, 3 mousse, 4 sentier, 5 boue, 6 gravier, 7 neige, 8 vieille litière
 uniform sampler2DArray sol_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray sol_n : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float skirt = 0.15; uniform bool fine = false;
+uniform float skirt = 0.15; uniform bool fine = false; uniform sampler2D ants_map : filter_linear, repeat_disable; uniform vec4 ants_box = vec4(0.0);
 const float SCALE[9] = float[9](0.88, 0.50, 0.55, 0.55, 0.55, 0.36, 0.6, 0.4, 0.45);
 // Par couche : rugosité moyenne, et part du soleil (les creux sont déjà assombris dans la couleur).
 const float ROUGH[9] = float[9](0.80, 0.93, 0.92, 0.93, 0.76, 0.52, 0.83, 0.80, 0.58); const float LIT[9] = float[9](0.80, 0.85, 0.80, 0.85, 0.85, 0.82, 0.85, 0.98, 0.82);
@@ -28,6 +28,8 @@ void fragment() {
 	vec2 xz = v_w.xz; float dist = distance(v_w, g_cam); vec2 su = site_uv(xz) + 0.5 / 1024.0; vec4 a = texture(g_map_a, su), b = texture(g_map_b, su); vec4 q = texture(g_noise, xz / 9.0), q2 = texture(g_noise, xz / 37.0 + 0.31);
 	float w[9]; w[4] = a.r * (0.92 - a.g * 0.7); w[5] = a.g * 1.0; w[6] = b.a * 1.4; w[3] = a.b * 1.0; w[2] = max(b.b * 0.85, a.r * (1.0 - a.r) * 2.6); w[1] = smoothstep(0.52, 0.72, q2.r + (q.g - 0.5) * 0.5) * 0.66; w[0] = 0.40 + 0.34 * smoothstep(0.35, 0.65, q.r); w[8] = 0.74 - 0.34 * smoothstep(0.35, 0.65, q.r); w[7] = 0.0;
 	w[7] = g_season.z * 1.6 * smoothstep(0.02, 0.10, v_cov.g + (q.r - 0.5) * 0.14) * (1.0 - b.a);
+	// pistes des fourmis : une bande étroite balayée jusqu'à la terre ; les feuilles les plus épaisses en recouvrent le bord
+	vec2 au = (xz - ants_box.xy) * ants_box.z; if (dist < 26.0 && ants_box.z > 0.0 && min(au.x, au.y) > 0.0 && max(au.x, au.y) < 1.0) { float ad = textureLod(ants_map, au, 0.0).r * 0.25; if (ad < 0.12) { vec4 n3 = textureLod(g_noise, xz * 0.7, 1.0); float aw = mix(0.018, 0.046, smoothstep(0.30, 0.66, n3.r)); w[4] = max(w[4], 1.35 * smoothstep(aw + 0.022, aw - 0.014, ad + (n3.b - 0.5) * 0.030) * (1.0 - g_season.z) * smoothstep(26.0, 18.0, dist)); } }
 	for (int i = 0; i < 9; i++) w[i] += (q.g - 0.5) * (i < 3 ? 0.25 : 0.12) * float(1 - 2 * (i & 1));
 	int i1 = 0, i2 = 1; float m1 = -1.0, m2 = -1.0; for (int i = 0; i < 9; i++) { if (w[i] > m1) { m2 = m1; i2 = i1; m1 = w[i]; i1 = i; } else if (w[i] > m2) { m2 = w[i]; i2 = i; } }
 	float mixer = smoothstep(0.42, 0.58, texture(g_noise, xz / 23.0 + 0.7).g); float sun = sunlight(v_w, v_cov.r, dist), near = step(0.01, sun) * smoothstep(16.0, 9.0, dist), dark; vec4 c1, n1; pick(xz, float(i1), mixer, near, c1, n1, dark); vec4 c = c1, n = n1; float k = m1 - m2; int top = i1; float kk = 1.0;

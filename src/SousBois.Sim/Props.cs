@@ -41,6 +41,13 @@ public sealed class Props
         Plants("moss_01", 4000, .8f, 14, (x, z) => .5f * S(.55f, .9f, g.Moss(x, z)));
     }
 
+    /// <summary>La fourmilière s'installe : rien sur le dôme ni en travers des pistes, et la vieille souche contre laquelle il est bâti.</summary>
+    public void Yield(Colony a, Relief r)
+    {
+        Items.RemoveAll(i => { var p = new Vector2(i.X, i.Z); if (Vector2.Distance(p, Colony.Site) < Colony.R * 1.12f + MathF.Min(.5f, i.Radius * .6f)) return true; float w = MathF.Min(.30f, .05f + i.Radius * .55f); return a.Roads.Any(q => q.From(p, w) < w); });
+        int k = Array.FindIndex(Kinds, q => q.File == "tree_stump_01"); var it = new Item(k, 0, a.Stump.X, r.Height(a.Stump.X, a.Stump.Y) - .04f, a.Stump.Y, Colony.StumpSize, Quaternion.CreateFromAxisAngle(Vector3.UnitY, 2.1f), .40f); Items.Add(it); Solid.Add(it);
+    }
+
     /// <summary>Lit un maillage préparé par tools/blender/objets.py : nom -> maillage.</summary>
     public static Dictionary<string, MeshData> Read(byte[] b)
     {

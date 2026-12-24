@@ -32,5 +32,6 @@ for esp, voix in V.items():
         cris = {}
         for p in v["phrases"]: cris[p["cri"]] = cris.get(p["cri"], 0) + 1
         aut = x["auteur"] or "voir la page"; L.append(f"| {FR.get(esp, esp)} | [{x['titre'][5:].rsplit('.', 1)[0]}]({x['page']}) | {aut} | {x['licence']} | {', '.join(f'{n} {c}' for c, n in cris.items())} |")
+L += ["", "## Mesures scientifiques", "", "- Démarche des fourmis : lois et positions des pieds tirées de [Walking kinematics of ants carrying food in the mandibles vs. gaster](https://zenodo.org/record/13844044) (Bouisset, Fourcassié, Merienne), CC BY 4.0. Les valeurs sont recalculées, aucun fichier n'est repris dans le jeu.", "- Les autres sources naturalistes sont citées dans les fiches de `docs/ethogrammes/`."]
 L += ["", "## Logiciels", "", "- Godot 4.8 .NET (MIT), .NET 10 (MIT), Blender 5.2 LTS (GPL, outil seulement).", "- Outils Python : numpy, scipy, Pillow, soundfile, laspy, requests (BSD, MIT, HPND, Apache 2.0), hors du jeu.", "- Étudiés, non utilisés : Terrain3D (MIT), 2Retr0/GodotGrass (MIT), Modular Tree (GPL-3), Octahedral Impostors (MIT). Aucun code repris.", ""]
 (R / "THIRD_PARTY.md").write_text("\n".join(L), encoding="utf8"); print(len(L), "lignes,", sum(len(v) for v in V.values()), "voix,", manque, "sans fiche")

@@ -206,7 +206,7 @@ public sealed class HerbMesh
 }
 
 /// <summary>Densité de chaque plante selon la lumière, l'eau, la pente et le sol. Aucun placement au hasard pur.</summary>
-public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f, List<(Vector2 P, float R)>? bare = null)
+public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f, List<(Vector2 P, float R)>? bare = null, Colony? ants = null)
 {
     /// <summary>Places piétinées ou retournées par les bêtes : les plantes y sont rares.</summary>
     float Kept(Herb k, float x, float z) { float m = 1; if (bare != null && k is not Herb.Leaves and not Herb.Twigs) foreach (var (p, w) in bare) { float d = Vector2.Distance(p, new(x, z)); if (d < w * 1.3f) m = MathF.Min(m, .06f + .94f * Relief.Smoothstep(w * .7f, w * 1.3f, d + (Noise.Fbm(x * .8f, z * .8f, 2, 63) - .5f) * w * .5f)); } return m; }
@@ -234,7 +234,7 @@ public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f, List<(Vector2
     public List<(float X, float Z, float Yaw, float Scale, int Variant)> Fill(Herb k, int i, int j, int variants)
     {
         var l = new List<(float, float, float, float, int)>(); var rnd = new Random((int)Noise.Hash(i, j, 7 + (int)k)); float R() => (float)rnd.NextDouble(); float max = k switch { Herb.Bluebell => 8f, Herb.Lily => 3, Herb.Stitchwort => 2.6f, Herb.Ivy => 2.8f, Herb.Woodruff => 2.4f, Herb.Sorrel => 2.1f, Herb.Anemone => 2, Herb.Sedge => 2.8f, Herb.Bramble => 2.4f, Herb.Leaves => 1.6f, Herb.Fern => 1.1f, _ => .5f }; int n = (int)(max * Cell * Cell);
-        int side = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n))); float s = Cell / side; for (int a = 0; a < side; a++) for (int b = 0; b < side; b++) { float x = i * Cell + (a + R()) * s, z = j * Cell + (b + R()) * s, q = R(), yaw = R() * 6.2832f, sc = .82f + R() * .36f; int v = rnd.Next(variants); if (!Relief.Inside(x, z, 4) || q * max > Density(k, x, z)) continue; bool hit = false; if (k is not Herb.Leaves and not Herb.Twigs) foreach (var t in f.TreesNear(x, z)) if (MathF.Pow(t.X - x, 2) + MathF.Pow(t.Z - z, 2) < t.R * t.R * 2.2f) { hit = true; break; } if (!hit) l.Add((x, z, yaw, sc, v)); }
+        int side = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n))); float s = Cell / side; for (int a = 0; a < side; a++) for (int b = 0; b < side; b++) { float x = i * Cell + (a + R()) * s, z = j * Cell + (b + R()) * s, q = R(), yaw = R() * 6.2832f, sc = .82f + R() * .36f; int v = rnd.Next(variants); if (!Relief.Inside(x, z, 4) || q * max > Density(k, x, z)) continue; bool hit = false; if (k is not Herb.Leaves and not Herb.Twigs) foreach (var t in f.TreesNear(x, z)) if (MathF.Pow(t.X - x, 2) + MathF.Pow(t.Z - z, 2) < t.R * t.R * 2.2f) { hit = true; break; } if (!hit && (ants == null || ants.Keep(k, x, z) > 0)) l.Add((x, z, yaw, sc, v)); }
         for (int q = l.Count - 1; q > 0; q--) { int w = rnd.Next(q + 1); (l[q], l[w]) = (l[w], l[q]); } return l;
     }
 }

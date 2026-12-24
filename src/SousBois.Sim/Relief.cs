@@ -56,7 +56,7 @@ public sealed class Relief
     /// <summary>Relief final au pas de 25 cm, partagé avec la carte graphique : ce qu'on voit est ce sur quoi on marche.</summary>
     public const int NF = 2048; public const float PasF = .25f; public float[] H { get; private set; } = new float[NF * NF];
     /// <summary>Même relief, dans lequel les bêtes d'une saison peuvent creuser sans toucher à l'original.</summary>
-    public Relief Copy() { var r = (Relief)MemberwiseClone(); r.H = (float[])H.Clone(); return r; }
+    public Relief Copy() { var r = (Relief)MemberwiseClone(); r.H = (float[])H.Clone(); r.Lumps = [.. Lumps]; return r; }
 
     /// <summary>Butte de terre et de feuilles amassées au pied d'un arbre, plus haute côté amont.</summary>
     public void Mound(float x, float z, float r, float h, Vector2 slope)
@@ -148,6 +148,8 @@ public sealed class Relief
     }
     /// <summary>Vue par-dessus le relief : 1 si rien ne dépasse entre les deux points, 0 si une bosse la coupe.</summary>
     public float Over(Vector3 a, Vector3 b) { int n = (int)(new Vector2(b.X - a.X, b.Z - a.Z).Length() / 2.5f); float m = 9; for (int i = 1; i < n; i++) { var p = Vector3.Lerp(a, b, i / (float)n); m = MathF.Min(m, p.Y - Height(p.X, p.Z)); } return Smoothstep(-.12f, .22f, m); }
+    /// <summary>Repère du départ de la balade : lisière brumeuse, hêtre au soleil, et la fourmilière cinq mètres plus loin.</summary>
+    public const float Gate = 413;
     /// <summary>Longueur du sentier, en mètres.</summary>
     public float TrailLength { get { float l = 0; for (int k = 0; k < TrailLine.Length; k++) l += Vector2.Distance(TrailLine[k], TrailLine[(k + 1) % TrailLine.Length]); return l; } }
     /// <summary>Point du sentier à une distance donnée du départ, et sa direction.</summary>
@@ -170,9 +172,12 @@ public sealed class Relief
     public static bool Inside(float x, float z, float m = 2) => x > -Cx + m && z > -Cz + m && x < N * Pas - Cx - m && z < N * Pas - Cz - m;
     /// <summary>Hauteur au-dessus du ruisseau le plus proche : mesure simple de la fraîcheur du sol.</summary>
     public float Wet(float x, float z) { float s = StreamAt(x, z); if (s > 38) return 0; var k = Nearest(StreamLine, new(x, z)); float dh = Raw(x, z) - StreamBed[k]; return Smoothstep(3.2f, .5f, dh) * Smoothstep(26, 3, s); }
+    /// <summary>Obstacles posés au sol, en plus des troncs : centre et rayon.</summary>
+    public List<(Vector2 P, float R)> Lumps = [];
     /// <summary>Corrige une position : on contourne les troncs, on ne quitte pas le vallon.</summary>
     public Vector2 Block(float x, float z, Forest f)
     {
+        foreach (var (p, m) in Lumps) { float dx = x - p.X, dz = z - p.Y, d = MathF.Sqrt(dx * dx + dz * dz); if (d >= m) continue; if (d < 1e-3f) { dx = 1; d = 1; } x = p.X + dx / d * m; z = p.Y + dz / d * m; }
         foreach (var t in f.TreesNear(x, z)) { float dx = x - t.X, dz = z - t.Z, d = MathF.Sqrt(dx * dx + dz * dz), m = t.R * 1.25f + .28f; if (d < m) { if (d < 1e-3f) { dx = 1; d = 1; } x = t.X + dx / d * m; z = t.Z + dz / d * m; } }
         return new(x, z);
     }

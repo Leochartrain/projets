@@ -9,7 +9,7 @@ public sealed partial class Main
     sealed class Sight { public float Seen, Good, Far, At; public int Top; }
     void StartSeen()
     {
-        const float Tick = .5f, Fov = 65; float end = F(Arg("vus")) * 60, s = 430, halt = 0, next = 40, time = 0, look = 0, still = 0; var rnd = new Random((int)F(Arg("graine", "1")) * 13 + 5); var vp = GetViewport(); GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new(960, 540); vp.Msaa3D = Viewport.Msaa.Disabled; vp.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled; vp.Scaling3DScale = 1; DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        const float Tick = .5f, Fov = 65; float end = F(Arg("vus")) * 60, s = Relief.Gate, halt = 0, next = 40, time = 0, look = 0, still = 0; var rnd = new Random((int)F(Arg("graine", "1")) * 13 + 5); var vp = GetViewport(); GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new(960, 540); vp.Msaa3D = Viewport.Msaa.Disabled; vp.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled; vp.Scaling3DScale = 1; DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         _env.TonemapMode = Godot.Environment.ToneMapper.Linear; _env.AdjustmentEnabled = false; _env.FogEnabled = _env.VolumetricFogEnabled = _env.GlowEnabled = false; _cam.Fov = Fov; _snap = true;
         // une couleur pure par espèce : trois niveaux par composante, sans gris
         var kinds = Fauna.Mammals.Select(m => m.Skin).Distinct().ToArray(); byte[] lv = [0, 128, 255]; var tint = new List<(byte R, byte G, byte B)>(); foreach (var r in lv) foreach (var g in lv) foreach (var b in lv) if (Math.Max(r, Math.Max(g, b)) == 255 && Math.Min(r, Math.Min(g, b)) == 0) tint.Add((r, g, b)); tint = [.. tint.OrderBy(c => c.G > 0 && c.B == 0 ? 1 : 0)];

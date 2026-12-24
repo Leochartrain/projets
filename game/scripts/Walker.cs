@@ -7,8 +7,8 @@ namespace SousBois;
 public sealed class Walker
 {
     readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc; public int Side = 1; public Action<int>? Foot;
-    /// <summary>Départ : le virage du haut, face au soleil bas et aux longues ombres.</summary>
-    public const float Start = 430; public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(Start); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
+    /// <summary>Départ, regard un peu à gauche du sentier.</summary>
+    public const float Start = Relief.Gate; public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(Start); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y) + .14f; Pitch = -.09f; Place(0); }
     public bool Sway = true; public float Mouse = 1; /* 0 : normale, 1 : haut et bas inversés, 2 : les deux axes */ public int Invert; /// <summary>Regarder attentivement (clic droit) : un écran montre bien moins de détails que l'œil, on resserre donc le champ.</summary>
     public float Focus; public const float Closer = 2.7f; float Zoom => Mathf.Lerp(1, Closer, Focus * Focus * (3 - 2 * Focus)); public float Field(float fov) => Mathf.RadToDeg(2 * MathF.Atan(MathF.Tan(Mathf.DegToRad(fov) / 2) / Zoom));
     public void Look(Vector2 d) { float k = .0022f * Mouse / Zoom; Yaw -= d.X * (Invert == 2 ? -k : k); Pitch = Math.Clamp(Pitch - d.Y * (Invert > 0 ? -k : k), -1.45f, 1.45f); }

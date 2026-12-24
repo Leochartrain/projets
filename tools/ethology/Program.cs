@@ -15,7 +15,7 @@ Tally Run(Fauna f, int seed)
 {
     var t = new Tally(); f.InView = _ => false; float dt = 1 / 20f, end = minutes * 60, trail = 0; int n = 0; f.Heard += c => t.Cry(c, f); var was = new Dictionary<Bird, bool>(); var alarmed = new Dictionary<object, bool>();
     // balade : départ du jeu, pas tranquille, une halte tous les 40 à 70 m, le regard qui balaie de part et d'autre du sentier
-    var rnd = new Random(seed * 13 + 5); float at = 430, halt = 0, next = 40, look = 0; const float Fov = 65; float px = 540 / MathF.Tan(Fov * MathF.PI / 360), wide = 960 / px;
+    var rnd = new Random(seed * 13 + 5); float at = Relief.Gate, halt = 0, next = 40, look = 0; const float Fov = 65; float px = 540 / MathF.Tan(Fov * MathF.PI / 360), wide = 960 / px;
     static float Size(string k) => k switch { "chevrette" or "brocard" => 1.05f, "biche" => 1.7f, "cerf" => 1.9f, "laie" => 1.25f, "marcassin" => .42f, "renarde" => .68f, "renardeau" => .36f, "faon" => .6f, "faon_biche" => .85f, "ecureuil" or "ecureuil_hiver" => .34f, "ecureuillon" => .22f, _ => .5f };
     int sum = 0, some = 0, good = 0; (float S, float L, float Px) best = default; void Eyes(float step)
     {

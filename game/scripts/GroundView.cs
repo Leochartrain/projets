@@ -8,9 +8,9 @@ public sealed class GroundView
     readonly Batch _fine, _near, _mid, _far, _sub; readonly Relief _r; readonly (float X, float Z, float Y0, float Y1)[] _tiles; readonly float[] _t = new float[16];
     /// <summary>Textures du sol, partagées avec le terrier.</summary>
     public static Texture2DArray Colors = null!, Normals = null!;
-    public GroundView(Node3D root, Relief r, Ground g)
+    public GroundView(Node3D root, Relief r, Ground g, Colony ants)
     {
-        _r = _soil = r; _map = g; Warm(); if (_litter.N == 0) (_litter, _packed) = (Bumps("litiere", 6), Bumps("sentier", 8)); var (c, n) = (Colors, Normals); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
+        _r = _soil = r; _map = g; Warm(); if (_litter.N == 0) (_litter, _packed) = (Bumps("litiere", 6), Bumps("sentier", 8)); var (c, n) = (Colors, Normals); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt), ("ants_map", Trails().Item1), ("ants_box", Trails().Item2)); (Texture2D, Vector4) Trails() => Gfx.Keep("pistes", () => { const int n = 1024; var (d, at, size) = ants.Map(n); return ((Texture2D)Gfx.Texture(Image.CreateFromData(n, n, false, Image.Format.L8, d)), new Vector4(at.X, at.Y, 1 / size, 0)); });
         Batch New(float size, int k, bool fine, float skirt) => new(root, Gfx.Keep($"sol {size} {k}", () => Flat(size, k, M(fine, skirt)))); _fine = New(4, 64, true, .08f); _sub = New(4, 16, true, .10f); _near = New(16, 64, false, .12f); _mid = New(16, 16, false, .35f); _far = New(16, 8, false, .7f);
         var l2 = new List<(float, float, float, float)>(); for (float z = -Relief.Cz; z < 512 - Relief.Cz; z += 16) for (float x = -Relief.Cx; x < 512 - Relief.Cx; x += 16) { float a = 1e9f, b = -1e9f; for (int j = 0; j <= 8; j++) for (int i = 0; i <= 8; i++) { float h = r.Height(x + i * 2, z + j * 2); a = MathF.Min(a, h); b = MathF.Max(b, h); } l2.Add((x, z, a - 1, b + 1)); } _tiles = [.. l2];
         _t[0] = _t[5] = _t[10] = 1;
@@ -34,6 +34,10 @@ public sealed class GroundView
         float x = i * Cell, z = j * Cell, u = MathF.Floor(x * 2) / 2, v = MathF.Floor(z * 2) / 2, a = (x - u) * 2, b = (z - v) * 2, path = (_map.Path(u, v) * (1 - a) + _map.Path(u + .5f, v) * a) * (1 - b) + (_map.Path(u, v + .5f) * (1 - a) + _map.Path(u + .5f, v + .5f) * a) * b;
         return (float.Lerp(Tile(_litter, x * .88f, z * .88f), Tile(_packed, x * .55f, z * .55f) * .5f, path) - .55f) * .035f;
     }
+    // ---- hauteur exacte du sol affiché, pour les fourmis : les nœuds déjà calculés sont gardés
+    static readonly Dictionary<long, (float Y, float B)> _knots = []; static (float Y, float B) At(int i, int j) { long k = ((long)i << 32) ^ (uint)j; if (_knots.TryGetValue(k, out var q)) return q; if (_knots.Count > 60000) _knots.Clear(); return _knots[k] = (_soil.Height(i * Cell, j * Cell), Raw(i, j)); }
+    /// <summary>Hauteur du triangle affiché sous ce point, bosse comprise ; `fade` : part de la bosse visible à cette distance de l'œil.</summary>
+    public static float Exact(float x, float z, float fade) { float u = x / Cell, v = z / Cell; int i = (int)MathF.Floor(u), j = (int)MathF.Floor(v); u -= i; v -= j; float P(int a, int b) { var (y, h) = At(a, b); return y + h * fade; } float b = P(i + 1, j), c = P(i, j + 1); return u + v < 1 ? P(i, j) * (1 - u - v) + b * u + c * v : P(i + 1, j + 1) * (u + v - 1) + b * (1 - v) + c * (1 - u); }
     /// <summary>La même bosse à pleine hauteur, pour un objet dont le shader fait lui-même le fondu.</summary>
     public static float Bump(float x, float z) => _litter.N == 0 ? 0 : Raw((int)MathF.Round(x / Cell), (int)MathF.Round(z / Cell));
     const float Cell = 4 / 64f; /// <summary>Bosse du sol affiché à cet endroit, en mètres : nulle à plus de 8 m de l'œil.</summary>
