@@ -34,10 +34,13 @@ public sealed class PropsView
         foreach (var k in _b) foreach (var q in k) foreach (var b in q) b.End();
     }
 
-    /// <summary>Ruban d'eau posé dans le lit ; la berge le coupe là où elle monte. En tronçons : quand aucun n'est en vue, la carte graphique ne recopie pas l'écran pour rien.</summary>
+    /// <summary>Ruban d'eau posé dans le lit ; la berge le coupe là où elle monte. En tronçons : quand aucun n'est en vue à moins de 34 m, la carte graphique ne recopie pas l'écran pour rien.</summary>
     public static Node3D Stream(Relief r)
     {
-        var root = new Node3D(); var mat = Gfx.Mat("eau"); void Cut(MeshData q) { if (q.I.Count > 0) root.AddChild(new MeshInstance3D { Mesh = Gfx.Mesh(q, mat), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 80 }); }
+        var root = new Node3D(); const float near = 34; var mat = Gfx.Mat("eau"); var far = Gfx.Mat("eau_loin"); void Cut(MeshData q)
+        {
+            if (q.I.Count == 0) return; foreach (var (m, a, b) in new[] { (mat, 0f, near), (far, near, 80f) }) root.AddChild(new MeshInstance3D { Mesh = Gfx.Mesh(q, m), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeBegin = a, VisibilityRangeEnd = b });
+        }
         var m = new MeshData(); float s = 0; const int w = 6; for (int k = 0; k < r.StreamLine.Length; k++)
         {
             var p = r.StreamLine[k]; var a = r.StreamLine[Math.Max(0, k - 2)]; var b = r.StreamLine[Math.Min(r.StreamLine.Length - 1, k + 2)]; var d = System.Numerics.Vector2.Normalize(b - a); if (k > 0) s += System.Numerics.Vector2.Distance(p, r.StreamLine[k - 1]); float drop = Math.Clamp((r.StreamBed[Math.Max(0, k - 3)] - r.StreamBed[Math.Min(r.StreamBed.Length - 1, k + 3)]) / 6 * 11, 0, 1) * Relief.Smoothstep(.50f, .72f, Noise.Fbm(s * .16f, 7.3f, 2, 61));   // des passages rapides entre de petites mares calmes

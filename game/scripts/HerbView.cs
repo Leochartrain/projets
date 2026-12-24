@@ -27,23 +27,26 @@ public sealed class HerbView
             var q = Kinds[k]; if (q.Cast > 0) { _cast[k] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++) { var (mat, mesh) = Shade(k, v); _mats.Add((mat, k)); _cast[k]![v] = new(root, mesh, true); } }
             _b[k] = new Batch[q.Ranges.Length][]; for (int l = 0; l < q.Ranges.Length; l++)
             {
-                _b[k][l] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++)
+                // cartes lointaines : un seul lot pour toutes les variantes, rempli de près à loin, pour que chaque touffe cache celles de derrière
+                int count = Far(q, l) ? 1 : q.Variants; _b[k][l] = new Batch[count]; for (int v = 0; v < count; v++)
                 {
-                    var (mat, mesh) = Part(k, l, v); _mats.Add((mat, k)); _b[k][l][v] = new(root, mesh, false, q.Shadow && l == 0 && !(q.Pack > 0 && l == q.Ranges.Length - 1));
+                    var (mat, mesh) = Part(k, l, v); _mats.Add((mat, k)); _b[k][l][v] = new(root, mesh, false, q.Shadow && l == 0 && !Far(q, l));
                 }
             }
         }
     }
+    static bool Far(Kind q, int l) => q.Pack > 0 && l == q.Ranges.Length - 1;
     /// <summary>Construit d'avance les maillages, qui ne dépendent ni du lieu ni de la saison.</summary>
-    public static void Warm() { for (int k = 0; k < Kinds.Length; k++) for (int l = 0; l < Kinds[k].Ranges.Length; l++) for (int v = 0; v < Kinds[k].Variants; v++) { Part(k, l, v); if (l == 0 && Kinds[k].Cast > 0) Shade(k, v); } }
+    public static void Warm() { for (int k = 0; k < Kinds.Length; k++) for (int l = 0; l < Kinds[k].Ranges.Length; l++) for (int v = 0; v < Kinds[k].Variants; v++) { if (v == 0 || !Far(Kinds[k], l)) Part(k, l, v); if (l == 0 && Kinds[k].Cast > 0) Shade(k, v); } }
     /// <summary>Doublure légère : invisible, elle ne fait que porter l'ombre des plantes à moins de sept mètres.</summary>
     static (ShaderMaterial, ArrayMesh) Shade(int k, int v) => Gfx.Keep($"herbe ombre {k} {v}", () => { var q = Kinds[k]; var m = Gfx.Mat("herbe", ("span", new Vector2(0, Reach)), ("last", 99f), ("gloss", q.Gloss), ("supple", 1f)); return (m, Gfx.Mesh(HerbMesh.Make(q.Herb, v, q.Cast, F), m)); });
     static (ShaderMaterial, ArrayMesh) Part(int k, int l, int v) => Gfx.Keep($"herbe {k} {l} {v}", () => Make(Kinds[k], l, v));
     static readonly Dictionary<string, Foliage> _fo = []; static Foliage F(string n) => _fo.TryGetValue(n, out var f) ? f : _fo[n] = Foliage.Read(FileAccess.GetFileAsString($"res://assets/feuilles/{n}.json"));
-    static (ShaderMaterial, ArrayMesh) Make(Kind q, int l, int v)
+    static (ShaderMaterial, ArrayMesh) Make(Kind q, int l, int v) { var o = Model(q, l, v); o.Item1.RenderPriority = l; return o; } // le proche d'abord
+    static (ShaderMaterial, ArrayMesh) Model(Kind q, int l, int v)
     {
-        string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; bool card = q.Pack > 0 && l == q.Ranges.Length - 1; var m = Gfx.Mat(atlas != null || card ? "herbe_decoupe" : "herbe", ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
-        if (card) { var (tc, tn) = Card(q, F); m.SetShaderParameter("tex_c", tc); m.SetShaderParameter("tex_n", tn); m.SetShaderParameter("fill", 0f); return (m, Gfx.Mesh(Cross(q, v), m)); }
+        string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; bool card = Far(q, l); var m = Gfx.Mat(atlas != null || card ? "herbe_decoupe" : "herbe", ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
+        if (card) { var (tc, tn) = Card(q, F); m.SetShaderParameter("tex_c", tc); m.SetShaderParameter("tex_n", tn); m.SetShaderParameter("fill", 0f); m.SetShaderParameter("pack", true); return (m, Gfx.Mesh(Cross(q, v), m)); }
         if (atlas != null) { m.SetShaderParameter("tex_c", Gfx.Tex($"feuilles/{atlas}_feuille_c.png")); m.SetShaderParameter("tex_n", Gfx.Tex($"feuilles/{atlas}_feuille_n.png")); } return (m, Gfx.Mesh(HerbMesh.Make(q.Herb, v, l, F), m));
     }
     static readonly Dictionary<Herb, (Texture2D, Texture2D)> _cards = [];
@@ -91,11 +94,11 @@ public sealed class HerbView
             float x = i * HerbMap.Cell, z = j * HerbMap.Cell, dx = MathF.Max(0, MathF.Abs(x + 2 - v.P.X) - 2.6f), dz = MathF.Max(0, MathF.Abs(z + 2 - v.P.Z) - 2.6f), near = MathF.Sqrt(dx * dx + dz * dz), far = MathF.Sqrt(MathF.Pow(MathF.Abs(x + 2 - v.P.X) + 2.6f, 2) + MathF.Pow(MathF.Abs(z + 2 - v.P.Z) + 2.6f, 2)); float y = _map.Height(x + 2, z + 2); if (!v.Column(new(x + 2, y - 1.2f, z + 2), 2.6f, 3.6f)) continue;
             for (int k = 0; k < Kinds.Length; k++) { var q = Kinds[k]; if (c[k].Length == 0 || near > q.Ranges[^1] * 1.1f || q.Season[(int)_season] <= 0) continue;
                 if (near < Reach && _cast[k] is { } shade && Lit(light, new(x + 2, y + .5f, z + 2), toSun)) for (int w = 0; w < q.Variants; w++) { var s = c[k][w]; for (int o = 0; o < s.Length; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z; if (px * px + pz * pz < (Reach + .5f) * (Reach + .5f)) shade[w].Add(s.AsSpan(o, 16), (i * 4099 + j) * 31 + o); } }
-                for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far < a || near > b) continue; float part = Math.Clamp(1.25f - near / q.Ranges[^1], .4f, 1); if (q.Pack > 0 && l == q.Ranges.Length - 1) part *= .46f; bool whole = near > a && far < b && near > 8; for (int w = 0; w < q.Variants; w++)
+                for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far < a || near > b) continue; float part = Math.Clamp(1.25f - near / q.Ranges[^1], .4f, 1); var into = _b[k][l]; if (Far(q, l)) part *= .46f; bool whole = near > a && far < b && near > 8; for (int w = 0; w < q.Variants; w++)
                     {
-                        var s = c[k][w]; int n = s.Length / 16; if (n == 0) continue; n = Math.Max(1, (int)MathF.Ceiling(n * part)); if (whole) { _b[k][l][w].AddMany(s.AsSpan(0, n * 16), (i * 4099 + j) * 31 + n); continue; }
+                        var s = c[k][w]; int n = s.Length / 16; if (n == 0) continue; n = Math.Max(1, (int)MathF.Ceiling(n * part)); var lot = into[into.Length == 1 ? 0 : w]; if (whole) { lot.AddMany(s.AsSpan(0, n * 16), (i * 4099 + j) * 31 + n); continue; }
                         // case à cheval sur plusieurs niveaux : tri plante par plante, et rien derrière l'épaule
-                        for (int o = 0; o < n * 16; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z, d2 = px * px + pz * pz; if (d2 < (a - .55f) * MathF.Abs(a - .55f) || d2 > (b + .55f) * (b + .55f) || d2 < 100 && !v.Column(new(s[o + 3], y - .7f, s[o + 11]), 1.7f, .75f)) continue; _b[k][l][w].Add(s.AsSpan(o, 16), ((i * 4099 + j) * 31 + o) ^ (k << 20)); }
+                        for (int o = 0; o < n * 16; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z, d2 = px * px + pz * pz; if (d2 < (a - .55f) * MathF.Abs(a - .55f) || d2 > (b + .55f) * (b + .55f) || d2 < 100 && !v.Column(new(s[o + 3], y - .7f, s[o + 11]), 1.7f, .75f)) continue; lot.Add(s.AsSpan(o, 16), ((i * 4099 + j) * 31 + o) ^ (k << 20)); }
                     } } }
         }
         foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.End(); foreach (var k in _cast) if (k != null) foreach (var b in k) b.End(); if (_cells.Count > 6000) foreach (var key in _cells.Keys.Where(q => Math.Abs(q.Item1 - ci) > 26 || Math.Abs(q.Item2 - cj) > 26).ToList()) _cells.Remove(key);
