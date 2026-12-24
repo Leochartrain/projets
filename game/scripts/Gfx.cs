@@ -31,18 +31,18 @@ public static class Gfx
 public sealed class Batch
 {
     public readonly MultiMesh Mm = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true }; public readonly MultiMeshInstance3D Node; float[] _buf = new float[16 * 8]; int _n, _last = -1; long _hash, _old;
-    public int Count => _n; public readonly int Triangles;
+    public int Count => _n; public readonly int Triangles; /* mesure : jamais dessiné */ public bool Off;
     public Batch(Node parent, Mesh mesh, bool shadowOnly = false, bool shadow = false, float margin = 0)
     {
         Mm.Mesh = mesh; Mm.InstanceCount = 8; Mm.VisibleInstanceCount = 0; Node = new() { Multimesh = Mm, CustomAabb = new(new(-600, -100, -600), new(1200, 250, 1200)), CastShadow = shadowOnly ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled };
         parent.AddChild(Node); if (mesh.GetSurfaceCount() > 0) Triangles = mesh is ArrayMesh a ? a.SurfaceGetArrayIndexLen(0) / 3 : 2;
     }
-    public void Begin() { _n = 0; _hash = 1469598103934665603; }
+    public void Begin() { if (Off) Node.Visible = false; _n = 0; _hash = 1469598103934665603; }
     public void Add(ReadOnlySpan<float> t, int id) { if ((_n + 1) * 16 > _buf.Length) Array.Resize(ref _buf, _buf.Length * 2); t.CopyTo(_buf.AsSpan(_n * 16)); _n++; _hash = (_hash ^ id) * 1099511628211; }
     public void AddMany(ReadOnlySpan<float> t, int id) { int n = t.Length / 16; while ((_n + n) * 16 > _buf.Length) Array.Resize(ref _buf, _buf.Length * 2); t.CopyTo(_buf.AsSpan(_n * 16)); _n += n; _hash = (_hash ^ id) * 1099511628211; }
     public void End()
     {
-        if (_n == _last && _hash == _old) return; _last = _n; _old = _hash; Node.Visible = _n > 0; if (_n == 0) { Mm.VisibleInstanceCount = 0; return; }
+        if (Off || _n == _last && _hash == _old) return; _last = _n; _old = _hash; Node.Visible = _n > 0; if (_n == 0) { Mm.VisibleInstanceCount = 0; return; }
         if (Mm.InstanceCount * 16 != _buf.Length) Mm.InstanceCount = _buf.Length / 16; Mm.Buffer = _buf; Mm.VisibleInstanceCount = _n;
     }
 }

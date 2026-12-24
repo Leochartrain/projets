@@ -12,6 +12,8 @@ public sealed class TreesView
     public const float NearCut = 5.2f; static readonly float[] Lod = [16, 34, 66, 130], LodS = [10, 21, 42, 85];
     public int Triangles { get { int t = 0; foreach (var b in _all) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
+    /// <summary>Mesure : familles à ne pas dessiner, par exemple « bois3 » ou « feuilles ».</summary>
+    public void Hide(string[] n) { foreach (var g in new[] { _trees, _shrubs }) foreach (var m in g) { for (int i = 0; i < 4; i++) { if (n.Contains($"bois{i}")) m.Wood[i].Off = true; if (n.Contains($"rameaux{i}")) m.Cards[i].Off = true; } if (n.Contains("feuilles") && m.Near != null) m.Near.Off = true; if (n.Contains("ombres")) m.ShadeWood!.Off = m.ShadeLeaf!.Off = true; } }
     /// <summary>Mesure : triangles par famille et niveau de détail.</summary>
     public string Detail()
     {
@@ -39,13 +41,13 @@ public sealed class TreesView
         string n = Nom(s), e = s switch { Species.Holly => "hetre", _ => n }, l = s == Species.Pine ? "pin" : n; var mc = Gfx.Tex("ecorces/mousse_c.webp"); var mn = Gfx.Tex("ecorces/mousse_n.webp");
         _bark[s] = Gfx.Mat("bois", ("tex_c", Gfx.Tex($"ecorces/{e}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{e}_n.webp")), ("moss_c", mc), ("moss_n", mn), ("relief", s switch { Species.Oak => 1.5f, Species.Pine => 1.4f, Species.Beech or Species.Holly => .7f, _ => 1f }), ("mossy", s switch { Species.Birch or Species.Pine => .55f, Species.Beech or Species.Hazel or Species.Holly => .74f, _ => .95f }),
             ("tint", s switch { Species.Beech => new Vector3(1.22f, 1.40f, 1.78f), Species.Hornbeam => new(.98f, .98f, 1.02f), Species.Oak => new(1.02f, 1.02f, 1.14f), Species.Birch => new(.95f, .95f, 1.0f), Species.Hazel => new(.62f, .52f, .44f), Species.Holly => new(1.0f, 1.12f, .95f), _ => Vector3.One }), ("high", s == Species.Pine ? new Vector3(.52f, .25f, .11f) : Vector3.One), ("high_from", s == Species.Pine ? 7f : 999f));
-        var tc = Gfx.Tex($"feuilles/{l}_rameau_c.png"); var tn = Gfx.Tex($"feuilles/{l}_rameau_n.png"); float ever = s is Species.Pine or Species.Holly ? 1 : 0;
+        var tc = Gfx.Tex($"feuilles/{l}_rameau_c.png"); var tn = Gfx.Tex($"feuilles/{l}_rameau_n.png"); var ti = Gfx.Tex($"feuilles/{l}_rameau_i.png"); float ever = s is Species.Pine or Species.Holly ? 1 : 0;
         (Vector3 spring, Vector3 summer, Vector3 fa, Vector3 fb, Vector3 trans) = s switch
         {
             Species.Oak => (new Vector3(1.05f, .92f, .70f), new Vector3(.62f, .66f, .52f), new Vector3(1.05f, .72f, .24f), new Vector3(.72f, .40f, .16f), new Vector3(1.10f, 1.22f, .40f)), Species.Beech => (new Vector3(1.12f, 1.16f, .86f), new Vector3(.72f, .80f, .70f), new Vector3(1.30f, .82f, .20f), new Vector3(1.02f, .46f, .12f), new Vector3(1.05f, 1.32f, .42f)), Species.Hornbeam => (new Vector3(1.0f, 1.0f, .82f), new Vector3(.62f, .70f, .55f), new Vector3(1.35f, 1.05f, .22f), new Vector3(1.0f, .68f, .18f), new Vector3(1.05f, 1.28f, .42f)),
             Species.Birch => (new Vector3(1.0f, 1.05f, .85f), new Vector3(.68f, .76f, .58f), new Vector3(1.45f, 1.12f, .18f), new Vector3(1.25f, .86f, .14f), new Vector3(1.1f, 1.3f, .45f)), Species.Hazel => (new Vector3(1.0f, 1.04f, .84f), new Vector3(.70f, .76f, .60f), new Vector3(1.25f, 1.0f, .26f), new Vector3(.95f, .70f, .22f), new Vector3(1.05f, 1.28f, .42f)), Species.Holly => (new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(.35f, .45f, .16f)), _ => (new Vector3(.9f, 1, .9f), new Vector3(.85f, .95f, .85f), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(.5f, .6f, .25f)),
         };
-        ShaderMaterial Leaf(Texture2D c, Texture2D no, float[] lod, bool near, bool shrub) => Gfx.Mat("feuillage", ("tex_c", c), ("tex_n", no), ("spring", spring), ("summer", summer), ("fall_a", fa), ("fall_b", fb), ("trans", trans), ("lod", new Vector4(lod[0], lod[1], lod[2], lod[3])), ("evergreen", ever), ("gloss", s == Species.Holly ? .30f : .52f), ("leaves3d", near), ("near_cut", shrub ? NearCut : 0f));
+        ShaderMaterial Leaf(Texture2D c, Texture2D no, float[] lod, bool near, bool shrub) => Gfx.Mat(near || shrub ? "feuillage" : "feuillage_haut", ("tex_c", c), ("tex_n", no), ("tex_i", ti), ("spring", spring), ("summer", summer), ("fall_a", fa), ("fall_b", fb), ("trans", trans), ("lod", new Vector4(lod[0], lod[1], lod[2], lod[3])), ("evergreen", ever), ("gloss", s == Species.Holly ? .30f : .52f), ("leaves3d", near), ("near_cut", shrub ? NearCut : 0f));
         _leaf[s] = Leaf(tc, tn, Lod, false, false); _leafS[s] = Leaf(tc, tn, LodS, false, true); _shade[s] = Gfx.Mat("ombre", ("tex_c", tc), ("tex_n", tn), ("leafy", true), ("evergreen", ever));
         if (s is not Species.Pine) _near[s] = Leaf(Gfx.Tex($"feuilles/{l}_feuille_c.png"), Gfx.Tex($"feuilles/{l}_feuille_n.png"), Lod, true, true);
     }

@@ -10,8 +10,8 @@ public sealed class MeshData
     public void Tri(int a, int b, int c) { I.Add(a); I.Add(b); I.Add(c); }
     public int Triangles => I.Count / 3;
 
-    /// <summary>Tube le long d'une ligne. Rend l'indice du premier anneau.</summary>
-    public void Tube(IReadOnlyList<Vector3> pts, Func<int, float> radius, int sides, float texW, float texH, Func<int, Vector4> color, Func<int, float, float>? shape = null, Func<int, Vector2>? uv2 = null, float v0 = 0, bool cap = false)
+    /// <summary>Tube le long d'une ligne. shape : rayon selon l'anneau et l'angle ; bend : place définitive d'un sommet (anneau, rang, rayon unitaire, place prévue).</summary>
+    public void Tube(IReadOnlyList<Vector3> pts, Func<int, float> radius, int sides, float texW, float texH, Func<int, Vector4> color, Func<int, float, float>? shape = null, Func<int, Vector2>? uv2 = null, float v0 = 0, Func<int, int, Vector3, Vector3, Vector3>? bend = null)
     {
         int n = pts.Count; if (n < 2) return; float r0 = MathF.Max(radius(0), radius(Math.Min(1, n - 1))); int rep = Math.Max(1, (int)MathF.Round(2 * MathF.PI * r0 / texW)); float v = v0; int first = P.Count;
         var dir = Vector3.Normalize(pts[1] - pts[0]); var side = Vector3.Normalize(Vector3.Cross(dir, MathF.Abs(dir.Y) > .9f ? Vector3.UnitX : Vector3.UnitY));
@@ -22,13 +22,12 @@ public sealed class MeshData
             for (int k = 0; k <= sides; k++)
             {
                 float a = k * 2 * MathF.PI / sides; var o = side * MathF.Cos(a) + up * MathF.Sin(a); float q = shape?.Invoke(i, a) ?? 1;
-                Add(pts[i] + o * r * q, o, new Vector4(-side * MathF.Sin(a) + up * MathF.Cos(a), -1), new(k * rep / (float)sides, v), col, w);
+                var at = pts[i] + o * r * q; Add(bend?.Invoke(i, k % sides, o, at) ?? at, o, new Vector4(-side * MathF.Sin(a) + up * MathF.Cos(a), -1), new(k * rep / (float)sides, v), col, w);
             }
             if (i == 0) continue; int b = P.Count - (sides + 1), c = b - (sides + 1);
             for (int k = 0; k < sides; k++) { Tri(c + k, c + k + 1, b + k); Tri(b + k, c + k + 1, b + k + 1); }
         }
-        if (cap) { int m = Add(pts[^1], dir, new(side, 1), new(.5f, v), color(n - 1)); int b = m - (sides + 1); for (int k = 0; k < sides; k++) Tri(b + k, b + k + 1, m); }
-        if (shape != null) Smooth(first, n, sides);
+        if (shape != null || bend != null) Smooth(first, n, sides);
     }
 
     /// <summary>Normales recalculées quand la section n'est pas ronde (racines, cannelures).</summary>

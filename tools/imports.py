@@ -42,5 +42,5 @@ for f in (R / "assets").rglob("*"):
     if f.suffix not in (".png", ".webp", ".jpg"): continue
     i = f.with_name(f.name + ".import")
     if i.exists() and not force: continue
-    brut = f.stem in ("taches", "bruit"); i.write_text(M % (f.relative_to(R).as_posix(), 0 if brut else 2, "true" if fin and not brut else "false")); n += 1
+    numero = f.stem.endswith("_rameau_i"); brut = numero or f.stem in ("taches", "bruit"); i.write_text((M.replace("mipmaps/generate=true", "mipmaps/generate=false") if numero else M) % (f.relative_to(R).as_posix(), 0 if brut else 2, "true" if fin and not brut else "false")); n += 1
 print(n, "reglages ecrits")

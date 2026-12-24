@@ -1,6 +1,7 @@
 """Feuilles numérisées (ambientCG, CC0) -> planches de feuilles isolées et de rameaux.
-Chaque rameau garde, dans le canal bleu de sa carte normale, un numéro propre à chaque feuille :
-le même rameau sert donc aux quatre saisons (couleur et chute feuille par feuille, bois nu en hiver).
+Chaque rameau garde un numéro propre à chaque feuille, dans le canal bleu de sa carte normale et, sans compression, dans <espece>_rameau_i.png :
+le même rameau sert donc aux quatre saisons (couleur et chute feuille par feuille, bois nu en hiver). Les numéros suivent l'empilement :
+la feuille du dessus a le plus petit et tombe la dernière, sinon une feuille tombée découperait celle qui est dessous.
 Usage : py -I tools/feuillage.py [espece...]"""
 import json, math, pathlib, sys
 sys.path.insert(0, r"D:/claude/outils/pylib")
@@ -181,9 +182,9 @@ def rameau(nom, p, fs, graine, taille=1024):
         cad = cad.rotate(-a, resample=Image.BICUBIC); cad2 = tourner_normale(cad2.rotate(-a, resample=Image.BICUBIC), -a); v = np.asarray(cad2).astype("f4")[..., :3] / 127.5 - 1
         t = math.radians(-a); lx, ly = math.sin(math.radians(roul)), math.sin(math.radians(tilt)); v = v * np.array([1, 1, 1], "f4"); v[..., 0] += lx * math.cos(t) - ly * math.sin(t); v[..., 1] += lx * math.sin(t) + ly * math.cos(t)
         arr = np.asarray(cad).astype("f4").copy(); arr[..., :3] *= rng.uniform(.86, 1.1); arr[..., 0] *= rng.uniform(.93, 1.08); px, py = P(x, y)
-        poser(arr, v, px - cad.size[0] / 2, py - cad.size[1] / 2, ident * .96)
+        poser(arr, v, px - cad.size[0] / 2, py - cad.size[1] / 2, (1 - (rang + .5) / len(ordre)) * .96)
     red = lambda z: z.reshape(taille, K, taille, K, -1).mean((1, 3)).squeeze()
-    m = red((A > .45).astype("f4")); C = boucher(C, (A > .45) * 255.); C = red(C); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-3); N = red(N); I = I.reshape(taille, K, taille, K)[:, 0, :, 0]; O = red(O)
+    m = red((A > .45).astype("f4")); C = boucher(C, (A > .45) * 255.); C = red(C); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-3); N = red(N); I = I.reshape(taille, K, taille, K)[:, 0, :, 0]; O = red(O); plein = m > .25; iy, ix = nd.distance_transform_edt(~plein, return_distances=False, return_indices=True); I = I[iy, ix] # hors des feuilles : le numero de la plus proche, pour des bords francs
     ys, xs = np.nonzero(m > .4); return C, m, N, I, O, cote, len(L)
 
 def enveloppe(m, k=8):
@@ -209,10 +210,10 @@ if __name__ == "__main__":
         if len(sys.argv) == 1 or nom in sys.argv: (OUT / f"{nom}.json").write_text(json.dumps(dict(feuille=.07, feuilles=planche_feuilles(nom, f()), rameaux=[]))); print(nom)
     for nom in choix:
         p = ESP[nom]; fs = p["f"](); meta = dict(feuille=p["l"], feuilles=planche_feuilles(nom, fs), rameaux=[]); G = 1024
-        PC = np.zeros((2*G, 2*G, 4), "u1"); PN = np.zeros((2*G, 2*G, 4), "u1")
+        PC = np.zeros((2*G, 2*G, 4), "u1"); PN = np.zeros((2*G, 2*G, 4), "u1"); PI = np.zeros((2*G, 2*G), "u1")
         for k in range(4):
             C, m, N, I, O, cote, nb = rameau(nom, p, fs, 100 + k * 7 + len(nom)); z = (slice((k // 2) * G, (k // 2 + 1) * G), slice((k % 2) * G, (k % 2 + 1) * G))
-            PC[z] = np.dstack([np.clip(C, 0, 255), np.clip(m * 255, 0, 255)]).astype("u1"); PN[z] = np.dstack([np.clip((N[..., 0] + 1) * 127.5, 0, 255), np.clip((N[..., 1] + 1) * 127.5, 0, 255), I * 255, O * 255]).astype("u1")
+            PC[z] = np.dstack([np.clip(C, 0, 255), np.clip(m * 255, 0, 255)]).astype("u1"); PN[z] = np.dstack([np.clip((N[..., 0] + 1) * 127.5, 0, 255), np.clip((N[..., 1] + 1) * 127.5, 0, 255), I * 255, O * 255]).astype("u1"); PI[z] = np.round(I * 255).astype("u1")
             meta["rameaux"].append(dict(cote=round(cote, 3), feuilles=nb, contour=enveloppe(m)))
-        Image.fromarray(PC, "RGBA").save(OUT / f"{nom}_rameau_c.png"); Image.fromarray(PN, "RGBA").save(OUT / f"{nom}_rameau_n.png")
+        Image.fromarray(PC, "RGBA").save(OUT / f"{nom}_rameau_c.png"); Image.fromarray(PN, "RGBA").save(OUT / f"{nom}_rameau_n.png"); Image.fromarray(PI, "L").save(OUT / f"{nom}_rameau_i.png")
         (OUT / f"{nom}.json").write_text(json.dumps(meta)); print(nom, len(fs), "feuilles,", [r["feuilles"] for r in meta["rameaux"]], "feuilles par rameau", flush=True)
