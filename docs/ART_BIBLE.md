@@ -12,10 +12,14 @@ Un seul but : hésiter entre photo et image calculée. En cas de doute, on enlè
 
 | | Photos sans brume | Photos avec brume | Sous-bois aujourd'hui |
 |---|---|---|---|
-| Vert du feuillage (R, V, B) | 84, 112, 31 | 99, 110, 65 | 92, 115, 48 |
-| Saturation du vert | 0,72 | 0,44 | 0,55 |
-| Luminance du feuillage, médiane | 0,33 | 0,41 | 0,38 |
-| Sol de feuilles (R, V, B) | 93, 79, 52 | 69, 59, 49 | 82, 71, 52 |
+| Vert du feuillage (R, V, B) | 86, 107, 39 | 112, 125, 84 | 98, 115, 62 |
+| Saturation du vert | 0,63 | 0,31 | 0,44 |
+| Sol de feuilles (R, V, B) | 73, 61, 44 | 72, 60, 44 | 80, 70, 47 |
+| Jacinthes (R, V, B) | 74, 72, 103 | aucune | 84, 85, 121 |
+| Lumière de l'image (2, 25, 50, 75, 98 %) | 19, 48, 74, 109, 194 | 40, 70, 104, 135, 206 | 32, 60, 89, 129, 208 |
+
+Mesure à refaire après chaque changement de lumière : `py -I tools/couleurs.py "captures/<préfixe>-*.png"`.
+L'exposition et le contraste se règlent saison par saison dans `game/scripts/Seasons.cs`. L'hiver ne s'éclaircit pas : le relief de la neige disparaît.
 
 On reste entre les deux : matin humide, brume légère, pas de carte postale.
 
@@ -35,8 +39,8 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 Douze points de vue fixes, comparés à des photos. On note les trois écarts les plus visibles, on corrige le premier, on recommence.
 
 Écarts connus au 24 décembre au soir :
-1. Fougères trop plates et trop régulières de près.
-2. Jeunes arbres : étages de feuilles trop horizontaux, en parapluie.
-3. Gros troncs : les mêmes taches de lichen reviennent.
+1. Jeunes arbres : silhouette en parapluie, branches rayonnant autour d'un axe.
+2. Gros troncs : les mêmes taches de lichen reviennent.
+3. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
 
-Corrigés depuis la première version : nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.
+Corrigés depuis la première version : fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.

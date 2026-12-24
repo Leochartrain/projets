@@ -10,7 +10,7 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 |---|---|
 | 0. Reconnaissance | Faite. Lieu choisi par moi : à valider |
 | 1. Fondations | Faites : relief IGN, arbres, mesures, essai de charge |
-| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, moins bien le nez sur les fougères |
+| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, moins bien le nez sur les feuilles de jacinthes |
 | 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 60 images/s de moyenne, 47 pour les 1 % les plus lentes (objectif : 60 et 40) |
 | 4. Atmosphère et son | 99 voix réelles de 25 espèces présentes dans la forêt. Vent, eau et pas provisoires (calculés) |
 | 5. Faune visible | **Toutes les espèces du brief y sont**, plus quelques autres (liste ci-dessous) |
@@ -74,7 +74,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction.
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : fougères de près, jeunes arbres en parapluie, lichens répétés sur les gros troncs.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : jeunes arbres en parapluie, lichens répétés sur les gros troncs, feuilles en rubans plats de très près.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).

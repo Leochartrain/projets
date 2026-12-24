@@ -81,31 +81,31 @@ def aiguilles(n=4):
     return r
 
 def fougere():
-    """Pennes de fougere male : pinnules separees, arrondies, dentees, jamais deux pareilles. Puis fronde entiere pour les vues lointaines."""
+    """Pennes de fougere male, d'apres photos : pinnules larges, arrondies au bout, dentees, presque jointives, soudees par une aile le long de la nervure. Puis fronde entiere, quatre fois plus longue que large, pour les vues lointaines."""
     def penne(graine, n, H=1100, W=330):
         rng = np.random.default_rng(graine); c = np.zeros((H, W, 3), "f4"); a = np.zeros((H, W), "f4"); h = np.zeros((H, W), "f4"); yy, xx = np.mgrid[0:H, 0:W].astype("f4")
-        arc = rng.uniform(-9, 9); u0 = 1 - yy / H; ax = W / 2 + arc * np.sin(u0 * math.pi) + 3 * np.sin(u0 * 9 + graine); pas = (H - 46) / n; tout = rng.uniform(.95, 1.05)
+        arc = rng.uniform(-12, 12); u0 = 1 - yy / H; ax = W / 2 + arc * np.sin(u0 * math.pi) + 3 * np.sin(u0 * 9 + graine); tout = rng.uniform(.95, 1.05)
         grain = nd.gaussian_filter(rng.standard_normal((H, W)), 5); grain /= grain.std(); large = nd.gaussian_filter(rng.standard_normal((H, W)), 40); large /= large.std()
         for i in range(n):
             for s in (-1, 1):
-                t = (i + .55 + s * .14 + rng.uniform(-.06, .06)) / n; y0 = H - 14 - t * (H - 46); L = (142 * (1 - t) ** .66 * min(1, .62 + t * 4.5) + 7) * rng.uniform(.90, 1.06); w = pas * (.43 if t < .9 else .5) * rng.uniform(.92, 1.06)
-                an = math.radians(20 + 20 * t + rng.uniform(-5, 5)); x0 = float(ax[int(min(H - 1, y0)), 0]); dx, dy = math.cos(an) * s, -math.sin(an); u = (xx - x0) * dx + (yy - y0) * dy; v = -(xx - x0) * dy * s + (yy - y0) * dx * s; q = np.clip(u / L, 0, 1.3)
-                v = v + .085 * L * q * q; bout = np.sqrt(np.clip(1 - np.clip((q - .42) / .60, 0, 2) ** 2.7, 0, 1)); dent = 1 - .15 * np.abs((u / 8.5 + .3 * np.sign(v)) % 1 - .5) * 2 * np.clip(q * 5 - .6, 0, 1); lar = w * (1.04 - .14 * q) * bout * dent + 2.5 * np.clip(1 - u / 7, 0, 1)
+                f = (i + .55 + s * .14 + rng.uniform(-.06, .06)) / n; t = 1 - (1 - f) ** 1.5; pas = (H - 46) / n * 1.5 * (1 - f) ** .5; y0 = H - 14 - t * (H - 46); L = (134 * (1 - t ** 1.6) ** 1.02 * min(1, .74 + t * 3.2) + 7) * rng.uniform(.93, 1.05); w = pas * .475 * rng.uniform(.95, 1.04)
+                an = math.radians(17 + 22 * t + rng.uniform(-4, 4)); x0 = float(ax[int(min(H - 1, y0)), 0]); dx, dy = math.cos(an) * s, -math.sin(an); u = (xx - x0) * dx + (yy - y0) * dy; v = -(xx - x0) * dy * s + (yy - y0) * dx * s; q = np.clip(u / L, 0, 1.3)
+                v = v + .085 * L * q * q; bout = np.sqrt(np.clip(1 - np.clip((q - .60) / .42, 0, 2) ** 2.3, 0, 1)); dent = 1 - .13 * np.abs((u / 9.5 + .3 * np.sign(v)) % 1 - .5) * 2 * np.clip(q * 4 - 1.2, 0, 1); lar = w * (1.05 - .12 * q) * bout * dent + (5 + pas * .30 * t ** 2) * np.clip(1 - u / (9 + .55 * L * t ** 2.5), 0, 1)
                 m = (u > -3) & (np.abs(v) < lar) & (q < 1.03); r = np.abs(v) / np.maximum(lar, 1); ton = rng.uniform(.84, 1.12) * tout; ner = np.exp(-(v / 1.9) ** 2); sec = np.exp(-(((u - np.abs(v) * 1.1) / 13 % 1 - .5) / .13) ** 2) * np.clip(1 - r, 0, 1)
-                jeune = np.clip(t * 1.1 - .25, 0, 1); b = np.dstack([90 + 24 * jeune + 0 * u, 122 + 18 * jeune + 0 * u, 58 + 4 * jeune + 0 * u]) * (ton * (1 + .055 * grain + .07 * large) * (.80 + .20 * np.clip(u / 26, 0, 1)) * (1 - .12 * r ** 3))[..., None]
+                jeune = np.clip(t * 1.1 - .25, 0, 1); b = np.dstack([86 + 24 * jeune + 0 * u, 122 + 18 * jeune + 0 * u, 60 + 4 * jeune + 0 * u]) * (ton * (1 + .055 * grain + .07 * large) * (.80 + .20 * np.clip(u / 26, 0, 1)) * (1 - .34 * r ** 5))[..., None]
                 b += (ner * .16 + sec * .07)[..., None] * np.array([96, 110, 52], "f4"); c[m] = b[m]; a[m] = 255; h[m] = (-(r ** 2.2) * 7.5 - ner * 2.6 - sec * .8 + .5 * grain)[m]
         ep = 5.0 * (1 - u0 * .82); m = (np.abs(xx - ax) < ep) & (yy > 30); c[m] = (np.array([104, 108, 54], "f4") * (1 + .08 * grain[..., None]))[m]; a[m] = 255; h[m] = 4; a = nd.gaussian_filter(a, .8); h = nd.gaussian_filter(h, 1.3); gy, gx = np.gradient(h); nz = np.dstack([-gx * 1.25, gy * 1.25, np.ones_like(h)]); nz /= np.linalg.norm(nz, axis=2, keepdims=True)
         return Image.fromarray(np.dstack([np.clip(c, 0, 255), a]).astype("u1"), "RGBA"), Image.fromarray(np.dstack([(nz + 1) * 127.5, a]).astype("u1"), "RGBA")
-    ps = [penne(3, 19), penne(5, 22), penne(9, 20)]; rng = np.random.default_rng(4); H, W = 1500, 900; F = Image.new("RGBA", (W, H)); N = Image.new("RGBA", (W, H), (128, 128, 255, 0)); n = 26
-    for i in range(2, n):
+    ps = [penne(3, 23), penne(5, 27), penne(9, 25)]; rng = np.random.default_rng(4); H, W = 1500, 560; F = Image.new("RGBA", (W, H)); N = Image.new("RGBA", (W, H), (128, 128, 255, 0)); n = 27
+    for i in range(3, n):
         for s in (-1, 1):
-            t = (i + s * .16 + rng.uniform(-.08, .08)) / n; y = H - 10 - t * (H - 40); l = int(430 * max(0., math.sin(min(1., max(0., (t - .08) / .92)) ** .62 * math.pi)) ** .8 * rng.uniform(.93, 1.05))
+            t = (i + s * .16 + rng.uniform(-.08, .08)) / n; y = H - 10 - t * (H - 40); l = int(264 * max(0., math.sin(min(1., max(0., (t - .08) / .92)) ** .62 * math.pi)) ** .8 * rng.uniform(.93, 1.05))
             if l < 10: continue
-            p = ps[rng.integers(3)]; w = max(7, int(l * .27)); an = (72 + rng.uniform(-6, 6) - 14 * t) * -s; g = rng.uniform(.80, 1.12); q0 = p[0].resize((w, l), Image.LANCZOS); q0 = Image.merge("RGBA", [b.point(lambda x: min(255, int(x * g))) for b in q0.split()[:3]] + [q0.split()[3]])
+            p = ps[rng.integers(3)]; w = max(7, int(l * .29)); an = (84 + rng.uniform(-5, 5) - 32 * t) * -s; g = rng.uniform(.80, 1.12); q0 = p[0].resize((w, l), Image.LANCZOS); q0 = Image.merge("RGBA", [b.point(lambda x: min(255, int(x * g))) for b in q0.split()[:3]] + [q0.split()[3]])
             cad = Image.new("RGBA", (2 * l + 4, 2 * l + 4)); cad2 = cad.copy(); cad.paste(q0, (l + 2 - w // 2, 2)); cad2.paste(p[1].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); x, yh = W // 2 - l - 2, int(y) - l - 2
             for toile, im in ((F, cad.rotate(an, resample=Image.BICUBIC)), (N, tourner_normale(cad2.rotate(an, resample=Image.BICUBIC), an))):
                 gx, gy = max(0, -x), max(0, -yh); im = im.crop((gx, gy, min(im.width, W - x), min(im.height, H - yh))); toile.alpha_composite(im, (max(0, x), max(0, yh)))
-    ImageDraw.Draw(F).line([(W // 2, H - 4), (W // 2, 44)], fill=(96, 88, 48, 255), width=8); return [ps[0], (F, N), ps[1], ps[2]]
+    ImageDraw.Draw(F).line([(W // 2, H - 4), (W // 2, 44)], fill=(112, 112, 58, 255), width=6); return [ps[0], (F, N), ps[1], ps[2]]
 
 # espece : feuilles, longueur reelle (m), et architecture du rameau
 ESP = {
