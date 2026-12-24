@@ -8,18 +8,18 @@ public sealed class BeastSkin
 {
     static readonly Dictionary<string, BeastSkin> All = []; public readonly BeastModel Model; public readonly ArrayMesh[] Mesh; public readonly ArrayMesh Fur; public readonly Skin Skin = new(); public readonly ShaderMaterial[] Mat; public readonly ShaderMaterial FurMat; static ImageTexture? _hair;
     const int Shells = 14; const float FurMax = .06f;
-    public static void Clear() => All.Clear(); public static BeastSkin Get(string n) => All.TryGetValue(n, out var s) ? s : All[n] = new(n);
+    public static BeastSkin Get(string n) => All.TryGetValue(n, out var s) ? s : All[n] = new(n);
     BeastSkin(string n)
     {
-        Model = new(Gfx.Bytes($"assets/betes/{n}.bete")); _hair ??= Hair(); for (int i = 0; i < Bone.Count; i++) Skin.AddBind(i, new Transform3D(Basis.Identity, -Model.Joint[i].G())); Mat = new ShaderMaterial[Model.Levels.Length]; Mesh = new ArrayMesh[Mat.Length];
+        Model = Grove.Beast(n); _hair ??= Hair(); for (int i = 0; i < Bone.Count; i++) Skin.AddBind(i, new Transform3D(Basis.Identity, -Model.Joint[i].G())); Mat = new ShaderMaterial[Model.Levels.Length]; Mesh = new ArrayMesh[Mat.Length];
         for (int k = 0; k < Mat.Length; k++) { var t = Gfx.Tex($"betes/{n}_{Math.Min(k, 2)}.png"); Mat[k] = Gfx.Mat("bete", ("tex_c", t), ("fur_max", FurMax)); Mesh[k] = Build(Model.Levels[k], Mat[k], 0); }
-        FurMat = Gfx.Mat("bete_poil", ("tex_c", Gfx.Tex($"betes/{n}_0.png")), ("tex_hair", _hair), ("fur_max", FurMax)); Fur = Build(Model.Levels[0], FurMat, Shells);
+        FurMat = Gfx.Mat("bete_poil", ("tex_c", Gfx.Tex($"betes/{n}_0.png")), ("tex_hair", _hair), ("fur_max", FurMax), ("bristle", n switch { "laie" => .62f, "marcassin" => .35f, "cerf" => .5f, _ => .25f })); Fur = Build(Model.Levels[0], FurMat, Shells);
     }
-    /// <summary>Brins de poil : points étirés, hauteur au hasard.</summary>
+    /// <summary>Brins de poil : points étirés, hauteur au hasard (rouge), teinte propre à chacun (vert).</summary>
     static ImageTexture Hair()
     {
-        const int n = 256; var h = new float[n * n]; var r = new Random(4); for (int i = 0; i < 9000; i++) { int x = r.Next(n), y = r.Next(n), l = 2 + r.Next(3); float v = .25f + .75f * r.NextSingle(); for (int k = 0; k < l; k++) for (int a = -1; a <= 1; a++) { int q = (y + k) % n * n + (x + a + n) % n; h[q] = MathF.Max(h[q], v * (1 - .35f * MathF.Abs(a)) * (1 - .12f * k)); } }
-        var b = new byte[n * n]; for (int i = 0; i < b.Length; i++) b[i] = (byte)(h[i] * 255); var im = Image.CreateFromData(n, n, false, Image.Format.R8, b); im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
+        const int n = 256; var h = new float[n * n]; var c = new byte[n * n]; var r = new Random(4); for (int i = 0; i < 9000; i++) { int x = r.Next(n), y = r.Next(n), l = 2 + r.Next(3); float v = .25f + .75f * r.NextSingle(); byte tone = (byte)r.Next(256); for (int k = 0; k < l; k++) for (int a = -1; a <= 1; a++) { int q = (y + k) % n * n + (x + a + n) % n; float w = v * (1 - .35f * MathF.Abs(a)) * (1 - .12f * k); if (w > h[q]) { h[q] = w; c[q] = tone; } } }
+        var b = new byte[n * n * 2]; for (int i = 0; i < h.Length; i++) { b[i * 2] = (byte)(h[i] * 255); b[i * 2 + 1] = c[i]; } var im = Image.CreateFromData(n, n, false, Image.Format.Rg8, b); im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
     }
     static ArrayMesh Build(BeastModel.Level l, ShaderMaterial mat, int shells)
     {

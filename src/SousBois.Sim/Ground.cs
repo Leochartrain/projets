@@ -5,6 +5,8 @@ namespace SousBois.Sim;
 public sealed class Ground
 {
     public const int N = Relief.N; public readonly byte[] A = new byte[N * N * 4], B = new byte[N * N * 4]; readonly Relief _r;
+    /// <summary>Copie que les bêtes d'une saison peuvent gratter.</summary>
+    public Ground(Ground o, Relief r) { _r = r; o.A.CopyTo(A, 0); o.B.CopyTo(B, 0); }
     public Ground(Relief r, Forest f)
     {
         _r = r; var shade = new float[N * N]; var oak = new float[N * N]; var tot = new float[N * N];

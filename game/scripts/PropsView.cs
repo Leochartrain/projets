@@ -8,16 +8,22 @@ public sealed class PropsView
     readonly Props _p; readonly Batch[][][] _b; readonly float[] _d; readonly List<(ShaderMaterial M, string File)> _plants = [];
     public PropsView(Node3D root, Props p)
     {
-        _p = p; _b = new Batch[Props.Kinds.Length][][]; var moss = Gfx.Tex("ecorces/mousse_c.webp");
+        _p = p; _b = new Batch[Props.Kinds.Length][][];
         for (int k = 0; k < Props.Kinds.Length; k++)
         {
-            var q = Props.Kinds[k]; var mesh = Props.Read(Gfx.Bytes($"assets/objets/{q.File}.bin")); var c = Gfx.Tex($"objets/{q.File}_c.webp"); var n = Gfx.Tex($"objets/{q.File}_n.webp"); ShaderMaterial m;
-            if (q.Plant) { m = Gfx.Mat("touffe", ("tex_c", c), ("tex_n", n), ("last", q.Far), ("thin", q.File == "moss_01" ? .25f : .8f), ("tint", q.File switch { "grass_medium_01" or "grass_medium_02" => new Vector3(.85f, .92f, .70f), "moss_01" => new(.75f, .72f, .60f), _ => new(.85f, .88f, .78f) })); _plants.Add((m, q.File)); }
-            else m = Gfx.Mat("objet", ("tex_c", c), ("tex_n", n), ("moss_c", moss), ("mossy", q.File switch { "bark_debris_01" => .15f, "dry_branches_medium_01" => .3f, "rock_moss_set_01" or "rock_moss_set_02" => .25f, "stone_01" => .4f, _ => .75f }), ("tint", q.File switch { "stone_01" => new Vector3(.62f, .56f, .47f), "rock_moss_set_01" or "rock_moss_set_02" => new(.70f, .64f, .55f), _ => new(.92f, .90f, .86f) }));
-            int nv = Math.Min(q.Variants, mesh.Count / 2); _b[k] = new Batch[nv][]; for (int v = 0; v < nv; v++) _b[k][v] = [new(root, Gfx.Mesh(mesh[$"{v}_0"], m), false, q.Shadow), new(root, Gfx.Mesh(mesh[$"{v}_1"], m), false, q.Shadow && q.Far > 60)];
+            var q = Props.Kinds[k]; var (m, near, far) = Part(q.File, k); if (q.Plant) _plants.Add((m, q.File)); _b[k] = [.. near.Select((x, v) => new Batch[] { new(root, x, false, q.Shadow), new(root, far[v], false, q.Shadow && q.Far > 60) })];
         }
         _d = new float[p.Items.Count * 16]; for (int i = 0; i < p.Items.Count; i++) { var t = p.Items[i]; var b = new Basis(new Quaternion(t.Q.X, t.Q.Y, t.Q.Z, t.Q.W)).Scaled(Vector3.One * t.Scale); float[] f = [b.X.X, b.Y.X, b.Z.X, t.X, b.X.Y, b.Y.Y, b.Z.Y, t.Y, b.X.Z, b.Y.Z, b.Z.Z, t.Z, Noise.Rnd(i, 1), Noise.Rnd(i, 2), t.Scale, 0]; f.CopyTo(_d, i * 16); }
     }
+    /// <summary>Construit d'avance les maillages, qui ne dépendent ni du lieu ni de la saison.</summary>
+    public static void Warm() { for (int k = 0; k < Props.Kinds.Length; k++) Part(Props.Kinds[k].File, k); }
+    static (ShaderMaterial, ArrayMesh[], ArrayMesh[]) Part(string file, int k) => Gfx.Keep("objet " + file, () =>
+    {
+        var q = Props.Kinds[k]; var moss = Gfx.Tex("ecorces/mousse_c.webp"); var mesh = Props.Read(Gfx.Bytes($"assets/objets/{q.File}.bin")); var c = Gfx.Tex($"objets/{q.File}_c.webp"); var n = Gfx.Tex($"objets/{q.File}_n.webp"); ShaderMaterial m;
+            if (q.Plant) { m = Gfx.Mat("touffe", ("tex_c", c), ("tex_n", n), ("last", q.Far), ("thin", q.File == "moss_01" ? .25f : .8f), ("tint", q.File switch { "grass_medium_01" or "grass_medium_02" => new Vector3(.85f, .92f, .70f), "moss_01" => new(.75f, .72f, .60f), _ => new(.85f, .88f, .78f) })); }
+            else m = Gfx.Mat("objet", ("tex_c", c), ("tex_n", n), ("moss_c", moss), ("mossy", q.File switch { "bark_debris_01" => .15f, "dry_branches_medium_01" => .3f, "rock_moss_set_01" or "rock_moss_set_02" => .25f, "stone_01" => .4f, _ => .75f }), ("tint", q.File switch { "stone_01" => new Vector3(.62f, .56f, .47f), "rock_moss_set_01" or "rock_moss_set_02" => new(.70f, .64f, .55f), _ => new(.92f, .90f, .86f) }));
+            var all = Enumerable.Range(0, Math.Min(q.Variants, mesh.Count / 2)); return (m, all.Select(v => Gfx.Mesh(mesh[$"{v}_0"], m)).ToArray(), all.Select(v => Gfx.Mesh(mesh[$"{v}_1"], m)).ToArray());
+    });
     public void SetSeason(Season s) { foreach (var (m, f) in _plants) { bool ever = f is "moss_01" or "periwinkle_plant"; m.SetShaderParameter("presence", ever ? 1.1f : s switch { Season.Spring => 1.1f, Season.Summer => f == "celandine_01" ? .1f : 1.1f, Season.Autumn => f == "celandine_01" ? 0 : .7f, _ => f.StartsWith("grass") ? .5f : .05f }); m.SetShaderParameter("dry", ever ? 0f : s switch { Season.Autumn => .55f, Season.Winter => .85f, _ => 0f }); } }
     public void Update(in View v)
     {

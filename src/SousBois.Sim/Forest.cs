@@ -87,10 +87,13 @@ public sealed class Forest
 public sealed class Cover
 {
     public const int Nx = 256, Ny = 40, Nz = 256; public const float Cell = 2; public static readonly Vector3 Origin = new(-Relief.Cx, -8, -Relief.Cz);
-    readonly float[] _leaf = new float[Nx * Ny * Nz], _wood = new float[Nx * Ny * Nz], _rho = new float[Nx * Ny * Nz]; public readonly float[] Sun = new float[Nx * Ny * Nz], Sky = new float[Nx * Ny * Nz];
+    readonly float[] _leaf, _wood, _rho = new float[Nx * Ny * Nz]; public readonly float[] Sun = new float[Nx * Ny * Nz], Sky = new float[Nx * Ny * Nz];
+    /// <summary>Feuillage et bois des couronnes, les mêmes en toute saison.</summary>
+    public sealed class Crowns { internal readonly float[] Leaf = new float[Nx * Ny * Nz], Wood = new float[Nx * Ny * Nz]; public Crowns(Relief r, Forest f) => Fill(r, f, Leaf, Wood); }
+    public Cover(Crowns c) { _leaf = c.Leaf; _wood = c.Wood; } public Cover(Relief r, Forest f) : this(new Crowns(r, f)) { }
     static int K(int x, int y, int z) => (z * Ny + y) * Nx + x;
 
-    public Cover(Relief r, Forest f)
+    static void Fill(Relief r, Forest f, float[] _leaf, float[] _wood)
     {
         void Crown(Plant p, Tree t, float lad)
         {
@@ -110,24 +113,28 @@ public sealed class Cover
     /// <summary>Part de feuillage déployé : 0 en hiver, 1 en été.</summary>
     public void SetLeaves(float leaf) { for (int k = 0; k < _rho.Length; k++) _rho[k] = _leaf[k] * leaf + _wood[k]; }
 
-    /// <summary>Transmission dans une direction, tranche par tranche depuis la source.</summary>
+    /// <summary>Transmission dans une direction, tranche par tranche depuis la source. Le décalage d'une tranche à l'autre est constant : les poids le sont aussi, et huit cellules se calculent d'un coup.</summary>
     public void Sweep(Vector3 s, float[] o, float ext = .55f)
     {
         int ax = MathF.Abs(s.X) >= MathF.Abs(s.Z) && MathF.Abs(s.X) >= MathF.Abs(s.Y) * .5f ? 0 : MathF.Abs(s.Z) >= MathF.Abs(s.Y) * .5f ? 2 : 1; int n = ax == 0 ? Nx : ax == 1 ? Ny : Nz, na = ax == 0 ? Ny : Nx, nb = ax == 2 ? Ny : Nz;
         float m = ax == 0 ? s.X : ax == 1 ? s.Y : s.Z; int dir = m > 0 ? 1 : -1; float da = (ax == 0 ? s.Y : s.X) / MathF.Abs(m), db = (ax == 2 ? s.Y : s.Z) / MathF.Abs(m), step = Cell / MathF.Abs(m);
-        int Id(int i, int a, int b) => ax == 0 ? K(i, a, b) : ax == 1 ? K(a, i, b) : K(a, b, i);
-        float[] prev = new float[na * nb], cur = new float[na * nb]; Array.Fill(prev, 1f);
+        const int B = 4; int ia = (int)MathF.Floor(da), ib = (int)MathF.Floor(db), w = na + 2 * B; float u = da - ia, v = db - ib; float[] prev = new float[w * (nb + 2 * B)], cur = new float[prev.Length], rho = new float[na], row = new float[na];
+        for (int b = -B; b < nb + B; b++) for (int a = -B; a < na + B; a++) prev[(b + B) * w + a + B] = cur[(b + B) * w + a + B] = (uint)a < (uint)na && (uint)b < (uint)nb ? 1 : Edge(a, b);
+        int V = Vector<float>.Count; var w00 = new Vector<float>((1 - u) * (1 - v)); var w10 = new Vector<float>(u * (1 - v)); var w01 = new Vector<float>((1 - u) * v); var w11 = new Vector<float>(u * v); var q = new Vector<float>(-ext * step * .5f);
         for (int k = 0; k < n; k++)
         {
-            int i = dir > 0 ? n - 1 - k : k;
-            for (int b = 0; b < nb; b++) for (int a = 0; a < na; a++)
+            int i = dir > 0 ? n - 1 - k : k; for (int b = 0; b < nb; b++)
+            {
+                int p = (b + B + ib) * w + B + ia, c = (b + B) * w + B, id = ax == 1 ? K(0, i, b) : K(0, b, i); if (ax == 0) for (int a = 0; a < na; a++) rho[a] = _rho[K(i, a, b)]; var r = ax == 0 ? rho.AsSpan() : _rho.AsSpan(id, na); var res = ax == 0 ? row.AsSpan() : o.AsSpan(id, na);
+                for (int a = 0; a < na; a += V)   // na est un multiple de huit dans les trois sens
                 {
-                    float fa = a + da, fb = b + db, t; int a0 = (int)MathF.Floor(fa), b0 = (int)MathF.Floor(fb); float u = fa - a0, v = fb - b0; float P(int x, int y) => (uint)x < (uint)na && (uint)y < (uint)nb ? prev[y * na + x] : Edge(x, y, na, nb, ax);
-                    t = (P(a0, b0) * (1 - u) + P(a0 + 1, b0) * u) * (1 - v) + (P(a0, b0 + 1) * (1 - u) + P(a0 + 1, b0 + 1) * u) * v; int id = Id(i, a, b); o[id] = t * MathF.Exp(-ext * _rho[id] * step * .5f); cur[b * na + a] = t * MathF.Exp(-ext * _rho[id] * step);
+                    var t = new Vector<float>(prev, p + a) * w00 + new Vector<float>(prev, p + a + 1) * w10 + new Vector<float>(prev, p + a + w) * w01 + new Vector<float>(prev, p + a + w + 1) * w11; var e = Vector.Exp(new Vector<float>(r[a..]) * q); t *= e; t.CopyTo(res[a..]); (t * e).CopyTo(cur, c + a);
                 }
+                if (ax == 0) for (int a = 0; a < na; a++) o[K(i, a, b)] = row[a];
+            }
             (prev, cur) = (cur, prev);
         }
-        static float Edge(int x, int y, int na, int nb, int ax) => ax == 0 && x >= na || ax == 2 && y >= nb || ax == 1 ? 1 : ax == 0 && x < 0 || ax == 2 && y < 0 ? 0 : .5f;
+        float Edge(int x, int y) => ax == 0 && x >= na || ax == 2 && y >= nb || ax == 1 ? 1 : ax == 0 && x < 0 || ax == 2 && y < 0 ? 0 : .5f;
     }
 
     /// <summary>Part de ciel visible, moyenne pondérée de 18 directions.</summary>
@@ -135,7 +142,7 @@ public sealed class Cover
     {
         var dirs = new List<(Vector3, float)>(); foreach (var (el, n, w) in new[] { (14f, 6, .5f), (38f, 7, 1f), (66f, 4, 1.15f), (90f, 1, 1.2f) }) for (int k = 0; k < n; k++) { float a = (k + el * .13f) * 2 * MathF.PI / n, e = el * MathF.PI / 180; dirs.Add((new(MathF.Cos(a) * MathF.Cos(e), MathF.Sin(e), MathF.Sin(a) * MathF.Cos(e)), w)); }
         Array.Clear(Sky); float tot = dirs.Sum(d => d.Item2); var gate = new object();
-        Parallel.ForEach(dirs, new ParallelOptions { MaxDegreeOfParallelism = 3 }, () => new float[Sky.Length], (d, _, buf) => { Sweep(d.Item1, buf, .5f); lock (gate) { float w = d.Item2 / tot; for (int k = 0; k < Sky.Length; k++) Sky[k] += buf[k] * w; } return buf; }, _ => { });
+        Parallel.ForEach(dirs, () => new float[Sky.Length], (d, _, buf) => { Sweep(d.Item1, buf, .5f); var w = new Vector<float>(d.Item2 / tot); lock (gate) for (int k = 0; k < Sky.Length; k += Vector<float>.Count) (new Vector<float>(Sky, k) + new Vector<float>(buf, k) * w).CopyTo(Sky, k); return buf; }, _ => { });
     }
     public void ComputeSun(Vector3 toSun) => Sweep(Vector3.Normalize(toSun), Sun);
     public byte[] Pack() { var b = new byte[Nx * Ny * Nz * 2]; for (int k = 0; k < Sun.Length; k++) { b[k * 2] = (byte)(MathF.Sqrt(Math.Clamp(Sun[k], 0, 1)) * 255); b[k * 2 + 1] = (byte)(MathF.Sqrt(Math.Clamp(Sky[k], 0, 1)) * 255); } return b; }

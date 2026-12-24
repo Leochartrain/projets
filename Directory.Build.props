@@ -1,0 +1,6 @@
+<Project>
+  <!-- Godot lance la configuration Debug : sans cette ligne, le calcul de la forêt tournerait en code non optimisé. -->
+  <PropertyGroup>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+</Project>

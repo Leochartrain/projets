@@ -54,7 +54,9 @@ public sealed class Relief
     }
 
     /// <summary>Relief final au pas de 25 cm, partagé avec la carte graphique : ce qu'on voit est ce sur quoi on marche.</summary>
-    public const int NF = 2048; public const float PasF = .25f; public readonly float[] H = new float[NF * NF];
+    public const int NF = 2048; public const float PasF = .25f; public float[] H { get; private set; } = new float[NF * NF];
+    /// <summary>Même relief, dans lequel les bêtes d'une saison peuvent creuser sans toucher à l'original.</summary>
+    public Relief Copy() { var r = (Relief)MemberwiseClone(); r.H = (float[])H.Clone(); return r; }
 
     /// <summary>Butte de terre et de feuilles amassées au pied d'un arbre, plus haute côté amont.</summary>
     public void Mound(float x, float z, float r, float h, Vector2 slope)

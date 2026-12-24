@@ -7,7 +7,8 @@ namespace SousBois;
 public sealed class Walker
 {
     readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc; public int Side = 1; public Action<int>? Foot;
-    public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(6); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
+    /// <summary>Départ : le virage du haut, face au soleil bas et aux longues ombres.</summary>
+    public const float Start = 430; public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(Start); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
     public bool Sway = true; public float Mouse = 1; public void Look(Vector2 d) { float k = .0022f * Mouse; Yaw -= d.X * k; Pitch = Math.Clamp(Pitch - d.Y * k, -1.45f, 1.45f); }
     public void Step(float dt)
     {

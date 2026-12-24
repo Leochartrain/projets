@@ -42,7 +42,9 @@ public sealed partial class Menu : CanvasLayer
     void Pair(string name, params (string, Action, Func<bool>)[] l) { var h = Row([.. l.Select(x => (x.Item1, (Action)(() => { x.Item2(); _m.Apply(); }), x.Item3))], 19); var t = new Label { Text = name, CustomMinimumSize = new(238, 0) }; h.AddChild(t); h.MoveChild(t, 0); }
     void Slide(string name, float a, float b, float step, float v, Func<float, string> show, Action<float>? live, Action<float>? done = null) { var h = new HBoxContainer(); h.AddChild(new Label { Text = name, CustomMinimumSize = new(238, 0) }); var s = new HSlider { MinValue = a, MaxValue = b, Step = step, Value = v, CustomMinimumSize = new(190, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, FocusMode = Control.FocusModeEnum.None }; var t = new Label { Text = show(v), CustomMinimumSize = new(76, 0), HorizontalAlignment = HorizontalAlignment.Right }; s.ValueChanged += x => { t.Text = show((float)x); live?.Invoke((float)x); }; if (done != null) s.DragEnded += c => { if (c) done((float)s.Value); }; h.AddChild(s); h.AddChild(t); _box.AddChild(h); }
 
-    void Change(Season s) { if (s == _m.Season) return; _m.Set.Season = s; _m.Set.Hour = -1; _m.Set.Save(); Fade(1, () => _m.Reload()); }
+    void Change(Season s) { if (s == _m.Season || _m.Leaving) return; _m.Set.Season = s; _m.Set.Hour = -1; _m.Set.Save(); if (Open) Toggle(); _m.Travel(s); }
+    public bool Shown => _in > 0; /// <summary>Pas de fondu au noir : on arrive d'une autre saison.</summary>
+    public void Clear() => _dark = _darkTo = 0;
     public void Fade(float to, Action? then = null) { _darkTo = to; _after = then; }
     public void Toggle() { Open = !Open; Input.MouseMode = Open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured; if (!Open) _m.Set.Save(); _root.Visible = true; }
     public override void _Process(double delta)

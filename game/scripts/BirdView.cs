@@ -9,7 +9,7 @@ public sealed class BirdSkin
     const Mesh.ArrayFormat Custom = (Godot.Mesh.ArrayFormat)(((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift) | ((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift));
     BirdSkin(string n)
     {
-        var m = Model = new(Gfx.Bytes($"assets/oiseaux/{n}.oiseau")); var mat = Gfx.Mat("oiseau", ("tex_c", Gfx.Tex($"oiseaux/{n}.png")), ("neck", m.Neck.G()), ("gape", m.Gape.G()), ("tail", m.Tail.G()), ("hip", m.Hip.G()), ("shoulder", m.Shoulder.G()), ("skull", m.Head.G())); Mesh = new ArrayMesh[m.Levels.Length]; float a = 9, b = -9;
+        var m = Model = Grove.Bird(n); var mat = Gfx.Mat("oiseau", ("tex_c", Gfx.Tex($"oiseaux/{n}.png")), ("neck", m.Neck.G()), ("gape", m.Gape.G()), ("tail", m.Tail.G()), ("hip", m.Hip.G()), ("shoulder", m.Shoulder.G()), ("skull", m.Head.G())); Mesh = new ArrayMesh[m.Levels.Length]; float a = 9, b = -9;
         for (int k = 0; k < Mesh.Length; k++)
         {
             var l = m.Levels[k]; int c = l.P.Length; var w0 = new float[c * 4]; var w1 = new float[c * 4]; for (int i = 0; i < c; i++) { Array.Copy(l.W, i * 8, w0, i * 4, 4); Array.Copy(l.W, i * 8 + 4, w1, i * 4, 4); a = MathF.Min(a, l.P[i].Z); b = MathF.Max(b, l.P[i].Z); }

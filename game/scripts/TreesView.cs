@@ -8,7 +8,7 @@ public sealed class TreesView
     public static string Nom(Species s) => s switch { Species.Oak => "chene", Species.Beech => "hetre", Species.Hornbeam => "charme", Species.Birch => "bouleau", Species.Pine => "pin", Species.Hazel => "noisetier", _ => "houx" };
     sealed class Model { public Batch[] Wood = [], Cards = []; public Batch? Near, Twigs, ShadeWood, ShadeLeaf; public float Height, Crown; }
     readonly List<Model> _trees = [], _shrubs = []; readonly Forest _f; readonly float[] _tb, _sb; readonly Node3D _root; readonly List<Batch> _all = [];
-    readonly Dictionary<Species, ShaderMaterial> _bark = [], _leaf = [], _leafS = [], _near = [], _shade = []; readonly ShaderMaterial _shadeWood;
+    static readonly Dictionary<Species, ShaderMaterial> _bark = [], _leaf = [], _leafS = [], _near = [], _shade = []; static ShaderMaterial _shadeWood = null!;
     public const float NearCut = 5.2f; static readonly float[] Lod = [16, 34, 66, 130], LodS = [10, 21, 42, 85];
     public int Triangles { get { int t = 0; foreach (var b in _all) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
@@ -22,11 +22,12 @@ public sealed class TreesView
 
     public TreesView(Node3D root, Forest f)
     {
-        _root = root; _f = f; _shadeWood = Gfx.Mat("ombre"); foreach (var s in Enum.GetValues<Species>()) Materials(s);
-        foreach (var t in f.TreeModels) _trees.Add(Build(t, false)); foreach (var t in f.ShrubModels) _shrubs.Add(Build(t, true));
+        _root = root; _f = f; Prepare();
+        for (int i = 0; i < f.TreeModels.Count; i++) _trees.Add(Build(f.TreeModels[i], false, i)); for (int i = 0; i < f.ShrubModels.Count; i++) _shrubs.Add(Build(f.ShrubModels[i], true, i));
         _tb = Pack(f.Trees); _sb = Pack(f.Shrubs);
     }
 
+    void Prepare() { if (_bark.Count > 0) return; _shadeWood = Gfx.Mat("ombre"); foreach (var s in Enum.GetValues<Species>()) Materials(s); }
     static float[] Pack(List<Plant> l)
     {
         var b = new float[l.Count * 16]; for (int i = 0; i < l.Count; i++) { var p = l[i]; float c = MathF.Cos(p.Yaw) * p.Scale, s = MathF.Sin(p.Yaw) * p.Scale; float[] v = [c, 0, s, p.X, 0, p.Scale, 0, p.Y, -s, 0, c, p.Z, Noise.Rnd(i, 3), Noise.Rnd(i, 7), p.Scale, Noise.Rnd(i, 11)]; v.CopyTo(b, i * 16); }
@@ -52,12 +53,12 @@ public sealed class TreesView
     /// <summary>Même matériau, tracé plus ou moins tôt : les feuilles proches d'abord, pour que la carte saute celles qu'elles cachent.</summary>
     static ShaderMaterial Rank(ShaderMaterial m, int r) { var q = (ShaderMaterial)m.Duplicate(); q.RenderPriority = r; return q; }
     Batch New(Mesh m, bool shadowOnly = false) { var b = new Batch(_root, m, shadowOnly); _all.Add(b); return b; }
-    Model Build(Tree t, bool shrub)
+    Model Build(Tree t, bool shrub, int index)
     {
-        var s = t.Kind; var leaf = shrub ? _leafS[s] : _leaf[s]; var m = new Model { Height = t.Height, Crown = t.Crown };
-        m.Wood = [New(Gfx.Mesh(t.Wood(0), _bark[s])), New(Gfx.Mesh(t.Wood(1), _bark[s])), New(Gfx.Mesh(t.Wood(2), _bark[s])), New(Gfx.Mesh(t.Wood(3), _bark[s]))]; int first = shrub ? -30 : -28; m.Cards = [New(Gfx.Mesh(t.Cards(), Rank(leaf, first))), New(Gfx.Mesh(t.Cards(.5f), Rank(leaf, first + 5))), New(Gfx.Mesh(t.Cards(.25f), Rank(leaf, first + 10))), New(Gfx.Mesh(t.Cards(.13f, true), Rank(leaf, first + 15)))];
-        if (shrub && t.Height < 5) { m.Near = New(Gfx.Mesh(t.Leaves(), Rank(_near[s], -40))); m.Twigs = New(Gfx.Mesh(t.Twigs(), _bark[s])); }
-        m.ShadeWood = New(Gfx.Mesh(t.Wood(2), _shadeWood), true); m.ShadeLeaf = New(Gfx.Mesh(t.Cards(shrub ? .42f : .25f), _shade[s]), true); return m;
+        Mesh K(string n, Func<Mesh> make) => Gfx.Keep($"{(shrub ? "arbuste" : "arbre")} {index} {n}", make); var s = t.Kind; var leaf = shrub ? _leafS[s] : _leaf[s]; var m = new Model { Height = t.Height, Crown = t.Crown };
+        m.Wood = [.. Enumerable.Range(0, 4).Select(k => New(K($"bois{k}", () => Gfx.Mesh(t.Wood(k), _bark[s]))))]; int first = shrub ? -30 : -28; m.Cards = [New(K("rameaux0", () => Gfx.Mesh(t.Cards(), Rank(leaf, first)))), New(K("rameaux1", () => Gfx.Mesh(t.Cards(.5f), Rank(leaf, first + 5)))), New(K("rameaux2", () => Gfx.Mesh(t.Cards(.25f), Rank(leaf, first + 10)))), New(K("rameaux3", () => Gfx.Mesh(t.Cards(.13f, true), Rank(leaf, first + 15))))];
+        if (shrub && t.Height < 5) { m.Near = New(K("feuilles", () => Gfx.Mesh(t.Leaves(), Rank(_near[s], -40)))); m.Twigs = New(K("brindilles", () => Gfx.Mesh(t.Twigs(), _bark[s]))); }
+        m.ShadeWood = New(K("ombre bois", () => Gfx.Mesh(t.Wood(2), _shadeWood)), true); m.ShadeLeaf = New(K("ombre feuilles", () => Gfx.Mesh(t.Cards(shrub ? .42f : .25f), _shade[s])), true); return m;
     }
 
     /// <summary>L'ombre portée de cette plante touche-t-elle ce qu'on voit de près ?</summary>

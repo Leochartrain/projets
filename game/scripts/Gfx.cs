@@ -21,6 +21,8 @@ public static class Gfx
     public static ShaderMaterial Mat(string shader, params (string, Variant)[] p) { var m = new ShaderMaterial { Shader = GD.Load<Shader>($"res://shaders/{shader}.gdshader") }; foreach (var (k, v) in p) m.SetShaderParameter(k, v); return m; }
     public static Texture2D Tex(string f) => GD.Load<Texture2D>("res://assets/" + f) ?? throw new InvalidOperationException("texture absente : " + f);
     public static Texture2DArray TexArray(string dir, string suffix, params string[] names) { var l = new Godot.Collections.Array<Image>(); foreach (var n in names) l.Add(Tex($"{dir}/{n}{suffix}.webp").GetImage()); var t = new Texture2DArray(); var e = t.CreateFromImages(l); if (e != Error.Ok) GD.PushError($"tableau {dir}{suffix} : {e}"); return t; }
+    static readonly Dictionary<string, object> _kept = []; /// <summary>Ce qui ne dépend pas de la saison est construit une seule fois et gardé d'une saison à l'autre.</summary>
+    public static T Keep<T>(string key, Func<T> make) where T : notnull { if (_kept.TryGetValue(key, out var o)) return (T)o; var t = make(); _kept[key] = t; return t; }
     public static void Global(string n, Variant v) => RenderingServer.GlobalShaderParameterSet(n, v);
     public static Vector3 G(this System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z); public static System.Numerics.Vector3 N(this Vector3 v) => new(v.X, v.Y, v.Z);
 }
@@ -33,7 +35,7 @@ public sealed class Batch
     public Batch(Node parent, Mesh mesh, bool shadowOnly = false, bool shadow = false, float margin = 0)
     {
         Mm.Mesh = mesh; Mm.InstanceCount = 8; Mm.VisibleInstanceCount = 0; Node = new() { Multimesh = Mm, CustomAabb = new(new(-600, -100, -600), new(1200, 250, 1200)), CastShadow = shadowOnly ? GeometryInstance3D.ShadowCastingSetting.ShadowsOnly : shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled };
-        parent.AddChild(Node); if (mesh.GetSurfaceCount() > 0) Triangles = mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Index].AsInt32Array().Length / 3;
+        parent.AddChild(Node); if (mesh.GetSurfaceCount() > 0) Triangles = mesh is ArrayMesh a ? a.SurfaceGetArrayIndexLen(0) / 3 : 2;
     }
     public void Begin() { _n = 0; _hash = 1469598103934665603; }
     public void Add(ReadOnlySpan<float> t, int id) { if ((_n + 1) * 16 > _buf.Length) Array.Resize(ref _buf, _buf.Length * 2); t.CopyTo(_buf.AsSpan(_n * 16)); _n++; _hash = (_hash ^ id) * 1099511628211; }

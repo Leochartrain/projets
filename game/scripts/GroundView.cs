@@ -10,11 +10,12 @@ public sealed class GroundView
     public static Texture2DArray Colors = null!, Normals = null!;
     public GroundView(Node3D root, Relief r)
     {
-        _r = r; string[] l = ["litiere", "feuilles", "humus", "mousse", "sentier", "boue", "gravier", "neige", "vieille"]; var c = Colors = Gfx.TexArray("sols", "_c", l); var n = Normals = Gfx.TexArray("sols", "_n", l); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
-        _fine = new(root, Flat(4, 64, M(true, .08f))); _sub = new(root, Flat(4, 16, M(true, .10f))); _near = new(root, Flat(16, 64, M(false, .12f))); _mid = new(root, Flat(16, 16, M(false, .35f))); _far = new(root, Flat(16, 8, M(false, .7f)));
+        _r = r; Warm(); var (c, n) = (Colors, Normals); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
+        Batch New(float size, int k, bool fine, float skirt) => new(root, Gfx.Keep($"sol {size} {k}", () => Flat(size, k, M(fine, skirt)))); _fine = New(4, 64, true, .08f); _sub = New(4, 16, true, .10f); _near = New(16, 64, false, .12f); _mid = New(16, 16, false, .35f); _far = New(16, 8, false, .7f);
         var l2 = new List<(float, float, float, float)>(); for (float z = -Relief.Cz; z < 512 - Relief.Cz; z += 16) for (float x = -Relief.Cx; x < 512 - Relief.Cx; x += 16) { float a = 1e9f, b = -1e9f; for (int j = 0; j <= 8; j++) for (int i = 0; i <= 8; i++) { float h = r.Height(x + i * 2, z + j * 2); a = MathF.Min(a, h); b = MathF.Max(b, h); } l2.Add((x, z, a - 1, b + 1)); } _tiles = [.. l2];
         _t[0] = _t[5] = _t[10] = 1;
     }
+    public static void Warm() { Colors ??= Gfx.TexArray("sols", "_c", Names); Normals ??= Gfx.TexArray("sols", "_n", Names); } static readonly string[] Names = ["litiere", "feuilles", "humus", "mousse", "sentier", "boue", "gravier", "neige", "vieille"];
     static ArrayMesh Flat(float size, int n, Material mat)
     {
         var m = new MeshData(); float s = size / n; for (int j = -1; j <= n + 1; j++) for (int i = -1; i <= n + 1; i++) { int a = Math.Clamp(i, 0, n), b = Math.Clamp(j, 0, n); m.Add(new(a * s, 0, b * s), new(0, 1, 0), new(1, 0, 0, 1), default, new(a != i || b != j ? 1 : 0, 0, 0, 1)); }
