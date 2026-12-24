@@ -17,6 +17,8 @@ public sealed class VoiceBank
     public Voice? Take(string kind, string call) { if (!_all.TryGetValue(kind, out var l)) return null; var v = l.FirstOrDefault(v => v.Has(call) && !_used.Contains(v) && Fits(v)); if (v != null) _used.Add(v); return v; }
     /// <summary>Un chant d'automne ne s'entend qu'à l'automne et en hiver ; les chants de printemps, l'inverse.</summary>
     public bool Late; bool Fits(Voice v) => v.Season == "" ? !Late || !_all.Values.Any(l => l.Contains(v) && l.Any(o => o.Season == "automne")) : Late; /* cris de secours des espèces présentes */ public IEnumerable<string> Files(HashSet<string> here) => _all.Where(k => here.Contains(k.Key)).SelectMany(k => k.Value).SelectMany(v => v.Calls.Where(c => c.Key is not "chant" and not "tambour").Select(c => c.Value[0].File));
-    /// <summary>Une voix de l'espèce pour un cri que l'individu n'a pas lui-même : même espèce, même sens, autre oiseau.</summary>
-    public Voice? Any(string kind, string call) => _all.TryGetValue(kind, out var l) ? l.FirstOrDefault(v => v.Has(call) && !_used.Contains(v)) ?? l.FirstOrDefault(v => v.Has(call)) : null;
+    /// <summary>Reste-t-il pour ce cri un enregistrement que personne ne porte ? Un oiseau enregistré ne devient jamais la voix de deux individus : quand il n'y en a plus, les suivants se taisent.</summary>
+    public bool Free(string kind, string call) => _all.TryGetValue(kind, out var l) && l.Any(v => v.Has(call) && !_used.Contains(v));
+    /// <summary>Donne pour toute la matinée un enregistrement encore libre à un individu qui n'a pas lui-même ce cri.</summary>
+    public Voice? Lend(string kind, string call) { var v = _all.TryGetValue(kind, out var l) ? l.FirstOrDefault(v => v.Has(call) && !_used.Contains(v)) : null; if (v != null) _used.Add(v); return v; }
 }

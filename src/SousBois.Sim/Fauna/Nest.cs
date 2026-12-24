@@ -6,8 +6,8 @@ public sealed class Nest
 {
     /// <summary>Rayon de la coupe et hauteur du rebord au-dessus du fond, en mètres.</summary>
     public const float Cup = .050f, Lip = .052f;
-    public readonly Spot At; public readonly Vector3 P; public readonly float Az; public readonly List<Bird> Chicks = []; public readonly List<Bird> Parents = []; readonly Aviary A; readonly Random R; readonly float[] _rise = new float[4], _late = new float[4], _need = new float[4], _side = new float[4]; float _clock, _call, _wait, _hush; bool _up; public int Fed;
-    Nest(Aviary a, Spot at, float az, int seed) { A = a; At = at; P = at.P; Az = az; R = new(seed); }
+    public readonly Spot At; public readonly Vector3 P; public readonly float Az; public readonly List<Bird> Chicks = []; public readonly List<Bird> Parents = []; readonly Voice? _cry; readonly int _loud; readonly Aviary A; readonly Random R; readonly float[] _rise = new float[4], _late = new float[4], _need = new float[4], _side = new float[4]; float _clock, _call, _wait, _hush; bool _up; public int Fed;
+    Nest(Aviary a, Spot at, float az, int seed) { A = a; At = at; P = at.P; Az = az; R = new(seed); _cry = a.Bank.Lend("merle", "jeune"); _loud = seed & 3; }
     float Rnd(float a, float b) => a + (b - a) * R.NextSingle();
 
     /// <summary>La fourche d'un arbuste, à hauteur d'homme, à demi cachée par le feuillage quand on passe sur le sentier.</summary>
@@ -41,8 +41,8 @@ public sealed class Nest
         {
             var c = Chicks[i]; _need[i] = MathF.Min(1, _need[i] + dt / 300); float to = up && _clock > _late[i] ? .55f + .45f * _need[i] : 0; _rise[i] += (to - _rise[i]) * (1 - MathF.Exp(-dt * (to > _rise[i] ? 11 : 4))); float r = _rise[i], b = MathF.Sin(_clock * 6.2f + i * 1.7f), t = r * r; c.At = At with { P = c.At.P }; c.Pos = c.At.P + new Vector3(0, -.004f + .021f * r + .0006f * b, 0);
             c.Pitch = .12f + .70f * r; c.HeadPitch = .22f + .20f * r + t * .05f * MathF.Sin(_clock * 43 + i); c.HeadYaw = _side[i] * .5f * (1 - r) + t * .10f * MathF.Sin(_clock * 37 + i * 2); c.HeadRoll = _side[i] * .2f * (1 - r); c.Puff = .35f + .10f * b; c.Crouch = 0; c.Droop = .25f * r; float open = Relief.Smoothstep(.30f, .62f, r) * (.92f + .10f * MathF.Sin(_clock * 13 + i * 3)); c.Beak += (open - c.Beak) * (1 - MathF.Exp(-dt * 22)); c.Doing = r > .4f ? "bec ouvert" : still ? "tapi" : "dort"; c.Blink = r > .2f ? 0 : still ? 0 : MathF.Sin(_clock * .21f + i * 2.1f) > -.2f ? 1 : 0;
-            if (R.NextSingle() < dt * .05f) _side[i] = Rnd(-1, 1);
+            if (R.NextSingle() < dt * .05f) _side[i] = Rnd(-1, 1); c.Turn(dt);
         }
-        if (up && (_call -= dt) < 0) { _call = Rnd(.25f, .8f); var p = A.Bank.Any("merle", "jeune")?.Next("jeune", R); if (p != null) A.F.Emit(Chicks[R.Next(4)], "merle", "jeune", P, .35f, p); }
+        if (up && (_call -= dt) < 0) { _call = Rnd(.25f, .8f); if (_cry?.Next("jeune", R) is { } p) A.F.Emit(Chicks[_loud], "merle", "jeune", P, .35f, p); } // un seul oiseau enregistré : un seul des quatre donne de la voix
     }
 }

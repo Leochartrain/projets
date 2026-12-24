@@ -86,7 +86,7 @@ public sealed class Vixen : Mammal
     /// <summary>En janvier, saison du rut, le renard aboie par courtes séries.</summary>
     public override string? Speaks => F.Season == Season.Winter ? "renard" : null;
     enum A { Guard, Groom, Hunt, Return, Alert, Slip } A _a = A.Guard; float _t; Vector2 _seat; float _bark;
-    public Vixen(Fauna f, BeastModel m, Den d, int seed) : base(f, "renarde", m, Species4.Fox, S, d.P, seed, seed) { _d = d; if (f.Season == Season.Winter) _voice = f.Bank.Any("renard", "alarme"); _next = Rnd(30, 150); d.Mother = this; _seat = Around(d.P, 2.2f, 4.5f); P = _seat; Yaw = YawTo(d.P - P); Q.Teleport(P, Yaw); _t = Rnd(120, 260); Accel = 2.2f; Wide = .18f; Turn = 3.4f; if (d.Cubs != null && R.NextSingle() < .7f) { Gone = true; _hide = Around(P, 34, 55); P = _hide; _t = Rnd(150, 420); } }
+    public Vixen(Fauna f, BeastModel m, Den d, int seed) : base(f, "renarde", m, Species4.Fox, S, d.P, seed, seed) { _d = d; if (f.Season == Season.Winter) _voice = f.Bank.Lend("renard", "alarme"); _next = Rnd(30, 150); d.Mother = this; _seat = Around(d.P, 2.2f, 4.5f); P = _seat; Yaw = YawTo(d.P - P); Q.Teleport(P, Yaw); _t = Rnd(120, 260); Accel = 2.2f; Wide = .18f; Turn = 3.4f; if (d.Cubs != null && R.NextSingle() < .7f) { Gone = true; _hide = Around(P, 34, 55); P = _hide; _t = Rnd(150, 420); } }
     protected override void OnCry(Cry c) { float d = Vector3.Distance(c.P, Pos); if (c.Call == "alarme" && d < 40) { Mind.Alarm(.45f, c.P); Hear(c.P, 5); } else if (d < 20) Hear(c.P, 1.5f); }
     protected override void Think(float dt)
     {

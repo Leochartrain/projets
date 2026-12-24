@@ -20,6 +20,7 @@ public sealed class Stem
     public readonly Plant T; public readonly Tree M; public readonly Bough[] Boughs; public Vector2 At => new(T.X, T.Z);
     public Stem(Plant t, Tree m) { T = t; M = m; Boughs = [.. m.Boughs.Select((b, i) => new Bough(this, b, i))]; }
     public Vector3 World(Vector3 v) { float c = MathF.Cos(T.Yaw) * T.Scale, s = MathF.Sin(T.Yaw) * T.Scale; return new(T.X + c * v.X + s * v.Z, T.Y + v.Y * T.Scale, T.Z - s * v.X + c * v.Z); }
+    public Vector3 Local(Vector3 w) { float k = 1 / (T.Scale * T.Scale), c = MathF.Cos(T.Yaw) * T.Scale * k, s = MathF.Sin(T.Yaw) * T.Scale * k, x = w.X - T.X, z = w.Z - T.Z; return new(c * x - s * z, (w.Y - T.Y) / T.Scale, s * x + c * z); }
     /// <summary>Axe et rayon de l'écorce à la hauteur h (mètres au-dessus du pied), dans la direction az du monde.</summary>
     public Vector3 Axis(float h) => World(M.Bole(h / T.Scale).C); public float Bark(float h, float az) => M.Bark(h / T.Scale, az + T.Yaw) * T.Scale; public float Radius(float h) => MathF.Max(.02f, M.Bole(h / T.Scale).R * T.Scale); public float Top => M.TrunkTop * T.Scale; public float SwayAt(float h) { float q = h / T.Scale / M.Height; return q * q; }
     /// <summary>Hauteur du sol au pied, mesurée dans le repère du tronc.</summary>

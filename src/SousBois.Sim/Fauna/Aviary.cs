@@ -5,7 +5,7 @@ namespace SousBois.Sim;
 public sealed class Aviary
 {
     public sealed record Bole(Plant T, Tree M, float Low, float Top, float R);
-    public readonly Fauna F; public readonly List<Bird> Birds = []; public readonly VoiceBank Bank; public Owl? Owl; public Nest? Nest; public Hollow? Hollow; readonly Dictionary<(int, int), List<(Plant P, Tree M)>> _cells = []; /* gros troncs de toute la forêt, pour les grands voyageurs */ readonly (Plant P, Tree M)[] _big; readonly Random R; readonly Func<string, BirdModel> _model; const float Cell = 8;
+    public readonly Fauna F; public readonly List<Bird> Birds = []; public readonly VoiceBank Bank; public Owl? Owl; public Nest? Nest; public Hollow? Hollow; public Band? Band; readonly Dictionary<(int, int), List<(Plant P, Tree M)>> _cells = []; /* gros troncs de toute la forêt, pour les grands voyageurs */ readonly (Plant P, Tree M)[] _big; readonly Random R; readonly Func<string, BirdModel> _model; const float Cell = 8;
 
     public Aviary(Fauna f, Func<string, BirdModel> model, VoiceBank bank, int seed)
     {
@@ -29,6 +29,9 @@ public sealed class Aviary
         Bird New(BirdKind k, string skin, bool male, bool child, Vector2 home) { var b = new Bird(this, k, skin, _model(skin), male, child, home, R.Next()); Birds.Add(b); return b; }
         Nest = Nest.Build(this, R.Next()); Hollow = Hollow.Settle(this); Add(BirdKind.Robin, 4, 3, 2, 3, 14); Add(BirdKind.Blackbird, 2, 2, 2, 5, 18); Add(BirdKind.Thrush, 2, 1, 0, 8, 24); Add(BirdKind.Wren, 3, 1, 0, 3, 12); Add(BirdKind.Chaffinch, 4, 2, 0, 4, 20); Add(BirdKind.Blackcap, 3, 1, 0, 5, 16); Add(BirdKind.Chiffchaff, 3, 1, 0, 5, 20); Add(BirdKind.GreatTit, 3, 3, summer ? 4 : 0, 3, 16); Add(BirdKind.BlueTit, 2, 2, 0, 3, 16); Add(BirdKind.MarshTit, 1, 1, 0, 4, 12); Add(BirdKind.Nuthatch, 2, 1, 0, 3, 14); Add(BirdKind.Woodpecker, 1, 1, 0, 8, 22); Add(BirdKind.Jay, 1, 1, 0, 14, 28); Add(BirdKind.Pigeon, 2, 1, 0, 10, 28); Add(BirdKind.Cuckoo, 1, 0, 0, 30, 36); Add(BirdKind.Hawk, 1, 0, 0, 28, 36); Add(BirdKind.Black, 1, 1, 0, 12, 34); Add(BirdKind.Green, 1, 1, 0, 6, 34); if (spring) Hollow?.Brood(R);
         Owl = Owl.Settle(this, R);
+        Add(BirdKind.Treecreeper, 2, 2, 0, 4, 18); Add(BirdKind.Firecrest, 2, 2, 0, 3, 14); Add(BirdKind.Crow, 1, 1, 0, 20, 34);
+        // la bande de mésanges à longue queue : une nichée tout juste sortie au printemps, la famille en été, une douzaine d'oiseaux ensuite
+        { var b = Band = new(this, R.Next()); void Join(string skin, bool child) { var o = New(BirdKind.LongTail, skin, false, child, b.At); o.Band = b; if (child) b.Young.Add(o); else b.Flock.Add(o); if (!child && skin == "orite") o.Voice = Bank.Take("longuequeue", "cri"); } if (spring) { b.Rails.AddRange(Band.Seats(F, 7)); b.Rail = b.Rails.FirstOrDefault(); if (b.Rail != null) b.Line.Clear(); } for (int i = 0; i < (spring ? 3 : summer ? 2 : 11); i++) Join("orite", false); if (summer) for (int i = 0; i < 7; i++) Join("orite_jeune", false); if (b.Rail is { } rail) { for (int i = 0; i < 7; i++) Join("orite_jeune", true); b.Line.AddRange(b.Young); b.Young[R.Next(7)].Back = b.Young[R.Next(7)].Back = true; foreach (var c in b.Young) c.Alight(); foreach (var o in b.Flock) { o.Home = new(rail.P.X, rail.P.Z); o.Put(Perch(o, o.Home, 9, 1, 10) ?? o.At); } } }
     }
     float Light(Vector2 p) => F.Cover.SkyAt(new(p.X, F.Relief.Height(p.X, p.Y) + .6f, p.Y));
     /// <summary>Centres de territoires écartés les uns des autres, le long du sentier.</summary>
@@ -44,13 +47,25 @@ public sealed class Aviary
     /// <summary>Une branche à la bonne hauteur et à la bonne grosseur ; un poste de chant est choisi en vue.</summary>
     public Spot? Perch(Bird b, Vector2 c, float r, float low, float high, bool post = false)
     {
-        Spot? best = null; float top = -1e9f; for (int k = 0; k < 40; k++)
+        Spot? best = null; float top = -1e9f, thick = 0; for (int k = 0; k < 40; k++)
         {
             if (Near(c, r) is not { } q) continue; var l = q.M.Roosts; if (l.Length == 0) continue; var o = l[R.Next(l.Length)]; var p = World(q.P, o.P); float h = p.Y - F.Relief.Height(p.X, p.Z); if (h < low || h > high || o.R * q.P.Scale > b.K.Toe * 1.6f || !Relief.Inside(p.X, p.Z, 12)) continue;
-            float s = -Vector2.Distance(new(p.X, p.Z), c) / MathF.Max(r, 1) * .5f + Rnd(0, .5f) - o.Sway * 2; if (post) s += (h - low) / MathF.Max(1, high - low) * .5f + F.Cover.SkyAt(p) * 2 + F.Cover.SunAt(p) * .8f; if (s > top) { top = s; var d = Turn(q.P, o.Dir); best = new(p, Vector3.Normalize(Vector3.UnitY - d * d.Y * .6f), d, o.Sway, o.Phase, new(q.P.X, q.P.Y, q.P.Z)); }
+            float s = -Vector2.Distance(new(p.X, p.Z), c) / MathF.Max(r, 1) * .5f + Rnd(0, .5f) - o.Sway * 2 + (b.K == BirdKind.Firecrest && q.P.Kind == Species.Holly ? .6f : 0); if (post) s += (h - low) / MathF.Max(1, high - low) * .5f + F.Cover.SkyAt(p) * 2 + F.Cover.SunAt(p) * .8f; if (s > top) { top = s; var d = Turn(q.P, o.Dir); best = new(p, Vector3.Normalize(Vector3.UnitY - d * d.Y * .6f), d, o.Sway, o.Phase, new(q.P.X, q.P.Y, q.P.Z)); thick = o.R * q.P.Scale * .92f; }
+        }
+        if (best is { } on && !post && b.K.Hang > R.NextSingle()) { var up = Vector3.Normalize(Vector3.UnitY - on.Dir * on.Dir.Y); var side = Vector3.Normalize(Vector3.Cross(on.Dir, up)); var down = Vector3.Normalize(-up + side * Rnd(-1.2f, 1.2f)); best = on with { P = on.P - up * thick + down * thick, Up = down }; } // pendu sous le rameau
+        return best;
+    }
+    readonly Dictionary<Tree, Tree.Roost[]> _crest = []; /// <summary>Un perchoir à la cime d'un grand arbre, à ciel ouvert.</summary>
+    public Spot? Treetop(Bird b, Vector2 c, float r)
+    {
+        Spot? best = null; float top = -1e9f; for (int k = 0; k < 260; k++)
+        {
+            var q = _big[R.Next(_big.Length)]; float d = Vector2.Distance(new(q.P.X, q.P.Z), c); if (d > r || q.P.H < b.K.PostLow) continue; if (!_crest.TryGetValue(q.M, out var l)) _crest[q.M] = l = [.. q.M.Roosts.Where(o => o.R < .03f).OrderByDescending(o => o.P.Y).Take(12)]; if (l.Length == 0) continue; var o = l[R.Next(l.Length)]; var p = World(q.P, o.P); float s = (p.Y - F.Relief.Height(p.X, p.Z)) * .05f + F.Cover.SkyAt(p) * 1.5f + Rnd(0, .6f) - d / r * .4f - o.Sway; if (s <= top) continue; top = s; var dir = Turn(q.P, o.Dir); best = new(p, Vector3.Normalize(Vector3.UnitY - dir * dir.Y * .6f), dir, o.Sway, o.Phase, new(q.P.X, q.P.Y, q.P.Z));
         }
         return best;
     }
+    /// <summary>Perchoirs disponibles autour d'un point, entre deux hauteurs : de quoi nourrir une bande.</summary>
+    public int Room(Vector2 c, float low, float high) { int n = 0; var (i, j) = Key(c.X, c.Y); for (int a = -1; a <= 1; a++) for (int e = -1; e <= 1; e++) if (_cells.TryGetValue((i + a, j + e), out var l)) foreach (var q in l) if (Vector2.Distance(new(q.P.X, q.P.Z), c) < 6) foreach (var o in q.M.Roosts) { float h = o.P.Y * q.P.Scale; if (h > low && h < high && o.R * q.P.Scale < .014f) n++; } return n; }
     public Spot OnGround(Vector2 p, float yaw) { for (int k = 0; k < 8 && F.Clear(p.X, p.Y, .1f) > 0; k++) p += new Vector2(Rnd(-1, 1), Rnd(-1, 1)); return new(new(p.X, F.Relief.Height(p.X, p.Y) + .004f, p.Y), Vector3.UnitY, Vector3.Zero); }
     /// <summary>Le rouge-gorge suit ce qui remue la terre : un sanglier qui vermille, ou un promeneur devenu immobile. Il se pose à quelques mètres.</summary>
     public Vector2? Follow(Bird b)
@@ -75,10 +90,18 @@ public sealed class Aviary
                 (Plant P, Tree M) q; if (b.K.Roams) q = _big[R.Next(_big.Length)]; else if (Near(Vector2.Lerp(at, b.Home, .4f), b.K.Territory * .5f) is { } n) q = n; else continue; if (q.P.R < (b.K.Roams ? .15f : .11f) || q.M.CrownBase * q.P.Scale + 5 < lo + 1.5f) continue; var p = new Vector2(q.P.X, q.P.Z); float d = Vector2.Distance(p, at); if (d < 3 || b.K.Roams && d is < 16 or > 78) continue; var dir = (p - at) / d;
                 float s = Rnd(0, 1) + MathF.Min(q.P.R, .4f) * (b.K.Roams ? 2.2f : .8f) + (MathF.Abs(b.Up.Y) < .5f ? .9f * Vector2.Dot(dir, new(b.Up.X, b.Up.Z)) : 0); if (F.Walker.Present) s -= MathF.Max(0, 1 - Vector2.Distance(p, w) / (b.K.Flight * 1.7f)) * 4; if (toward is { } g) { var t = new Vector2(g.X, g.Z); s -= MathF.Max(0, Vector2.Distance(p, t) - near) * .10f + (Vector2.Distance(p, t) < 6 ? 5 : 0); } if (s > top1) { top1 = s; best = q; }
             }
-            if (best is not { } c1) return null; float roof = MathF.Min(hi, c1.M.CrownBase * c1.P.Scale + (post ? 5 : 2)); lo = MathF.Min(lo, roof - 1.5f); float u = R.NextSingle(); var o = at - new Vector2(c1.P.X, c1.P.Z); return (new(c1.P, c1.M, MathF.Max(.5f, lo * .8f), roof, c1.P.R), lo + (roof - lo) * (post ? MathF.Sqrt(u) : b.K.Roams ? u * u : u), MathF.Atan2(o.Y, o.X) + Rnd(-.8f, .8f));
+            if (best is not { } c1) return null; float roof = MathF.Min(hi, c1.M.CrownBase * c1.P.Scale + (post ? 5 : 2)), soil = Foot(c1.P); lo = MathF.Max(MathF.Min(lo, roof - 1.5f), soil + .7f); roof = MathF.Max(roof, lo + 1); float u = R.NextSingle(); var o = at - new Vector2(c1.P.X, c1.P.Z); return (new(c1.P, c1.M, MathF.Max(soil + .5f, lo * .8f), roof, c1.P.R), lo + (roof - lo) * (post ? MathF.Sqrt(u) : b.K.Roams ? u * u : u), MathF.Atan2(o.Y, o.X) + Rnd(-.8f, .8f));
         }
-        var c = Vector2.Lerp(new(b.Pos.X, b.Pos.Z), b.Home, .4f); for (int k = 0; k < 30; k++) { if (Near(c, b.K.Territory * .5f) is not { } q || q.P.R < .11f) continue; float top = MathF.Min(b.K.High, q.M.CrownBase * q.P.Scale + 5), low = MathF.Max(1.2f, b.K.Low * .4f); if (top < low + 2) continue; return (new(q.P, q.M, low, top, q.P.R), Rnd(MathF.Max(low, b.K.Low), top), Rnd(0, MathF.Tau)); } return null;
+        if (b.K.Creep) // un arbre voisin, un chêne de préférence, abordé tout en bas
+        {
+            (Plant P, Tree M)? best = null; float top1 = -1e9f; for (int k = 0; k < 44; k++) { if (Near(Vector2.Lerp(at, b.Home, .35f), b.K.Territory * .5f) is not { } q || q.P.R < .11f || q.M.CrownBase * q.P.Scale < 2) continue; var p = new Vector2(q.P.X, q.P.Z); float d = Vector2.Distance(p, at); if (d < 2.5f) continue; float s = Rnd(0, 1) + (q.P.Kind == Species.Oak ? .9f : 0) + MathF.Min(q.P.R, .4f) * 1.5f - d * .04f; if (F.Walker.Present) s -= MathF.Max(0, 1 - Vector2.Distance(p, new(F.Walker.P.X, F.Walker.P.Z)) / (b.K.Flight * 1.7f)) * 4; if (s > top1) { top1 = s; best = q; } }
+            if (best is not { } t) return null; var o = at - new Vector2(t.P.X, t.P.Z); float az = MathF.Atan2(o.Y, o.X) + Rnd(-.8f, .8f); return (new(t.P, t.M, .3f, MathF.Min(b.K.High, t.M.CrownBase * t.P.Scale + 4), t.P.R), Foot(t.P, az) + Rnd(.4f, 1.3f), az);
+        }
+        var c = Vector2.Lerp(new(b.Pos.X, b.Pos.Z), b.Home, .4f); for (int k = 0; k < 30; k++) { if (Near(c, b.K.Territory * .5f) is not { } q || q.P.R < .11f) continue; float top = MathF.Min(b.K.High, q.M.CrownBase * q.P.Scale + 5), low = MathF.Max(MathF.Max(1.2f, b.K.Low * .4f), Foot(q.P) + .8f); if (top < low + 2) continue; return (new(q.P, q.M, low, top, q.P.R), Rnd(MathF.Max(low, b.K.Low), top), Rnd(0, MathF.Tau)); } return null;
     }
+    /// <summary>Hauteur du sol contre l'écorce, au-dessus de la base de l'arbre : dans une pente, les troncs sont enfoncés et le sol monte plus haut du côté amont.</summary>
+    public float Foot(Plant t, float az) { float r = t.R * 1.1f + .07f; return MathF.Max(0, F.Relief.Height(t.X + MathF.Cos(az) * r, t.Z + MathF.Sin(az) * r) - t.Y); }
+    float Foot(Plant t) { float m = 0; for (int k = 0; k < 8; k++) m = MathF.Max(m, Foot(t, k * MathF.Tau / 8)); return m; }
     /// <summary>Point de l'écorce à la hauteur y, dans la direction az ; h : cap sur le tronc (0 vers le haut).</summary>
     public Spot OnBark(Bole b, float y, float az, float h)
     {
@@ -92,12 +115,12 @@ public sealed class Aviary
     {
         /* quitte l'écorce et y revient de face : from et onto sont les normales des troncs */ from *= MathF.Min(3, l * .16f); onto *= MathF.Min(3, l * .16f); int tries = l > 24 ? 14 : 6; var d = (b - a) / l; var side = Vector3.Normalize(Vector3.Cross(d, Vector3.UnitY) + new Vector3(1e-4f, 0, 0)); (Vector3, Vector3) best = default; float top = 1e9f; for (int i = 0; i < tries; i++)
         {
-            float s = i == 0 ? 0 : (i % 2 == 0 ? 1 : -1) * (.5f + i * .28f) * MathF.Min(1, l / 6), v = k == BirdKind.Hawk ? -.25f : -.06f; var p1 = a + from + d * (l * .33f) + side * s * 1.3f + Vector3.UnitY * (l * v * .6f + MathF.Min(.2f, l * .1f)); var p2 = a + onto + d * (l * .70f) + side * s * 1.1f + Vector3.UnitY * (l * v); float c = MathF.Abs(s) * .1f; int n = Math.Max(4, (int)(l / .8f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float g = F.Relief.Height(p.X, p.Z); if (p.Y < g + .15f && u is > .12f and < .88f) c += .4f; if (u is > .06f and < .94f) c += F.Clear(p.X, p.Z, .18f) * 2; }
+            float s = i == 0 ? 0 : (i % 2 == 0 ? 1 : -1) * (.5f + i * .28f) * MathF.Min(1, l / 6), v = k == BirdKind.Hawk ? -.25f : k.Over ? MathF.Min(.26f, 9 / l) : -.06f; var p1 = a + from + d * (l * .33f) + side * s * 1.3f + Vector3.UnitY * (l * v * .6f + MathF.Min(.2f, l * .1f)); var p2 = a + onto + d * (l * .70f) + side * s * 1.1f + Vector3.UnitY * (l * v); float c = MathF.Abs(s) * .1f; int n = Math.Max(4, (int)(l / .8f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float g = F.Relief.Height(p.X, p.Z); if (p.Y < g + .15f && u is > .12f and < .88f) c += .4f; if (u is > .06f and < .94f) c += F.Clear(p.X, p.Z, .18f) * 2; }
             if (c < top) { top = c; best = (p1, p2); } if (c < .2f) break;
         }
-        for (int i = 0; i < 5; i++)   // le vol passe au-dessus des bosses, jamais au travers
+        float low = .14f + .07f * MathF.Max(0, 10 - k.Flap); for (int i = 0; i < 5; i++)   // le vol passe au-dessus des bosses, jamais au travers ; un grand oiseau garde la place de battre des ailes
         {
-            var (p1, p2) = best; float deep = 0, at = .5f; int n = Math.Max(6, (int)(l / .6f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float need = F.Relief.Height(p.X, p.Z) + .14f * MathF.Min(1, 2.2f * MathF.Sin(MathF.PI * u)) - p.Y; if (need > deep) { deep = need; at = u; } }
+            var (p1, p2) = best; float deep = 0, at = .5f; int n = Math.Max(6, (int)(l / .6f)); for (int j = 1; j < n; j++) { float u = j / (float)n, w = 1 - u; var p = a * (w * w * w) + p1 * (3 * w * w * u) + p2 * (3 * w * u * u) + b * (u * u * u); float need = F.Relief.Height(p.X, p.Z) + low * MathF.Min(1, 2.2f * MathF.Sin(MathF.PI * u)) - p.Y; if (need > deep) { deep = need; at = u; } }
             if (deep < .01f) break; best = (p1 + Vector3.UnitY * (deep * (at < .5f ? 2.0f : .9f)), p2 + Vector3.UnitY * (deep * (at < .5f ? .9f : 2.0f)));
         }
         return best;
@@ -105,7 +128,7 @@ public sealed class Aviary
 
     float _mob = 60; public void Step(float dt)
     {
-        Nest?.Step(dt); Hollow?.Step(dt); foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 150 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && b.Doing == "chasse" && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
+        Nest?.Step(dt); Hollow?.Step(dt); Band?.Step(dt); foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 150 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && b.Doing == "chasse" && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
         if (Owl != null) { Owl.Step(dt); _mob -= dt; if (_mob < 0) { _mob = 1; foreach (var b in Birds) if (b.K.Mobs && !b.Child && !b.Busy && Vector3.Distance(b.Pos, Owl.Pos) < 7 && R.NextSingle() < .12f) { _mob = Rnd(500, 1000); F.Emit(b, b.K.Name, "houspille", b.Pos, .8f); b.Alarm(); Owl.Mobbed = Rnd(60, 160); break; } } }
     }
 }

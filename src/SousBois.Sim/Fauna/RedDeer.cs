@@ -7,7 +7,7 @@ public sealed class Stag : Mammal
 {
     public static readonly Senses S = new(52, 150, 80, 130, Trail: .50f); enum A { Stand, Bell, Walk, Court, Rest, Watch, Leave, Flee } A _a = A.Stand, _back = A.Stand; float _t, _gap, _said = 99; bool _sent; Phrase? _say; Roe? _hind; readonly Vector2 _home; readonly Voice? _voice; public readonly List<Roe> Hinds = [];
     public override string? Speaks => "cerf";
-    public Stag(Fauna f, BeastModel m, Vector2 home, int seed) : base(f, "cerf", m, Species4.Stag, S, home, seed, seed) { _home = home; _voice = f.Bank.Any("cerf", "cri"); _t = Rnd(10, 40); _gap = Rnd(12, 45); Accel = 1.2f; Wide = .5f; Turn = 1.9f; }
+    public Stag(Fauna f, BeastModel m, Vector2 home, int seed) : base(f, "cerf", m, Species4.Stag, S, home, seed, seed) { _home = home; _voice = f.Bank.Lend("cerf", "cri"); _t = Rnd(10, 40); _gap = Rnd(12, 45); Accel = 1.2f; Wide = .5f; Turn = 1.9f; }
     protected override void OnCry(Cry c) { float d = Vector3.Distance(c.P, Pos); if (c.Call == "fuite" && d < 60) { Mind.Alarm(.75f, c.P); Hear(c.P, 5); } else if (c.Call == "alarme" && d < 45) { Mind.Alarm(.34f, c.P); Hear(c.P, 4); } }
     protected override void Think(float dt)
     {

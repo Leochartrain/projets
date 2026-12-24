@@ -33,7 +33,7 @@ public class WoodpeckerTests
     [Fact] public void Au_printemps_la_loge_ne_change_jamais_d_arbre() { var at = Enum.GetValues<Season>().Select(s => Site.Of(s).Morning(5).Birds.Hollow!).Select(h => (h.T.At, h.H)).Distinct().ToArray(); Assert.Single(at); }
     [Fact] public void Chacun_n_a_que_les_cris_de_son_espece_et_de_son_sexe()
     {
-        var said = new HashSet<string>(); foreach (var s in new[] { Season.Spring, Season.Winter }) { var f = Site.Of(s).Morning(12); f.Heard += c => { if (c.Who is Bird { K.Pic: true } b && c.Say != null) { said.Add($"{b.Skin} {c.Call}"); Assert.StartsWith(b.K.Name, c.Say.File); } }; Site.Live(f, 1500); }
+        var said = new HashSet<string>(); foreach (var (s, seed) in new[] { (Season.Spring, 12), (Season.Spring, 13), (Season.Winter, 12) }) { var f = Site.Of(s).Morning(seed); f.Heard += c => { if (c.Who is Bird { K.Pic: true } b && c.Say != null) { said.Add($"{b.Skin} {c.Call}"); Assert.StartsWith(b.K.Name, c.Say.File); } }; Site.Live(f, 1300); }
         Assert.Contains("picnoir chant", said); Assert.Contains("picnoire tambour", said); Assert.Contains("picvert chant", said); Assert.DoesNotContain("picnoir tambour", said); Assert.DoesNotContain("picverte chant", said); Assert.DoesNotContain("picvert tambour", said); Assert.Contains("picnoir cri", said);
     }
     [Fact] public void Le_pic_vert_fouille_un_sol_degage_puis_file_derriere_un_tronc()
@@ -45,6 +45,6 @@ public class WoodpeckerTests
     }
     [Fact] public void Un_pic_inquiet_tourne_derriere_son_tronc()
     {
-        var f = Site.Of(Season.Winter).Morning(8); int hidden = 0, all = 0; foreach (var name in new[] { "picnoir", "picvert", "epeiche" }) { var b = Get(f, name); for (int i = 0; i < 20000 && !(b.OnBark && b.Doing == "grimpe"); i++) f.Step(1 / 30f); if (!b.OnBark) continue; var w = b.Pos + b.Up * (b.K.Flight * 1.35f); w.Y = f.Relief.Height(w.X, w.Z) + 1.65f; for (int i = 0; i < 360 && b.OnBark; i++) { f.Walker = new() { Present = true, P = w, Speed = .5f, Noise = .4f }; f.Step(1 / 30f); } if (!b.OnBark) continue; all++; if (Vector3.Dot(Vector3.Normalize(w - b.Pos), b.Up) < .35f) hidden++; } Assert.True(all == 0 || hidden == all, $"{hidden} cachés sur {all}");
+        int hidden = 0, all = 0; foreach (int seed in new[] { 5, 8 }) { var f = Site.Of(Season.Winter).Morning(seed); foreach (var name in new[] { "picnoir", "picvert", "epeiche" }) { var b = Get(f, name); bool worried = false; for (int i = 0; i < 20000 && !(b.OnBark && b.Doing == "grimpe"); i++) f.Step(1 / 30f); if (!b.OnBark) continue; var w = b.Pos + b.Up * (b.K.Flight * 1.35f); w.Y = f.Relief.Height(w.X, w.Z) + 1.65f; for (int i = 0; i < 360 && b.OnBark; i++) { f.Walker = new() { Present = true, P = w, Speed = .5f, Noise = .4f }; f.Step(1 / 30f); worried |= b.Mind.Mood >= Mood.Vigilant; } f.Walker = default; if (!b.OnBark || !worried) continue; all++; if (Vector3.Dot(Vector3.Normalize(w - b.Pos), b.Up) < .35f) hidden++; } } Assert.True(all >= 2 && hidden == all, $"{hidden} cachés sur {all}");
     }
 }

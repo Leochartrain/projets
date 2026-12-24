@@ -35,6 +35,12 @@ public sealed class NestView
         return m;
     }
 
+    static ArrayMesh? _grub; /// <summary>Becquée d'une petite mésange : une chenille verte pincée en travers du bec.</summary>
+    public static ArrayMesh Grub()
+    {
+        if (_grub != null) return _grub; var m = new MeshData(); const int n = 14; for (int i = 0; i <= n; i++) { float u = i / (float)n * 2 - 1; var p = new V3(u * .0058f, -.0034f * u * u + .0009f * MathF.Sin(u * 5), .0012f + .0012f * MathF.Cos(u * 4)); float e = .00085f * MathF.Sqrt(MathF.Max(.05f, 1 - u * u * u * u)) * (1 + .12f * MathF.Sin(i * 3.1f)); for (int q = 0; q <= 6; q++) { float a = q * MathF.Tau / 6; var o = new V3(0, MathF.Cos(a), MathF.Sin(a)); m.Add(p + o * e, o, new(1, 0, 0, 1), default, new(.36f, .52f - .06f * (i % 2), .20f, 1)); } if (i > 0) for (int q = 0; q < 6; q++) { int z = i * 7 + q; m.Tri(z - 7, z - 6, z); m.Tri(z - 6, z + 1, z); } }
+        return _grub = Gfx.Mesh(m, Mat);
+    }
     static ArrayMesh? _worm; /// <summary>Becquée : trois vers qui pendent de chaque côté du bec.</summary>
     public static ArrayMesh Worms()
     {
