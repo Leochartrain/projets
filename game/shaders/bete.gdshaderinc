@@ -17,7 +17,7 @@ void fragment() {
 #else
 	float root = mix(1.0, 0.78, clamp(c.a * 1.5, 0.0, 1.0) * step(0.01, fluff));
 #endif
-	float q = texture(g_noise, UV * 3.0).r; vec3 alb = c.rgb * coat.rgb; float lum = dot(alb, vec3(0.3, 0.6, 0.1)); alb = mix(alb, vec3(lum) * vec3(1.02, 0.98, 0.90), coat.a) * root; alb *= mix(1.0, 0.62, wet * (0.6 + 0.4 * q)); float rough = mix(0.86, 0.60, wet), spec = 0.30;
+	float q = texture(g_noise, UV * 3.0).r; vec3 alb = c.rgb * coat.rgb; float lum = dot(alb, vec3(0.3, 0.6, 0.1)); alb = mix(alb, vec3(lum) * vec3(1.02, 0.98, 0.90), coat.a) * root; alb *= mix(1.0, 0.62, wet * (0.6 + 0.4 * q)); float rough = mix(0.86, 0.60, wet), spec = mix(0.15, 0.34, wet);   // un pelage sec renvoie très peu : sinon un voile pâle couvre les robes sombres
 	float eye = step(0.6, v_gloss), horn = step(0.1, v_gloss) * (1.0 - eye); alb = mix(alb, c.rgb, max(eye, horn)); if (eye > 0.5) { alb = mix(alb, vec3(0.10, 0.065, 0.04), blink); rough = mix(0.07, 0.8, blink); spec = mix(0.9, 0.3, blink); } if (horn > 0.5) { rough = 0.5; spec = 0.45; }
 	float g = v_w.y - ground(v_w.xz); float ao = mix(0.55, 1.0, smoothstep(-0.02, 0.30, g)) * mix(0.62, 1.0, smoothstep(-0.9, 0.35, wn.y));
 	ALBEDO = alb; ROUGHNESS = rough; SPECULAR = spec; v_sun_f = sunlight(v_w, v_cov.r, dist); vec3 am = ambient(wn, v_cov.g); IRRADIANCE = vec4(am * ao, 1.0);
@@ -32,6 +32,6 @@ void light() {
 	float s = ATTENUATION * v_sun_f * (v_gloss > 0.1 ? 1.0 : 0.70), w = v_gloss > 0.1 ? 0.0 : 0.22, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0); ndl *= mix(1.0, ndl, w);
 	if (s > 0.0) {
 		float nv = abs(dot(NORMAL, VIEW)), rim = pow(1.0 - nv, 2.5) * pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * step(v_gloss, 0.1); DIFFUSE_LIGHT += LIGHT_COLOR * ((ndl + 1.6 * rim) * s / PI);
-		if (nl > 0.0) { vec3 h = normalize(LIGHT + VIEW); float ldh = max(dot(LIGHT, h), 0.1), ndh = max(dot(NORMAL, h), 0.0), r = max(ROUGHNESS, 0.05); SPECULAR_LIGHT += LIGHT_COLOR * (0.08 * SPECULAR_AMOUNT * ggx(ndh, r) * nl * s / (PI * ldh * ldh * (r * 4.0 + 2.0))); }
+		if (nl > 0.0) { vec3 h = normalize(LIGHT + VIEW); float ldh = max(dot(LIGHT, h), 0.1), ndh = max(dot(NORMAL, h), 0.0), r = max(ROUGHNESS, 0.05); SPECULAR_LIGHT += LIGHT_COLOR * ((v_gloss > 0.1 ? 0.08 : 0.018) * SPECULAR_AMOUNT * ggx(ndh, r) * nl * s / (PI * ldh * ldh * (r * 4.0 + 2.0))); }
 	}
 }

@@ -11,10 +11,10 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 | 0. Reconnaissance | Faite. Lieu choisi par moi : à valider |
 | 1. Fondations | Faites : relief IGN, arbres, mesures, essai de charge |
 | 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, moins bien le nez sur les fougères |
-| 3. L'hectare complet | Fait, 61 images/s de moyenne sur le sentier |
-| 4. Atmosphère et son | Voix réelles de 23 espèces. Vent, eau et pas provisoires (calculés) |
-| 5. Faune visible | 16 espèces d'oiseaux, chouette et ses jeunes, nid de merle, chevreuils et faon, sangliers et marcassins, renarde et renardeaux |
-| 6. Finition | Menu, réglages, quatre saisons. Reste l'exécutable Windows |
+| 3. L'hectare complet | Fait, sentier de 515 m. 59 images/s de moyenne, 49 pour les 1 % les plus lentes (objectif : 60 et 40) |
+| 4. Atmosphère et son | Voix réelles de 19 espèces présentes dans la forêt, 7 autres en réserve. Vent, eau et pas provisoires (calculés) |
+| 5. Faune visible | 16 espèces d'oiseaux, chouette et ses jeunes, nid de merle, chevreuils et faon, sangliers et marcassins, renarde et renardeaux, cerf au brame, biches et faon tacheté, papillons et bourdons, empreintes dans la neige |
+| 6. Finition | Menu, réglages, quatre saisons qui changent sur place, sans écran noir. Reste l'exécutable Windows |
 
 ## À juger par Léo
 
@@ -33,16 +33,18 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 ## Provisoire ou moyen
 
 - Vent, ruisseau, gouttes, ailes et pas : bruits calculés, en attendant les fichiers à télécharger à la main.
-- Voix introuvables sous licence libre : chevreuil, sanglier, écureuil. Ils restent muets. Peu d'individus pour le tambourinage du pic épeiche (un), le ramier, l'épervier.
+- Voix introuvables sous licence libre : chevreuil et sanglier restent muets. Peu d'individus pour le tambourinage du pic épeiche (un), le ramier, l'épervier.
 - Distances de fuite : les études donnent des moyennes toutes espèces confondues, pas une valeur par espèce. Les miennes sont des estimations.
 - Un faon né avant le 5 mai et de jeunes hulottes déjà branchées à cette date sont précoces, mais possibles.
+- Le cerf ouvre à peine la bouche quand il brame : son modèle n'a pas d'intérieur de gueule.
+- À moins de 4 m, l'œil et le groin du sanglier restent simplifiés.
 - Le modèle du rouge-gorge, base de tous les petits oiseaux : origine à vérifier.
 - Les fiches d'éthologie ont été écrites après le code, contrairement au brief.
 
 ## Ensuite
 
-1. Fougères, ruisseau, nappe de jacinthes (voir `ART_BIBLE.md`).
-2. Papillons, bourdons, écureuil roux, cerf au brame en automne.
+1. Écureuil roux (modèle à trouver), pics noir et vert, mésanges à longue queue, grimpereau.
+2. Nappe de jacinthes au loin, jeunes arbres, flocons plus visibles (voir `ART_BIBLE.md`).
 3. Éthologie : 200 matinées comparées aux fiches.
 4. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 5. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).
