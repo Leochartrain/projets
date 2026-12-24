@@ -1,6 +1,6 @@
+using SousBois.Sim;
 namespace SousBois;
 
-public enum Season { Spring, Summer, Autumn, Winter }
 /// <summary>Ce que chaque saison change à l'image.</summary>
 public static class Seasons
 {

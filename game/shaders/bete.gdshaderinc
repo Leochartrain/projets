@@ -29,7 +29,7 @@ void fragment() {
 }
 float ggx(float ndh, float r) { float a = r * r; a *= a; float d = ndh * ndh * (a - 1.0) + 1.0; return a / (d * d); }
 void light() {
-	float s = ATTENUATION * v_sun_f, w = v_gloss > 0.1 ? 0.0 : 0.22, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0); ndl *= mix(1.0, ndl, w);
+	float s = ATTENUATION * v_sun_f * (v_gloss > 0.1 ? 1.0 : 0.70), w = v_gloss > 0.1 ? 0.0 : 0.22, nl = dot(NORMAL, LIGHT), ndl = max((nl + w) / (1.0 + w), 0.0); ndl *= mix(1.0, ndl, w);
 	if (s > 0.0) {
 		float nv = abs(dot(NORMAL, VIEW)), rim = pow(1.0 - nv, 2.5) * pow(max(dot(-LIGHT, VIEW), 0.0), 3.0) * step(v_gloss, 0.1); DIFFUSE_LIGHT += LIGHT_COLOR * ((ndl + 1.6 * rim) * s / PI);
 		if (nl > 0.0) { vec3 h = normalize(LIGHT + VIEW); float ldh = max(dot(LIGHT, h), 0.1), ndh = max(dot(NORMAL, h), 0.0), r = max(ROUGHNESS, 0.05); SPECULAR_LIGHT += LIGHT_COLOR * (0.08 * SPECULAR_AMOUNT * ggx(ndh, r) * nl * s / (PI * ldh * ldh * (r * 4.0 + 2.0))); }

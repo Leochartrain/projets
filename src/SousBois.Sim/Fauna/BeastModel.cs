@@ -7,6 +7,9 @@ public sealed class BeastModel
     public sealed class Level { public Vector3[] P = [], N = []; public Vector2[] U = []; public Vector4[] Flow = []; public float[] Gloss = [], W = []; public int[] B = [], I = []; }
     /// <summary>Articulation de départ et bout de chaque os, au repos.</summary>
     public readonly Vector3[] Joint, Tip; public readonly int[] Parent; public readonly Level[] Levels;
+    /// <summary>Taille par rapport au fichier : les maillages restent communs, l'affichage les met à l'échelle.</summary>
+    public readonly float Scale = 1;
+    public BeastModel(BeastModel m, float s) { Levels = m.Levels; Parent = m.Parent; Scale = m.Scale * s; Joint = [.. m.Joint.Select(p => p * s)]; Tip = [.. m.Tip.Select(p => p * s)]; }
     public BeastModel(byte[] b)
     {
         if (System.Text.Encoding.ASCII.GetString(b, 0, 4) != "BET3") throw new InvalidDataException("bête inconnue"); int o = 4; int I() { int v = BitConverter.ToInt32(b, o); o += 4; return v; }

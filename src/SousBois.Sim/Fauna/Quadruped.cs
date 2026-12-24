@@ -20,7 +20,7 @@ public sealed class Quadruped
     // ---- commandes, posées par le comportement
     public Vector2 At; public float Yaw, Speed; public Vector3? Look; public Vector3? Hear;
     /// <summary>De 0 à 1 : brouter, être couché, couché en rond, vigilance, ramassé sur soi.</summary>
-    public float Graze, Lie, Curl, Alert, Crouch; public bool Chew; public float Breath = .25f;
+    public float Graze, Lie, Curl, Alert, Crouch; public bool Chew; public float Breath = .25f; /* saut : avancement de 0 à 1 */ public float Leap;
     // ---- pose calculée
     public readonly Vector3[] Pos = new Vector3[Bone.Count]; public readonly Quaternion[] Rot = new Quaternion[Bone.Count]; public float Puff; public float Blink; public Vector3 Nose, Eye;
     // ---- état interne
@@ -40,7 +40,7 @@ public sealed class Quadruped
     static float Keel(BeastModel m, float leg)
     {
         var l = m.Levels[Math.Min(1, m.Levels.Length - 1)]; float y = 99; for (int i = 0; i < l.P.Length; i++) { int best = 0; for (int k = 1; k < 4; k++) if (l.W[i * 4 + k] > l.W[i * 4 + best]) best = k; if (l.B[i * 4 + best] is Bone.Chest or Bone.Loin && l.W[i * 4 + best] > .6f) y = MathF.Min(y, l.P[i].Y); }
-        return y > 90 ? leg * .55f : y;
+        return y > 90 ? leg * .55f : y * m.Scale;
     }
     static float S(float a, float b, float v) => Relief.Smoothstep(a, b, v); static Quaternion Q(Vector3 axis, float a) => Quaternion.CreateFromAxisAngle(axis, a);
     static Quaternion Arc(Vector3 a, Vector3 b) { a = Vector3.Normalize(a); b = Vector3.Normalize(b); float d = Vector3.Dot(a, b); if (d > .999999f) return Quaternion.Identity; if (d < -.9999f) return Q(Vector3.UnitX, MathF.PI); var c = Vector3.Cross(a, b); return Quaternion.Normalize(new(c, 1 + d)); }
@@ -64,6 +64,7 @@ public sealed class Quadruped
         for (int k = 0; k < 4; k++)
         {
             var was = _foot[k]; var home = Home(k);
+            if (Leap > 0) { float h = 4 * Leap * (1 - Leap) * Leg * .75f, reach = (k < 2 ? .42f : -.42f) * Leg * MathF.Sin(MathF.PI * MathF.Min(1, Leap * 1.15f)); var d = Dir(Yaw); _foot[k] = home + new Vector3(d.X * reach, h * (k < 2 ? 1.25f : .8f), d.Y * reach); _air[k] = true; _from[k] = _foot[k]; _swing[k] = .9f; _dur[k] = .1f; Slip[k] = 0; continue; }
             if (idle || _lie > .02f)
             {
                 if (_air[k]) { _swing[k] += dt / _dur[k]; Fly(k, home, lift * .7f); }
@@ -88,8 +89,8 @@ public sealed class Quadruped
         float c = MathF.Tau * _phase, amp = S(.05f, .3f, u); // le corps monte et descend deux fois par foulée au pas et au trot, une fois au galop
         float bob = Leg * amp * ((1 - ga) * (.012f + .022f * tr) * MathF.Cos(2 * c + 1.2f + 1.6f * tr) + ga * .10f * MathF.Sin(c - 1.9f)); float rock = ga * .15f * MathF.Sin(c + .35f) + (1 - ga) * amp * .012f * MathF.Sin(2 * c); float sway = (1 - tr) * amp * .035f * MathF.Sin(c + .6f); _flex = Ease(_flex, ga * G.Spine * MathF.Sin(c + 1.0f), 30, dt);
         float slope = MathF.Atan2(gf - gh, dz); _pitch = Ease(_pitch, slope * .92f, 7, dt); _roll = Ease(_roll, MathF.Atan2(gr - gl, 2 * w) * .35f, 6, dt); float t = -zf / dz; float y = float.Lerp(gf, gh, t); _y = float.IsNaN(_y) ? y : Ease(_y, y, 14, dt);
-        float lie = _lie * _lie * (3 - 2 * _lie); _height = _y + bob - _crouch * Leg * .16f - MathF.Abs(slope) * Leg * .05f - lie * (_keel - Leg * .035f); float kneel = MathF.Sin(MathF.PI * _lie) * .16f * (Lie > .5f ? -1 : 1);
-        _body = Quaternion.Normalize(Q(Vector3.UnitY, Yaw) * Q(Vector3.UnitX, _pitch + rock + kneel) * Q(Vector3.UnitZ, _roll + sway + lie * .07f - Math.Clamp(_turn * vel.Length() * .06f, -.2f, .2f)));
+        float lie = _lie * _lie * (3 - 2 * _lie); float jump = Leap > 0 ? 4 * Leap * (1 - Leap) * Leg * .8f : 0; _height = _y + jump + bob - _crouch * Leg * .16f - MathF.Abs(slope) * Leg * .05f - lie * (_keel - Leg * .035f); float kneel = MathF.Sin(MathF.PI * _lie) * .16f * (Lie > .5f ? -1 : 1);
+        _body = Quaternion.Normalize(Q(Vector3.UnitY, Yaw) * Q(Vector3.UnitX, _pitch + rock + kneel + (Leap > 0 ? .5f * MathF.Cos(MathF.PI * Leap) : 0)) * Q(Vector3.UnitZ, _roll + sway + lie * .07f - Math.Clamp(_turn * vel.Length() * .06f, -.2f, .2f)));
         _breath += dt * Breath * MathF.Tau; Puff = MathF.Sin(_breath) * (.010f + .012f * S(.4f, 1.6f, Breath)); var j = M.Joint; var o = Flat(At, _height); Vector3 W(Vector3 p) => o + Vector3.Transform(p, _body);
         float bend = Math.Clamp(_turn * .10f, -.35f, .35f) + _curl * lie * .30f; Rot[Bone.Loin] = _body; Pos[Bone.Loin] = W(j[Bone.Loin]); Rot[Bone.Pelvis] = Quaternion.Normalize(_body * Q(Vector3.UnitY, -bend * .8f) * Q(Vector3.UnitX, _flex)); Pos[Bone.Pelvis] = Pos[Bone.Loin] + Vector3.Transform(j[Bone.Pelvis] - j[Bone.Loin], Rot[Bone.Pelvis]);
         Rot[Bone.Chest] = Quaternion.Normalize(_body * Q(Vector3.UnitY, bend) * Q(Vector3.UnitX, -_flex * .7f)); Pos[Bone.Chest] = Pos[Bone.Loin] + Vector3.Transform(j[Bone.Chest] - j[Bone.Loin], Quaternion.Slerp(_body, Rot[Bone.Chest], .5f));

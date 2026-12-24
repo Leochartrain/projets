@@ -61,6 +61,12 @@ public sealed class Relief
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { var d = new Vector2(i * PasF - Cx - x, j * PasF - Cz - z); float l = d.Length(), a = MathF.Atan2(d.Y, d.X); float lobes = .75f + .25f * MathF.Sin(a * 5 + x * 7) + .18f * MathF.Sin(a * 3 + z * 5); H[j * NF + i] += h * Smoothstep(reach, r * .8f, l) * lobes + .35f * Vector2.Dot(d, slope) * Smoothstep(reach, r, l); }
     }
 
+    /// <summary>Remanie le relief fin autour d'un point : terre rejetée, trou, terre retournée.</summary>
+    public void Shape(Vector2 c, float reach, Func<float, float, float> add)
+    {
+        int i0 = Math.Max(0, (int)((c.X - reach + Cx) / PasF)), i1 = Math.Min(NF - 1, (int)((c.X + reach + Cx) / PasF) + 1), j0 = Math.Max(0, (int)((c.Y - reach + Cz) / PasF)), j1 = Math.Min(NF - 1, (int)((c.Y + reach + Cz) / PasF) + 1); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float x = i * PasF - Cx - c.X, z = j * PasF - Cz - c.Y; if (x * x + z * z < reach * reach) H[j * NF + i] += add(x, z); }
+    }
+
     /// <summary>Le ruisseau suit le fond de son lit, de l'amont (sud-ouest) vers l'aval (nord-est).</summary>
     Vector2[] TraceStream()
     {

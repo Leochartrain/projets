@@ -24,6 +24,11 @@ public sealed class Ground
         });
         static float Sq(float a) => a * a; static byte U(float v) => (byte)(Math.Clamp(v, 0, 1) * 255);
     }
+    /// <summary>Sol remanié par une bête : terre à nu, plus d'herbe ni de mousse.</summary>
+    public void Scrape(Vector2 c, float r, float bare, float packed)
+    {
+        for (float z = c.Y - r; z <= c.Y + r; z += .5f) for (float x = c.X - r; x <= c.X + r; x += .5f) { float d = Vector2.Distance(new(x, z), c) / r + (Noise.Fbm(x * 1.3f, z * 1.3f, 2, 61) - .5f) * .5f; if (d > 1) continue; int k = Idx(x, z) * 4; float w = Relief.Smoothstep(1, .45f, d); byte Mx(byte a, float v) => (byte)MathF.Max(a, 255 * v); byte Mn(byte a, float v) => (byte)(a * (1 - v)); A[k] = Mx(A[k], packed * w); A[k + 2] = Mn(A[k + 2], w); B[k + 2] = Mx(B[k + 2], bare * w); }
+    }
     static int Idx(float x, float z) => Math.Clamp((int)((z + Relief.Cz) * 2 + .5f), 0, N - 1) * N + Math.Clamp((int)((x + Relief.Cx) * 2 + .5f), 0, N - 1);
     public float Path(float x, float z) => A[Idx(x, z) * 4] / 255f; public float Mud(float x, float z) => A[Idx(x, z) * 4 + 1] / 255f; public float Moss(float x, float z) => A[Idx(x, z) * 4 + 2] / 255f; public float Shade(float x, float z) => 1 - A[Idx(x, z) * 4 + 3] / 255f;
     public float Oak(float x, float z) => B[Idx(x, z) * 4] / 255f; public float Wet(float x, float z) => B[Idx(x, z) * 4 + 1] / 255f; public float Bare(float x, float z) => B[Idx(x, z) * 4 + 2] / 255f; public float Bed(float x, float z) => B[Idx(x, z) * 4 + 3] / 255f;

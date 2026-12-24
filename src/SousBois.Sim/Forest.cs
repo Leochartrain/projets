@@ -139,6 +139,8 @@ public sealed class Cover
     }
     public void ComputeSun(Vector3 toSun) => Sweep(Vector3.Normalize(toSun), Sun);
     public byte[] Pack() { var b = new byte[Nx * Ny * Nz * 2]; for (int k = 0; k < Sun.Length; k++) { b[k * 2] = (byte)(MathF.Sqrt(Math.Clamp(Sun[k], 0, 1)) * 255); b[k * 2 + 1] = (byte)(MathF.Sqrt(Math.Clamp(Sky[k], 0, 1)) * 255); } return b; }
+    /// <summary>Part de la vue (ou du son aigu) qui passe entre deux points à travers troncs et feuillage, de 0 à 1.</summary>
+    public float Through(Vector3 a, Vector3 b, float ext = .55f) { var d = b - a; float l = d.Length(); int n = Math.Max(1, (int)(l / 1.4f)); float s = 0; for (int k = 0; k < n; k++) s += At(_rho, a + d * ((k + .5f) / n)); return MathF.Exp(-ext * s * l / n); }
     public float SunAt(Vector3 p) => At(Sun, p); public float SkyAt(Vector3 p) => At(Sky, p);
     static float At(float[] f, Vector3 p) { p = (p - Origin) / Cell; int x = Math.Clamp((int)p.X, 0, Nx - 1), y = Math.Clamp((int)p.Y, 0, Ny - 1), z = Math.Clamp((int)p.Z, 0, Nz - 1); return f[K(x, y, z)]; }
 }

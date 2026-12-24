@@ -167,11 +167,14 @@ public sealed class HerbMesh
 }
 
 /// <summary>Densité de chaque plante selon la lumière, l'eau, la pente et le sol. Aucun placement au hasard pur.</summary>
-public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f)
+public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f, List<(Vector2 P, float R)>? bare = null)
 {
+    /// <summary>Places piétinées ou retournées par les bêtes : les plantes y sont rares.</summary>
+    float Kept(Herb k, float x, float z) { float m = 1; if (bare != null && k is not Herb.Leaves and not Herb.Twigs) foreach (var (p, w) in bare) { float d = Vector2.Distance(p, new(x, z)); if (d < w * 1.3f) m = MathF.Min(m, .06f + .94f * Relief.Smoothstep(w * .7f, w * 1.3f, d + (Noise.Fbm(x * .8f, z * .8f, 2, 63) - .5f) * w * .5f)); } return m; }
     public const float Cell = 4; public float Height(float x, float z) => r.Height(x, z);
     /// <summary>Exemplaires par mètre carré.</summary>
-    public float Density(Herb k, float x, float z)
+    public float Density(Herb k, float x, float z) => Natural(k, x, z) * Kept(k, x, z);
+    float Natural(Herb k, float x, float z)
     {
         float tr = r.TrailAt(x, z), bed = g.Bed(x, z); if (bed > .45f) return 0; float wet = g.Wet(x, z), mud = g.Mud(x, z), path = g.Path(x, z), sky = c.SkyAt(new(x, r.Height(x, z) + 1, z)), n = Noise.Fbm(x * .06f, z * .06f, 3, 51), n2 = Noise.Fbm(x * .11f + 40, z * .11f, 3, 87), n3 = Noise.Fbm(x * .3f, z * .3f, 2, 13), sl = r.Slope(x, z), oak = g.Oak(x, z); float S(float a, float b, float v) => Relief.Smoothstep(a, b, v); float off = S(.35f, 1.0f, tr);
         return k switch

@@ -6,9 +6,11 @@ namespace SousBois;
 public sealed class GroundView
 {
     readonly Batch _fine, _near, _mid, _far, _sub; readonly Relief _r; readonly (float X, float Z, float Y0, float Y1)[] _tiles; readonly float[] _t = new float[16];
+    /// <summary>Textures du sol, partagées avec le terrier.</summary>
+    public static Texture2DArray Colors = null!, Normals = null!;
     public GroundView(Node3D root, Relief r)
     {
-        _r = r; string[] l = ["litiere", "feuilles", "humus", "mousse", "sentier", "boue", "gravier", "neige", "vieille"]; var c = Gfx.TexArray("sols", "_c", l); var n = Gfx.TexArray("sols", "_n", l); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
+        _r = r; string[] l = ["litiere", "feuilles", "humus", "mousse", "sentier", "boue", "gravier", "neige", "vieille"]; var c = Colors = Gfx.TexArray("sols", "_c", l); var n = Normals = Gfx.TexArray("sols", "_n", l); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
         _fine = new(root, Flat(4, 64, M(true, .08f))); _sub = new(root, Flat(4, 16, M(true, .10f))); _near = new(root, Flat(16, 64, M(false, .12f))); _mid = new(root, Flat(16, 16, M(false, .35f))); _far = new(root, Flat(16, 8, M(false, .7f)));
         var l2 = new List<(float, float, float, float)>(); for (float z = -Relief.Cz; z < 512 - Relief.Cz; z += 16) for (float x = -Relief.Cx; x < 512 - Relief.Cx; x += 16) { float a = 1e9f, b = -1e9f; for (int j = 0; j <= 8; j++) for (int i = 0; i <= 8; i++) { float h = r.Height(x + i * 2, z + j * 2); a = MathF.Min(a, h); b = MathF.Max(b, h); } l2.Add((x, z, a - 1, b + 1)); } _tiles = [.. l2];
         _t[0] = _t[5] = _t[10] = 1;

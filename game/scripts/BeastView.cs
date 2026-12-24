@@ -36,7 +36,7 @@ public sealed class BeastSkin
 /// <summary>Une bête à l'écran : squelette posé par la simulation, niveau de détail selon la distance.</summary>
 public sealed class BeastView
 {
-    public readonly Node3D Node = new(); readonly Skeleton3D _sk = new(); readonly MeshInstance3D[] _mi; readonly MeshInstance3D _fur, _shadow; readonly BeastSkin _s; public readonly Quadruped Q; int _level = -1; public float Wet; public float Size = 1;
+    public readonly Node3D Node = new(); readonly Skeleton3D _sk = new(); readonly MeshInstance3D[] _mi; readonly MeshInstance3D _fur, _shadow; readonly BeastSkin _s; public readonly Quadruped Q; int _level = -1; public float Wet;
     public BeastView(Node parent, string skin, Quadruped q)
     {
         Q = q; _s = BeastSkin.Get(skin); parent.AddChild(Node); Node.AddChild(_sk); for (int i = 0; i < Bone.Count; i++) { _sk.AddBone($"o{i}"); _sk.SetBoneRest(i, new Transform3D(Basis.Identity, _s.Model.Joint[i].G())); }
@@ -45,7 +45,7 @@ public sealed class BeastView
     }
     public void Sync(Vector3 cam, bool visible)
     {
-        Node.Visible = visible; if (!visible) return; var o = Q.Pos[Bone.Loin].G(); Node.Position = o; float d = o.DistanceTo(cam); for (int i = 0; i < Bone.Count; i++) { var r = Q.Rot[i]; _sk.SetBonePosePosition(i, Q.Pos[i].G() - o); _sk.SetBonePoseRotation(i, new Quaternion(r.X, r.Y, r.Z, r.W)); }
+        Node.Visible = visible; if (!visible) return; float z = Q.M.Scale; var o = Q.Pos[Bone.Loin].G(); Node.Position = o; if (z != 1) Node.Scale = Vector3.One * z; float d = o.DistanceTo(cam); for (int i = 0; i < Bone.Count; i++) { var r = Q.Rot[i]; _sk.SetBonePosePosition(i, (Q.Pos[i].G() - o) / z); _sk.SetBonePoseRotation(i, new Quaternion(r.X, r.Y, r.Z, r.W)); }
         float puff = 1 + Q.Puff; _sk.SetBonePoseScale(Bone.Loin, new(puff, 1 + Q.Puff * .5f, 1)); float k = Q.Leg / .7f; int l = d < 16 * k + 4 ? 0 : d < 45 * k + 6 ? 1 : 2; l = Math.Min(l, _mi.Length - 1); if (l != _level) { _level = l; for (int i = 0; i < _mi.Length; i++) _mi[i].Visible = i == l; } _fur.Visible = d < 9 * k + 3; _shadow.Visible = d < 42;
         if (l == 0) { _mi[0].SetInstanceShaderParameter("blink", Q.Blink); _mi[0].SetInstanceShaderParameter("wet", Wet); _fur.SetInstanceShaderParameter("wet", Wet); }
     }
