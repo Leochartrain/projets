@@ -2,17 +2,17 @@ shader_type spatial;
 render_mode cull_back;
 // Corps d'un oiseau : tête, mandibule, queue en éventail, ailes repliées, pattes ; tout est articulé ici, sans squelette.
 #include "foret.gdshaderinc"
-uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec3 neck; uniform vec3 gape; uniform vec3 tail; uniform vec3 hip; uniform vec3 shoulder; uniform vec3 skull; uniform vec3 lid = vec3(0.10, 0.08, 0.06); uniform float gloss = 0.28;
+uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec3 neck; uniform vec3 gape; uniform vec3 tail; uniform vec3 hip; uniform vec3 shoulder; uniform vec3 skull; uniform vec3 lid = vec3(0.10, 0.08, 0.06); uniform float gloss = 0.28; uniform float owl = 0.0;
 instance uniform vec4 rig_a; // tête : lacet, tangage, roulis ; bec ouvert
 instance uniform vec4 rig_b; // queue : tangage, lacet, éventail ; ailes basses
 instance uniform vec4 rig_c; // corps : tangage, flexion des pattes, plumes gonflées ; ailes repliées visibles
 instance uniform vec4 rig_d; // foulée, pattes rentrées, paupière, plumage mouillé
-varying vec3 v_w; varying vec2 v_cov; varying float v_kind; varying float v_sun_f; varying float v_reg;
+varying vec3 v_w; varying vec2 v_cov; varying float v_kind; varying float v_sun_f; varying float v_reg; varying float v_lid;
 mat3 rx(float a) { float c = cos(a), s = sin(a); return mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c, s), vec3(0.0, -s, c)); }
 mat3 ry(float a) { float c = cos(a), s = sin(a); return mat3(vec3(c, 0.0, -s), vec3(0.0, 1.0, 0.0), vec3(s, 0.0, c)); }
 mat3 rz(float a) { float c = cos(a), s = sin(a); return mat3(vec3(c, s, 0.0), vec3(-s, c, 0.0), vec3(0.0, 0.0, 1.0)); }
 void vertex() {
-	vec4 a = CUSTOM0, b = CUSTOM1; vec3 p = VERTEX, n = NORMAL; v_kind = COLOR.r; v_reg = COLOR.g; float air = rig_d.y;
+	vec4 a = CUSTOM0, b = CUSTOM1; vec3 p = VERTEX, n = NORMAL; v_kind = COLOR.r; v_reg = COLOR.g; v_lid = COLOR.b; float air = rig_d.y;
 	p += n * (b.z * rig_c.z * 0.085 * hip.y); // plumes gonflées
 	if (a.y > 0.0) { mat3 m = rx(-rig_a.w * a.y); p = gape + m * (p - gape); n = m * n; }
 	if (a.x > 0.001) { float h = a.x; if (rig_a.w > 0.0) { p = mix(p, gape + rx(rig_a.w * 0.16) * (p - gape), step(0.45, v_kind) * step(v_kind, 0.55) * (1.0 - a.y)); } mat3 r = rz(rig_a.z * h) ; mat3 m = ry(rig_a.x * h) * rx(rig_a.y * h); p = skull + r * (p - skull); p = neck + m * (p - neck); n = m * (r * n); }
@@ -25,10 +25,10 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex_c, UV); float dist = distance(v_w, g_cam); float eye = step(0.9, v_kind), bill = step(0.45, v_kind) * (1.0 - eye), foot = step(0.35, v_kind) * (1.0 - eye) * (1.0 - bill), plume = 1.0 - eye - bill - foot;
 	vec3 gx = dFdx(VERTEX), gy = dFdy(VERTEX); float h = c.a * 0.0016 * plume, hx = dFdx(h), hy = dFdy(h); vec3 r1 = cross(gy, NORMAL), r2 = cross(NORMAL, gx); float det = dot(gx, r1); if (plume > 0.5 && dist < 9.0) NORMAL = normalize(abs(det) * NORMAL - sign(det) * (hx * r1 + hy * r2) * smoothstep(9.0, 2.0, dist)); 
-	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 alb = c.rgb; float rough = 0.78, spec = gloss; if (eye > 0.5) { alb = mix(alb * 0.35, lid, rig_d.z); rough = mix(0.05, 0.7, rig_d.z); spec = mix(1.0, 0.3, rig_d.z); } else if (bill > 0.5) { rough = 0.38; spec = 0.5; } else if (foot > 0.5) { rough = 0.55; spec = 0.4; } else alb *= mix(1.0, 0.72, rig_d.w);
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 alb = c.rgb; float shut = owl > 0.5 ? smoothstep(-0.05, 0.05, v_lid - (1.03 - rig_d.z * 1.06)) : rig_d.z; float rough = 0.78, spec = gloss; if (eye > 0.5) { alb = mix(alb * 0.35, lid, shut); rough = mix(0.05, 0.7, shut); spec = mix(1.0, 0.3, shut); } else if (bill > 0.5) { rough = 0.38; spec = 0.5; } else if (foot > 0.5) { rough = 0.55; spec = 0.4; } else alb *= mix(1.0, 0.72, rig_d.w);
 	float g = v_w.y - ground(v_w.xz); float ao = mix(0.55, 1.0, smoothstep(-0.01, 0.10, g)) * mix(0.60, 1.0, smoothstep(-0.95, 0.30, wn.y)) * mix(0.75, 1.0, smoothstep(0.25, 0.6, c.a));
 	ALBEDO = alb; ROUGHNESS = rough; SPECULAR = spec; v_sun_f = sunlight(v_w, v_cov.r, dist); vec3 am = ambient(wn, v_cov.g); IRRADIANCE = vec4(am * ao, 1.0);
-	vec3 rd = reflect(normalize(v_w - g_cam), wn); vec3 mir = mix(ambient(rd, v_cov.g) * 0.10, (g_sky * (0.25 + 0.8 * v_cov.g) + g_canopy) * 1.6, smoothstep(0.90, 0.965, rd.y)); RADIANCE = vec4(mix(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao, mir, eye * (1.0 - rig_d.z)), 1.0);
+	vec3 rd = reflect(normalize(v_w - g_cam), wn); vec3 mir = mix(ambient(rd, v_cov.g) * 0.10, (g_sky * (0.25 + 0.8 * v_cov.g) + g_canopy) * 1.6, smoothstep(0.90, 0.965, rd.y)); RADIANCE = vec4(mix(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao, mir, eye * (1.0 - shut)), 1.0);
 	MIST(v_w, v_cov.g);
 }
 float ggx(float ndh, float r) { float a = r * r; a *= a; float d = ndh * ndh * (a - 1.0) + 1.0; return a / (d * d); }

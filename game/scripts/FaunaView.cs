@@ -6,10 +6,10 @@ namespace SousBois;
 /// <summary>Les bêtes à l'écran : la simulation décide, cette vue pose les corps, les robes de saison et l'entrée du terrier.</summary>
 public sealed class FaunaView
 {
-    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; readonly List<BirdView> _birds = []; readonly Wind _wind; View _v; bool _on;
+    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; readonly List<BirdView> _birds = []; readonly List<OwlView> _owls = []; readonly Wind _wind; View _v; bool _on;
     public FaunaView(Node3D root, Fauna f, Wind wind)
     {
-        F = f; _wind = wind; foreach (var b in f.Birds.Birds) _birds.Add(new(root, b)); foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
+        F = f; _wind = wind; foreach (var b in f.Birds.Birds) _birds.Add(new(root, b)); if (f.Birds.Owl is { } owl) { _owls.Add(new(root, owl)); foreach (var y in owl.Young) _owls.Add(new(root, y)); root.AddChild(Limb(owl.Seat)); } foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
         foreach (var (n, c) in Coats(f.Season)) { var s = BeastSkin.Get(n); foreach (var m in s.Mat) m.SetShaderParameter("coat", c); s.FurMat.SetShaderParameter("coat", c); }
     }
     /// <summary>Robes de saison : roux vif du chevreuil l'été, gris-brun l'hiver ; renard et sanglier plus sombres et plus fournis l'hiver.</summary>
@@ -22,7 +22,19 @@ public sealed class FaunaView
     {
         if (w != null) { var p = w.P; F.Walker = new() { Present = true, P = new(p.X, F.Relief.Height(p.X, p.Y) + w.Eye, p.Y), Speed = w.Speed, Low = w.Eye < 1.2f, Noise = F.StepNoise(new(p.X, p.Y), w.Speed, w.Eye < 1.2f), Still = still }; } F.Step(dt);
     }
-    public void Sync(in View v, float zoom) { foreach (var b in _birds) b.Sync(v, zoom, _wind, F.Season == Season.Spring ? .15f : 0); _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f)); } }
+    public void Sync(in View v, float zoom) { foreach (var b in _birds) b.Sync(v, zoom, _wind, F.Season == Season.Spring ? .15f : 0); foreach (var o in _owls) o.Sync(v, zoom, _wind, 0); _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f)); } }
+
+    /// <summary>Branche morte où dort la hulotte : col contre le tronc, nœuds, bout cassé en échardes.</summary>
+    static MeshInstance3D Limb(Owl.Limb l)
+    {
+        var m = new MeshData(); const int n = 30, k = 16; for (int j = 0; j <= n; j++)
+        {
+            float s = -.10f + (l.Length + .10f) * j / n; var c = l.Axis(s); var d = V3.Normalize(l.Axis(s + .01f) - l.Axis(s - .01f)); var x = V3.Normalize(V3.Cross(V3.UnitY, d)); var y = V3.Cross(d, x); float r = l.Radius(s); for (int i = 0; i <= k; i++) { float a = i * MathF.Tau / k; var o = x * MathF.Cos(a) + y * MathF.Sin(a); float knot = 1 + .10f * (Noise.Fbm(MathF.Cos(a) * 1.3f + s * 5, MathF.Sin(a) * 1.3f + 9, 3, 41) - .5f) * 2, end = j == n ? (Noise.Rnd(i % k, 7) - .35f) * .16f : j == n - 1 ? (Noise.Rnd(i % k, 8) - .5f) * .04f : 0; m.Add(c + o * (r * knot * (j == n ? .55f : 1)) + d * end, o, new(d, 1), new(i / (float)k, s * .9f), new(0, 0, 1, 1)); }
+            if (j > 0) for (int i = 0; i < k; i++) { int q = j * (k + 1) + i, o = q - k - 1; m.Tri(o, q, o + 1); m.Tri(o + 1, q, q + 1); }
+        }
+        int t = m.P.Count; { var c = l.Axis(l.Length - .05f); var d = l.Dir; for (int i = 0; i <= k; i++) m.Add(m.P[n * (k + 1) + i], d, new(0, 1, 0, 1), new(.5f + .1f * i / k, .3f), new(0, 0, 1, 1)); int z = m.Add(c, d, new(0, 1, 0, 1), new(.5f, .5f), new(0, 0, 1, 1)); for (int i = 0; i < k; i++) m.Tri(t + i, z, t + i + 1); }
+        string b = l.Kind == Species.Oak ? "chene" : "hetre"; return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("objet", ("tex_c", Gfx.Tex($"ecorces/{b}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{b}_n.webp")), ("moss_c", Gfx.Tex("ecorces/mousse_c.webp")), ("mossy", .95f), ("tint", new Vector3(.80f, .78f, .74f)))) };
+    }
 
     /// <summary>Gueule du terrier : un conduit sombre qui s'enfonce dans le talus, bordé de terre fraîche et de racines.</summary>
     static MeshInstance3D Burrow(Fauna f)

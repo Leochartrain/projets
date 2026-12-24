@@ -90,17 +90,29 @@ public sealed class Aviary
 /// <summary>La chouette hulotte au reposoir, collée au tronc, avec ses jeunes sortis du nid.</summary>
 public sealed class Owl
 {
-    public Vector3 Pos, Up = Vector3.UnitY, Fwd; public float HeadYaw, HeadPitch, HeadRoll, Lids = .75f, Puff, Mobbed; public readonly bool Child; public readonly List<Owl> Young = []; readonly Aviary A; readonly Random R; float _t, _hy, _hp, _hr, _lid = .7f, _clock, _bob; public float Bob, Size = 1; public string Doing = "somnole"; public Spot At;
+    public Vector3 Pos, Up = Vector3.UnitY, Fwd; public float HeadYaw, HeadPitch, HeadRoll, Lids = .75f, Puff, Mobbed; public readonly bool Child; public readonly List<Owl> Young = []; readonly Aviary A; readonly Random R; float _t, _hy, _hp, _hr, _lid = .7f, _clock, _bob; public float Bob, Size = 1; public string Doing = "somnole"; public Spot At; public string Skin => Child ? "hulotte_jeune" : "hulotte"; public Vector3 EyeAt => Pos + Up * (.17f * Size) + Fwd * (.06f * Size);
     Owl(Aviary a, Spot s, Vector3 fwd, bool child, int seed) { A = a; Child = child; R = new(seed); At = s; Pos = s.P; Fwd = fwd; Size = child ? Rnd(.80f, .90f) : 1; _clock = Rnd(0, 40); }
     float Rnd(float a, float b) => a + (b - a) * R.NextSingle();
-    /// <summary>Une grosse branche contre le tronc, à 5-9 m de haut, tournée vers le sentier et visible de lui.</summary>
+    /// <summary>Grosse branche morte et moussue d'un vieil arbre : le reposoir. Il sert toute l'année, les jeunes branchés s'y alignent au printemps.</summary>
+    public sealed class Limb
+    {
+        public Vector3 A, Dir, Side, Root; public float Length = 2.1f, R = .058f; public Species Kind; public float Radius(float s) => R * (1 - .34f * MathF.Max(0, s) / Length) * (1 + .055f * MathF.Sin(s * 9.3f + A.X) + .04f * MathF.Sin(s * 23 + A.Z)) + .06f * MathF.Exp(-MathF.Max(0, s + .06f) / .09f);
+        public Vector3 Axis(float s) => A + Dir * s + Vector3.UnitY * (.10f * s - .055f * s * s + .012f * MathF.Sin(s * 4.1f + A.X)) + Side * (.05f * MathF.Sin(s * 2.3f + A.Z) + .018f * MathF.Sin(s * 6.1f)); public Vector3 Top(float s) => Axis(s) + Vector3.UnitY * (Radius(s) * .96f);
+    }
+    public Limb Seat = null!;
+    /// <summary>L'arbre : un gros tronc à 4-11 m du sentier, et la face d'où la branche se voit le mieux en marchant.</summary>
     public static Owl? Settle(Aviary a, Random r)
     {
-        var f = a.F; (float S, Spot At, Vector3 F, Plant T, Tree M) best = (-1e9f, default, default, default, null!); foreach (var t in f.Forest.Trees)
+        var f = a.F; var line = f.Relief.TrailLine; float best = -1; Limb? limb = null; foreach (var t in f.Forest.Trees)
         {
-            float tr = f.Relief.TrailAt(t.X, t.Z); if (tr is < 5 or > 15 || t.R < .16f) continue; var m = f.Forest.TreeModels[t.Variant]; foreach (var o in m.Roosts) { if (o.R * t.Scale is < .014f or > .09f) continue; float c = MathF.Cos(t.Yaw) * t.Scale, s = MathF.Sin(t.Yaw) * t.Scale; var p = new Vector3(t.X + c * o.P.X + s * o.P.Z, t.Y + o.P.Y * t.Scale, t.Z - s * o.P.X + c * o.P.Z); float h = p.Y - f.Relief.Height(p.X, p.Z), away = Vector2.Distance(new(p.X, p.Z), new(t.X, t.Z)); if (h is < 4.2f or > 10 || away > 1.3f + t.R) continue; int n = Relief.Nearest(f.Relief.TrailLine, new(p.X, p.Z)); var q = f.Relief.TrailLine[n]; var eye = new Vector3(q.X, f.Relief.Height(q.X, q.Y) + 1.65f, q.Y); float see = f.Free(p + new Vector3(0, .2f, 0), eye) * f.Cover.Through(p + new Vector3(0, .2f, 0), eye); float w = see * 3 - MathF.Abs(h - 6) * .12f - away * .5f + (t.Kind is Species.Oak or Species.Pine ? .3f : 0) + r.NextSingle() * .3f; if (w > best.S) { var d = Vector3.Normalize(new(c * o.Dir.X + s * o.Dir.Z, o.Dir.Y * t.Scale, -s * o.Dir.X + c * o.Dir.Z)); var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, d)); if (Vector3.Dot(side, eye - p) < 0) side = -side; best = (w, new(p, Vector3.UnitY, d, o.Sway, o.Phase, new(t.X, t.Y, t.Z)), side, t, m); } }
+            float tr = f.Relief.TrailAt(t.X, t.Z); if (tr is < 4 or > 10.5f || t.R < .24f || t.Kind is not (Species.Oak or Species.Beech)) continue; var m = f.Forest.TreeModels[t.Variant]; const float h = 4.6f; var (ax, br) = m.Bole(h / t.Scale); float c = MathF.Cos(t.Yaw) * t.Scale, s = MathF.Sin(t.Yaw) * t.Scale; var o = new Vector3(t.X + c * ax.X + s * ax.Z, t.Y + h, t.Z - s * ax.X + c * ax.Z); int n = Relief.Nearest(line, new(t.X, t.Z));
+            for (int k = 0; k < 16; k++)
+            {
+                float g = k * MathF.Tau / 16; var d = new Vector3(MathF.Cos(g), 0, MathF.Sin(g)); var p = o + d * (br * t.Scale + .62f) + new Vector3(0, .25f, 0); if (f.Clear(p.X, p.Z, .5f) > 0) continue; float w = t.Kind == Species.Oak ? .15f : 0; for (int q = -4; q <= 4; q++) { var l = line[((n + q * 3) % line.Length + line.Length) % line.Length]; var eye = new Vector3(l.X, f.Relief.Height(l.X, l.Y) + 1.65f, l.Y); float dist = Vector3.Distance(eye, p); if (dist > 15) continue; float side = MathF.Abs(Vector3.Dot(Vector3.Normalize(new(eye.X - p.X, 0, eye.Z - p.Z)), d)); w += f.Free(p, eye) * f.Cover.Through(p, eye) * (1 - .75f * side) * (1.4f - dist * .07f) * (.5f + f.Cover.SkyAt(p)); }
+                if (w <= best) continue; best = w; var e = line[n]; var sd = new Vector3(-d.Z, 0, d.X); if (Vector3.Dot(sd, new(e.X - p.X, 0, e.Y - p.Z)) < 0) sd = -sd; limb = new() { A = o + d * (br * t.Scale - .05f), Dir = d, Side = sd, Root = new(t.X, t.Y, t.Z), Kind = t.Kind, R = .050f + .02f * t.R };
+            }
         }
-        if (best.M == null) return null; var owl = new Owl(a, best.At, best.F, false, r.Next()); if (f.Season == Season.Spring) for (int k = 0; k < 2; k++) owl.Young.Add(new Owl(a, best.At with { P = best.At.P + best.At.Dir * (.23f + .19f * k) * (Vector3.Dot(best.At.Dir, best.At.P - new Vector3(best.T.X, best.At.P.Y, best.T.Z)) > 0 ? 1 : -1) }, best.F, true, r.Next())); return owl;
+        if (limb == null) return null; Owl At(float s, bool child) => new(a, new(limb.Top(s), Vector3.UnitY, limb.Dir, 0, 0, limb.Root), limb.Side, child, r.Next()) { Seat = limb }; var owl = At(.34f, false); if (f.Season == Season.Spring) { owl.Young.Add(At(.64f, true)); owl.Young.Add(At(.83f, true)); } return owl;
     }
     public void Step(float dt)
     {
