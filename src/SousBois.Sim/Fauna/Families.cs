@@ -1,14 +1,21 @@
 using System.Numerics;
 namespace SousBois.Sim;
 
+/// <summary>Une harde fuit vers un même refuge : le premier inquiet donne la direction, les autres le suivent.</summary>
+public sealed class Herd
+{
+    Vector2 _to; float _t = -99; int _level;
+    public Vector2 Rally(float now, Vector2 me, int level, Func<Vector2> pick) { if (now - _t > 14 || level > _level || Vector2.Distance(_to, me) < 12) { _to = pick(); _t = now; _level = level; } return _to; }
+}
+
 /// <summary>Chevrette ou brocard : brouter en marchant, relever la tête, ruminer couché ; la chevrette allaite son faon deux ou trois fois dans la matinée.</summary>
 public sealed class Roe : Mammal
 {
-    public static readonly Senses S = new(32, 110, 62, 95); static readonly Senses SR = new(46, 140, 78, 120); public Fawn? Young; public readonly Vector2 Home; readonly bool _buck;
+    public static readonly Senses S = new(32, 110, 62, 95, Trail: .36f); static readonly Senses SR = new(46, 140, 78, 120, Trail: .50f); public Fawn? Young; public readonly Vector2 Home; readonly bool _buck;
     /// <summary>Biche : la meneuse choisit, les autres restent près d'elle et fuient avec elle.</summary>
-    public readonly Roe? Lead; public readonly bool Red; Vector2 Base => Lead is { } l ? l.P : Home;
+    public readonly Roe? Lead; public readonly Herd Herd; public readonly bool Red; Vector2 Base => Lead is { } l ? l.P : Home;
     enum A { Graze, Move, Rest, Nurse, Rub, Watch, Leave, Flee } A _a = A.Graze; float _t, _head, _bite, _nurse; Vector2 _spot;
-    public Roe(Fauna f, BeastModel m, bool buck, Vector2 home, int seed, Roe? lead = null, bool red = false) : base(f, red ? "biche" : buck ? "brocard" : "chevrette", m, red ? Species4.Hind : Species4.Roe, red ? SR : S, home, seed, seed) { Lead = lead; Red = red; if (red) { Wide = .36f; Turn = 2.1f; } _buck = buck; Home = home; _t = Rnd(30, 90); _nurse = Rnd(150, 420); _spot = home; Accel = 1.4f; }
+    public Roe(Fauna f, BeastModel m, bool buck, Vector2 home, int seed, Roe? lead = null, bool red = false) : base(f, red ? "biche" : buck ? "brocard" : "chevrette", m, red ? Species4.Hind : Species4.Roe, red ? SR : S, home, seed, seed) { Lead = lead; Herd = lead?.Herd ?? new(); Red = red; if (red) { Wide = .36f; Turn = 2.1f; } _buck = buck; Home = home; _t = Rnd(30, 90); _nurse = Rnd(150, 420); _spot = home; Accel = 1.4f; }
     protected override void OnCry(Cry c)
     {
         float d = Vector3.Distance(c.P, Pos); if (c.Call == "alarme" && d < 55) { Mind.Alarm(.46f, c.P); Hear(c.P, 6); } else if (c.Call == "fuite" && d < 70) { Mind.Alarm(Red && c.Kind == "cerf" ? .93f : .7f, c.P); Hear(c.P, 5); } else if (d < 25 && R.NextSingle() < .3f) Hear(c.P, 2);
@@ -16,8 +23,8 @@ public sealed class Roe : Mammal
     protected override void Think(float dt)
     {
         _t -= dt; _nurse -= dt; Listening(dt); var mood = Mind.Mood; Q.Breath = _a == A.Flee ? 1.3f : MathF.Max(.28f, Q.Breath - dt * .01f);
-        if (mood == Mood.Flee && _a != A.Flee) { _a = A.Flee; _t = Rnd(5, 9); Mind.Fled(Pos, F.T); Go(Lead is { _a: A.Flee, Moving: true } l ? Around(l.Goal, 2, 8) : Refuge(Mind.Threat, 55, 95), Rnd(7.5f, 9.5f), 3); Q.Breath = 1.6f; F.Emit(this, Red ? "cerf" : "chevreuil", "fuite", Pos, .7f); }
-        else if (mood == Mood.Avoid && _a is not (A.Flee or A.Leave)) { _a = A.Leave; _t = Rnd(8, 14); Go(Lead is { _a: A.Leave, Moving: true } g ? Around(g.Goal, 2, 7) : Refuge(Mind.Threat, 25, 45), 1.7f, 1); }
+        if (mood == Mood.Flee && _a != A.Flee) { _a = A.Flee; _t = Rnd(5, 9); Mind.Fled(Pos, F.T); { var to = Herd.Rally(F.T, P, 2, () => Refuge(Mind.Threat, 55, 95)); Go(Red ? Around(to, 1.5f, 7) : to, Rnd(7.5f, 9.5f), 3); } Q.Breath = 1.6f; F.Emit(this, Red ? "cerf" : "chevreuil", "fuite", Pos, .7f); }
+        else if (mood == Mood.Avoid && _a is not (A.Flee or A.Leave)) { _a = A.Leave; _t = Rnd(8, 14); var to = Herd.Rally(F.T, P, 1, () => Refuge(Mind.Threat, 25, 45)); Go(Red ? Around(to, 1.5f, 6) : to, 1.7f, 1); }
         else if (mood is Mood.Alert or Mood.Vigilant && _a is not (A.Flee or A.Leave or A.Watch)) { _a = A.Watch; _t = Rnd(6, 16); Halt(); }
         switch (_a)
         {
@@ -46,7 +53,7 @@ public sealed class Roe : Mammal
 public sealed class Fawn : Mammal
 {
     public readonly Roe Mother; public bool Suckling; bool _called; public Vector2 Bed; float _t, _look; bool _play; readonly bool _follows; float _phase;
-    public Fawn(Fauna f, BeastModel m, Roe mother, Vector2 bed, bool follows, int seed) : base(f, mother.Red ? "faon_biche" : "faon", m, Species4.Fawn, new(follows ? 26 : 1.1f, 60, follows ? 45 : 10, follows ? 60 : 0), bed, seed, seed) { Mother = mother; mother.Young = this; Bed = bed; _follows = follows; Accel = 2; Wide = .16f; if (!follows) { Q.Lie = 1; Q.Curl = 1; Q.Teleport(bed, Yaw); } }
+    public Fawn(Fauna f, BeastModel m, Roe mother, Vector2 bed, bool follows, int seed) : base(f, mother.Red ? "faon_biche" : "faon", m, Species4.Fawn, new(follows ? 26 : 1.1f, 60, follows ? 45 : 10, follows ? 60 : 0, Trail: follows ? .4f : 0), bed, seed, seed) { Mother = mother; mother.Young = this; Bed = bed; _follows = follows; Accel = 2; Wide = .16f; if (!follows) { Q.Lie = 1; Q.Curl = 1; Q.Teleport(bed, Yaw); } }
     public void Call(Roe m) { if (!_called) { _called = true; _t = Rnd(1.5f, 4); } } public void Weaned() { if (_called || Suckling) { Suckling = _called = false; _t = Rnd(4, 9); _play = R.NextSingle() < .6f; } }
     protected override void Think(float dt)
     {
@@ -75,7 +82,7 @@ public sealed class Den { public Vector2 P; public float Yaw; public Vector2 Mou
 /// <summary>Renarde : veille près du terrier, se toilette, part chasser et revient ; son glapissement renvoie les petits sous terre.</summary>
 public sealed class Vixen : Mammal
 {
-    public static readonly Senses S = new(30, 100, 66, 110, 60, 220); readonly Den _d; int _left; float _next = 60; readonly Voice? _voice;
+    public static readonly Senses S = new(30, 100, 66, 110, 60, 220, .34f); readonly Den _d; int _left; float _next = 60; readonly Voice? _voice;
     /// <summary>En janvier, saison du rut, le renard aboie par courtes séries.</summary>
     public override string? Speaks => F.Season == Season.Winter ? "renard" : null;
     enum A { Guard, Groom, Hunt, Return, Alert, Slip } A _a = A.Guard; float _t; Vector2 _seat; float _bark;
@@ -103,7 +110,7 @@ public sealed class Vixen : Mammal
 public sealed class Cub : Mammal
 {
     readonly Den _d; enum A { Under, Out, Explore, Chase, Stalk, Pounce, Wrestle, Nap, Dive, Follow } A _a; float _t; Cub? _mate; Vixen? _ma; float _yaw0;
-    public Cub(Fauna f, BeastModel m, Den d, int seed) : base(f, "renardeau", m, Species4.Cub, new(12, 45, 24, 18, 40, 200), d.P, seed, seed) { _d = d; d.Cubs.Add(this); Accel = 5; Turn = 6; Wide = .1f; bool under = R.NextSingle() < .3f; if (under) { _a = A.Under; Gone = true; _t = Rnd(20, 90); } else { P = Around(d.P, .8f, 3); _a = A.Explore; _t = Rnd(3, 12); Q.Teleport(P, Yaw); } }
+    public Cub(Fauna f, BeastModel m, Den d, int seed) : base(f, "renardeau", m, Species4.Cub, new(12, 45, 24, 18, 40, 200, .30f), d.P, seed, seed) { _d = d; d.Cubs.Add(this); Accel = 5; Turn = 6; Wide = .1f; bool under = R.NextSingle() < .3f; if (under) { _a = A.Under; Gone = true; _t = Rnd(20, 90); } else { P = Around(d.P, .8f, 3); _a = A.Explore; _t = Rnd(3, 12); Q.Teleport(P, Yaw); } }
     public void Alarm() { if (!Gone && _a != A.Dive) { _a = A.Dive; _t = R.NextSingle() * .5f; } } public void Greet(Vixen v) { if (!Gone && _a is not A.Dive) { _a = A.Follow; _ma = v; _t = Rnd(8, 20); } }
     protected override void OnCry(Cry c) { if (c.Call == "alarme" && Vector3.Distance(c.P, Pos) < 14) { Mind.Alarm(.4f, c.P); Hear(c.P, 3); } }
     protected override void Think(float dt)
@@ -135,7 +142,7 @@ public sealed class Cub : Mammal
 /// <summary>Laie : fouille le sol humide, avance lentement, veille ; souffle et emmène la compagnie si elle sent le promeneur.</summary>
 public sealed class Sow : Mammal
 {
-    public static readonly Senses S = new(34, 60, 58, 130, 60, 200); public readonly List<Piglet> Young = []; readonly Vector2 _home; enum A { Root, Move, Rest, Watch, Flee } A _a = A.Root; float _t, _step; Vector2 _spot;
+    public static readonly Senses S = new(56, 72, 84, 170, 60, 200, .56f); public readonly List<Piglet> Young = []; readonly Vector2 _home; enum A { Root, Move, Rest, Watch, Flee } A _a = A.Root; float _t, _step; Vector2 _spot;
     public Sow(Fauna f, BeastModel m, Vector2 home, int seed) : base(f, "laie", m, Species4.Boar, S, home, seed, seed) { _home = _spot = home; _t = Rnd(60, 160); Wide = .34f; Accel = 1.5f; }
     protected override void OnCry(Cry c) { float d = Vector3.Distance(c.P, Pos); if (c.Call is "alarme" or "fuite" && d < 40) { Mind.Alarm(.43f, c.P); Hear(c.P, 5); } }
     protected override void Think(float dt)

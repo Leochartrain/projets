@@ -28,6 +28,18 @@ public class LifeTests
         for (float t = 0; t < 40 && !fled; t += dt) { var dir = Vector2.Normalize(m.P - (p0 + new Vector2(60, 0))); var p = p0 + new Vector2(60, 0) + dir * 3.4f * t; f.Walker = new() { Present = true, P = new(p.X, f.Relief.Height(p.X, p.Y) + 1.65f, p.Y), Speed = 3.4f, Noise = f.StepNoise(p, 3.4f, false) }; f.Step(dt); fled = m.Mind.Mood >= Mood.Avoid; }
         Assert.True(fled); Assert.True(Vector2.Distance(m.P, new(f.Walker.P.X, f.Walker.P.Z)) > 8, "fuite trop tardive");
     }
+    /// <summary>Un marcheur à découvert, à la même distance : ignoré sur le sentier, évité hors du sentier.</summary>
+    [Theory, InlineData(Season.Spring, "chevrette", 36), InlineData(Season.Autumn, "cerf", 44), InlineData(Season.Winter, "laie", 36)]
+    public void Sur_le_sentier_on_inquiete_moins(Season s, string skin, float at)
+    {
+        var f = Site.Of(s).Morning(12); f.Wind = new(1, 0); var m = f.Mammals.First(x => x.Skin == skin); float Fear(float trail) { var mind = new Mind(m.Mind.S); float top = 0; for (int k = 0; k < 16; k++) { float a = k * MathF.Tau / 16; var p = m.EyeAt + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * at; f.Walker = new() { Present = true, P = p, Speed = 1.3f, Noise = .3f, OnTrail = trail }; mind = new(m.Mind.S); for (int i = 0; i < 25; i++) mind.Sense(f, m.EyeAt, .2f); top = MathF.Max(top, mind.Arousal); } return top; }
+        float on = Fear(1), off = Fear(0); f.Walker = default; Assert.True(on < off * .8f, $"{skin} : {on:0.00} sur le sentier, {off:0.00} en dehors"); Assert.True(on < .88f, $"{skin} fuit un marcheur sur le sentier à {at} m");
+    }
+    /// <summary>Chaque saison, au moins une grande bête vit là où un marcheur peut l'apercevoir.</summary>
+    [Fact] public void Les_betes_vivent_en_vue_du_sentier()
+    {
+        foreach (var s in Enum.GetValues<Season>()) for (int seed = 1; seed < 6; seed++) { var f = Site.Of(s).Morning(seed * 31); var see = f.Mammals.Where(m => m.Skin is "chevrette" or "brocard" or "biche").Max(m => f.Vista.Around(m is Roe r ? r.Home : m.P, 8)); Assert.True(see > .22f, $"{s}, matinée {seed} : vue {see:0.00}"); }
+    }
     [Fact] public void Les_merles_nourrissent_leur_nichee() { var f = Site.Of(Season.Spring).Morning(3); Assert.NotNull(f.Birds.Nest); Site.Live(f, 900); Assert.True(f.Birds.Nest!.Fed >= 4, $"{f.Birds.Nest.Fed} becquées en un quart d'heure"); }
     [Fact] public void Le_cerf_brame_la_gueule_ouverte_et_le_museau_leve()
     {

@@ -6,4 +6,4 @@ Sources : [Luxembourg, ANF](https://environnement.public.lu/dam-assets/fr/conser
 - **Parents** : le mâle aide à nourrir.
 - **Voix** : aboiements surtout en hiver, saison des amours.
 
-**Dans la forêt simulée** : au printemps, une renarde et quatre renardeaux au terrier, sur un talus au soleil à une trentaine de mètres du sentier. Jeux, morsures, course-poursuite, rentrée au terrier à la moindre alarme. Le reste de l'année, un adulte seul qui mulote et trotte. Fuite vers 41 m (estimation).
+**Dans la forêt simulée** : au printemps, une renarde et quatre renardeaux au terrier, sur un talus au soleil à une trentaine de mètres du sentier. Jeux, morsures, course-poursuite, rentrée au terrier à la moindre alarme. Le reste de l'année, un adulte seul qui mulote et trotte. Fuite vers 40 m hors du sentier, 26 m sur le sentier (estimations).

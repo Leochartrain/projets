@@ -16,4 +16,4 @@ Sources : [arrêté préfectoral cité par l'ONF, forêt de Bercé, 2019](https:
 - *Été* : une biche et son faon tacheté de quelques semaines.
 - *Printemps* : aucun, pour laisser la place au chevreuil.
 
-**Libertés et manques** : le 25 octobre est tard pour le brame. Fuite vers 50 m : **estimation**, aucune source chiffrée trouvée. Une seule voix libre (deux phrases) : un seul cerf rée. La gueule s'ouvre peu, le modèle n'a pas d'intérieur de bouche.
+**Libertés et manques** : le 25 octobre est tard pour le brame. Fuite vers 50 m hors du sentier : **estimation**. Sur le sentier, le marcheur inquiète beaucoup moins : au [parc de Kellerwald-Edersee, 2018](https://bioone.org/journals/Wildlife-Biology/volume-2018/issue-1/wlb.00403/Stay-on-trails--effects-of-human-recreation-on-the/10.2981/wlb.00403.full), les cerfs suivis par collier ne réagissent pas aux randonneurs qui restent sur le chemin et fuient toujours ceux qui en sortent. La harde fuit vers un même refuge, que choisit le premier inquiet. Une seule voix libre (deux phrases) : un seul cerf rée. La gueule s'ouvre peu, le modèle n'a pas d'intérieur de bouche.
