@@ -6,10 +6,10 @@ namespace SousBois;
 /// <summary>Les bêtes à l'écran : la simulation décide, cette vue pose les corps, les robes de saison et l'entrée du terrier.</summary>
 public sealed class FaunaView
 {
-    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; readonly List<BirdView> _birds = []; readonly List<OwlView> _owls = []; readonly NestView? _nest; readonly DreyView? _drey; readonly Wind _wind; View _v; bool _on;
+    public readonly Fauna F; readonly List<(Mammal M, BeastView V)> _l = []; readonly List<BirdView> _birds = []; readonly List<OwlView> _owls = []; readonly NestView? _nest; readonly DreyView? _drey; readonly HollowView? _hollow; readonly Wind _wind; View _v; bool _on;
     public FaunaView(Node3D root, Fauna f, Wind wind)
     {
-        F = f; f.Bumps = GroundView.Micro; _wind = wind; foreach (var b in f.Birds.Birds) _birds.Add(new(root, b)); if (f.Birds.Nest is { } nest) _nest = new(root, nest); if (f.Litter is { } lt) _drey = new(root, lt.Nest); if (f.Birds.Owl is { } owl) { _owls.Add(new(root, owl)); foreach (var y in owl.Young) _owls.Add(new(root, y)); root.AddChild(Limb(owl.Seat)); } foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
+        F = f; f.Bumps = GroundView.Micro; _wind = wind; foreach (var b in f.Birds.Birds) _birds.Add(new(root, b)); if (f.Birds.Nest is { } nest) _nest = new(root, nest); if (f.Birds.Hollow is { } hole) _hollow = new(root, hole, f.Relief, f.Season); if (f.Litter is { } lt) _drey = new(root, lt.Nest); if (f.Birds.Owl is { } owl) { _owls.Add(new(root, owl)); foreach (var y in owl.Young) _owls.Add(new(root, y)); root.AddChild(Limb(owl.Seat)); } foreach (var m in f.Mammals) _l.Add((m, new(root, m.Skin, m.Q))); root.AddChild(Burrow(f)); f.InView = p => _on && _v.Column(p.G() - new Vector3(0, .2f, 0), 1.2f, .8f);
         foreach (var (n, c) in Coats(f.Season)) { var s = BeastSkin.Get(n); foreach (var m in s.Mat) m.SetShaderParameter("coat", c); s.FurMat.SetShaderParameter("coat", c); }
     }
     /// <summary>Robes de saison : roux vif du chevreuil l'été, gris-brun l'hiver ; renard et sanglier plus sombres et plus fournis l'hiver.</summary>
@@ -23,7 +23,7 @@ public sealed class FaunaView
     {
         if (w != null) { var p = w.P; F.Walker = new() { Present = true, P = new(p.X, F.Relief.Height(p.X, p.Y) + w.Eye, p.Y), Speed = w.Speed, Low = w.Eye < 1.2f, Noise = F.StepNoise(new(p.X, p.Y), w.Speed, w.Eye < 1.2f), Still = still }; } F.Step(dt);
     }
-    public void Sync(in View v, float zoom) { foreach (var b in _birds) b.Sync(v, zoom, _wind, F.Season == Season.Spring ? .15f : 0); foreach (var o in _owls) o.Sync(v, zoom, _wind, 0); _nest?.Sync(v, zoom, _wind); _drey?.Sync(v, zoom, _wind); _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f), zoom, _wind); } }
+    public void Sync(in View v, float zoom) { foreach (var b in _birds) b.Sync(v, zoom, _wind, F.Season == Season.Spring ? .15f : 0); foreach (var o in _owls) o.Sync(v, zoom, _wind, 0); _nest?.Sync(v, zoom, _wind); _drey?.Sync(v, zoom, _wind); _hollow?.Sync(v, zoom, _wind); _v = v; _on = true; F.Eye = v.P.N(); foreach (var (m, b) in _l) { var p = m.Pos.G(); float d = p.DistanceTo(v.P); b.Wet = F.Season == Season.Spring ? .22f : 0; b.Sync(v.P, !m.Gone && d < 150 && v.Column(p - new Vector3(0, .3f, 0), 1.6f, 1.2f), zoom, _wind); } }
 
     /// <summary>Branche morte où dort la hulotte : col contre le tronc, nœuds, bout cassé en échardes.</summary>
     static MeshInstance3D Limb(Owl.Limb l)

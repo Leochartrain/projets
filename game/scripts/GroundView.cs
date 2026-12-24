@@ -27,9 +27,15 @@ public sealed class GroundView
     static float Tile((float[] H, int N) t, float u, float v) { u = (u - MathF.Floor(u)) * t.N - .5f; v = (v - MathF.Floor(v)) * t.N - .5f; int i = (int)MathF.Floor(u), j = (int)MathF.Floor(v); u -= i; v -= j; float P(int a, int b) => t.H[(b + t.N) % t.N * t.N + (a + t.N) % t.N]; return (P(i, j) * (1 - u) + P(i + 1, j) * u) * (1 - v) + (P(i, j + 1) * (1 - u) + P(i + 1, j + 1) * u) * v; }
     static float Knot(int i, int j)
     {
-        float x = i * Cell, z = j * Cell, k = Relief.Smoothstep(8, 5, System.Numerics.Vector3.Distance(new(x, _soil.Height(x, z), z), _eye)); if (k <= 0) return 0; float u = MathF.Floor(x * 2) / 2, v = MathF.Floor(z * 2) / 2, a = (x - u) * 2, b = (z - v) * 2, path = (_map.Path(u, v) * (1 - a) + _map.Path(u + .5f, v) * a) * (1 - b) + (_map.Path(u, v + .5f) * (1 - a) + _map.Path(u + .5f, v + .5f) * a) * b;
-        return (float.Lerp(Tile(_litter, x * .88f, z * .88f), Tile(_packed, x * .55f, z * .55f) * .5f, path) - .55f) * .035f * k;
+        float x = i * Cell, z = j * Cell, k = Relief.Smoothstep(8, 5, System.Numerics.Vector3.Distance(new(x, _soil.Height(x, z), z), _eye)); return k <= 0 ? 0 : Raw(i, j) * k;
     }
+    static float Raw(int i, int j)
+    {
+        float x = i * Cell, z = j * Cell, u = MathF.Floor(x * 2) / 2, v = MathF.Floor(z * 2) / 2, a = (x - u) * 2, b = (z - v) * 2, path = (_map.Path(u, v) * (1 - a) + _map.Path(u + .5f, v) * a) * (1 - b) + (_map.Path(u, v + .5f) * (1 - a) + _map.Path(u + .5f, v + .5f) * a) * b;
+        return (float.Lerp(Tile(_litter, x * .88f, z * .88f), Tile(_packed, x * .55f, z * .55f) * .5f, path) - .55f) * .035f;
+    }
+    /// <summary>La même bosse à pleine hauteur, pour un objet dont le shader fait lui-même le fondu.</summary>
+    public static float Bump(float x, float z) => _litter.N == 0 ? 0 : Raw((int)MathF.Round(x / Cell), (int)MathF.Round(z / Cell));
     const float Cell = 4 / 64f; /// <summary>Bosse du sol affiché à cet endroit, en mètres : nulle à plus de 8 m de l'œil.</summary>
     public static float Micro(float x, float z) { float dx = x - _eye.X, dz = z - _eye.Z; if (_litter.N == 0 || dx * dx + dz * dz > 66) return 0; float u = x / Cell, v = z / Cell; int i = (int)MathF.Floor(u), j = (int)MathF.Floor(v); u -= i; v -= j; float b = Knot(i + 1, j), c = Knot(i, j + 1); return u + v < 1 ? Knot(i, j) * (1 - u - v) + b * u + c * v : Knot(i + 1, j + 1) * (u + v - 1) + b * (1 - v) + c * (1 - u); }
     /// <summary>De quoi soulever un oiseau posé au sol ; rien s'il vole ou perche.</summary>

@@ -45,7 +45,7 @@ public sealed class Bough
 public sealed class BarkHold : Hold
 {
     public readonly Stem T; /* place de la bête : abscisse cumulée, hauteur, azimut */ public float X, H, Az; /* chemin parcouru, pente et rayon moyens de l'écorce autour d'elle */ float _s, _slope, _r, _c;
-    public BarkHold(Stem t, float h, float az) { T = t; H = _s = h; Az = az; Root = new(t.T.X, t.T.Y, t.T.Z); Lean(); }
+    public BarkHold(Stem t, float h, float az) { T = t; H = _s = h; Az = az; Root = new(t.T.X, t.T.Y, t.T.Z); Phase = t.M.TrunkPhase; Sway = t.SwayAt(h); Lean(); }
     public Vector2 At => new(X, -_s); public float R => _r;
     void Lean() { const float e = .055f; float a = .03f / T.Radius(H), low = 0, high = 0; for (int k = -1; k <= 1; k++) { low += T.Bark(H - e, Az + k * a) / 3; high += T.Bark(H + e, Az + k * a) / 3; } _slope = Math.Clamp((high - low) / (2 * e), -1.2f, 1.2f); _r = (low + high) / 2; _c = 1 / MathF.Sqrt(1 + _slope * _slope); }
     (float H, float Az) On(Vector3 l) => (H + (-l.Z - _s) * _c, Az - (l.X - X) / (_r + MathF.Max(0, l.Y)));

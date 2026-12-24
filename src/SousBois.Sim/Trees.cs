@@ -123,7 +123,7 @@ public sealed class Tree
     }
     /// <summary>Charpentières assez grosses pour qu'une bête y coure : points du modèle, rayons, hauteur relative et phase du balancement.</summary>
     public sealed record Limbs(Vector3[] P, float R0, float R1, float Sway, float Phase);
-    Limbs[]? _limbs; public Limbs[] Boughs => _limbs ??= [.. _b.Where((b, i) => (i > 0 || Kind == Species.Hazel) && b.Order == 1 && b.P.Count > 2).Select(b => new Limbs([.. b.P], b.R0, b.R1, b.Sway0, b.Phase))]; public float TrunkTop => _b[0].P[^1].Y;
+    Limbs[]? _limbs; public Limbs[] Boughs => _limbs ??= [.. _b.Where((b, i) => (i > 0 || Kind == Species.Hazel) && b.Order == 1 && b.P.Count > 2).Select(b => new Limbs([.. b.P], b.R0, b.R1, b.Sway0, b.Phase))]; public float TrunkTop => _b[0].P[^1].Y; /* balancement du fût : même phase que son maillage */ public float TrunkPhase => _b[0].Phase;
     /// <summary>Rayon de l'écorce à une hauteur et dans une direction du modèle.</summary>
     public float Bark(float y, float a) => Bole(y).R * Flare(y, a);
     /// <summary>Axe et rayon du tronc à une hauteur donnée.</summary>

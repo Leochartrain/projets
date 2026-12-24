@@ -10,7 +10,7 @@ public sealed class DreyView
     public DreyView(Node parent, Drey n) { _n = n; var mat = Gfx.Mat("nid"); MeshInstance3D Mi(int twigs, float fat) { var m = new MeshInstance3D { Mesh = Gfx.Mesh(Ball(twigs, fat), mat), GIMode = GeometryInstance3D.GIModeEnum.Disabled, Rotation = new(0, -n.Az, 0) }; parent.AddChild(m); return m; } _near = Mi(950, 1); _far = Mi(230, 2.1f); }
     public void Sync(in View v, float zoom, Wind wind)
     {
-        float k = _n.T.SwayAt(_n.H); var t = _n.T.T; var p = _n.P.G() + wind.At(_n.P, new(t.X, t.Y, t.Z), k, 0, k * 1.2f).G(); float d = p.DistanceTo(v.P) / zoom; bool see = d < 60 && v.Column(p - new Vector3(0, .3f, 0), .7f, .6f); _near.Visible = see && d < 12; _far.Visible = see && d >= 12; _near.Position = _far.Position = p;
+        float k = _n.T.SwayAt(_n.H); var t = _n.T.T; var p = _n.P.G() + wind.At(_n.P, new(t.X, t.Y, t.Z), k, _n.T.M.TrunkPhase, k * 1.2f).G(); float d = p.DistanceTo(v.P) / zoom; bool see = d < 60 && v.Column(p - new Vector3(0, .3f, 0), .7f, .6f); _near.Visible = see && d < 12; _far.Visible = see && d >= 12; _near.Position = _far.Position = p;
     }
     static MeshData Ball(int twigs, float fat)
     {

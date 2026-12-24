@@ -20,6 +20,8 @@ public sealed class Vista
             }
         });
     }
+    /// <summary>Encombrement des fougères et des ronces autour d'un point : 0 sur un sol dégagé, environ 0,5 en plein roncier ; un tapis de jacinthes compte un peu.</summary>
+    public float Bush(Vector2 p) { float s = 0; for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int i = (int)MathF.Floor(p.X + Half) + a, j = (int)MathF.Floor(p.Y + Half) + b; if ((uint)i < L && (uint)j < L) s += (_tall[j * L + i] + _short[j * L + i] * 3) * (a == 0 && b == 0 ? .4f : .075f); } return s; }
     /// <summary>De 0 (invisible du sentier) à 1 (à découvert sur des dizaines de mètres).</summary>
     public float At(Vector2 p) { float x = (p.X + Half) / Step - .5f, z = (p.Y + Half) / Step - .5f; int i = (int)MathF.Floor(x), j = (int)MathF.Floor(z); float u = x - i, w = z - j; float V(int a, int b) => (uint)a < N && (uint)b < N ? _v[b * N + a] : 0; return (V(i, j) * (1 - u) + V(i + 1, j) * u) * (1 - w) + (V(i, j + 1) * (1 - u) + V(i + 1, j + 1) * u) * w; }
     /// <summary>Moyenne sur une zone : une bonne place reste bonne quand la bête s'y déplace.</summary>

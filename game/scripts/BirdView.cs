@@ -9,7 +9,7 @@ public sealed class BirdSkin
     const Mesh.ArrayFormat Custom = (Godot.Mesh.ArrayFormat)(((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift) | ((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift));
     BirdSkin(string n)
     {
-        var m = Model = Grove.Bird(n); var mat = Gfx.Mat("oiseau", ("tex_c", Gfx.Tex($"oiseaux/{n}.png")), ("neck", m.Neck.G()), ("gape", m.Gape.G()), ("tail", m.Tail.G()), ("hip", m.Hip.G()), ("shoulder", m.Shoulder.G()), ("skull", m.Head.G())); Mesh = new ArrayMesh[m.Levels.Length]; float a = 9, b = -9;
+        var m = Model = Grove.Bird(n); var mat = Gfx.Mat("oiseau", ("tex_c", Gfx.Tex($"oiseaux/{n}.png")), ("neck", m.Neck.G()), ("gape", m.Gape.G()), ("tail", m.Tail.G()), ("hip", m.Hip.G()), ("shoulder", m.Shoulder.G()), ("skull", m.Head.G()), ("iris", n.StartsWith("picnoir") || n.StartsWith("picver") ? .95f : .35f)); Mesh = new ArrayMesh[m.Levels.Length]; float a = 9, b = -9;
         for (int k = 0; k < Mesh.Length; k++)
         {
             var l = m.Levels[k]; int c = l.P.Length; var w0 = new float[c * 4]; var w1 = new float[c * 4]; for (int i = 0; i < c; i++) { Array.Copy(l.W, i * 8, w0, i * 4, 4); Array.Copy(l.W, i * 8 + 4, w1, i * 4, 4); a = MathF.Min(a, l.P[i].Z); b = MathF.Max(b, l.P[i].Z); }
@@ -32,8 +32,8 @@ public sealed class BirdView
     public void Free() { _food?.QueueFree(); _body.QueueFree(); foreach (var w in _w) w.QueueFree(); }
     public void Sync(in View v, float zoom, Wind wind, float wet)
     {
-        var b = B; var p = b.Pos.G(); float d = p.DistanceTo(v.P), px = 974 * zoom * _s.Long * b.Size / MathF.Max(d, .2f); bool see = px > 1.2f && v.Column(p - new Vector3(0, _s.Long, 0), _s.Long * 2, _s.Long * 1.5f); _body.Visible = see; if (!see) { Hide(); return; } if (d < 9) p.Y += GroundView.Under(b.Pos);
-        if (b.Air < 1 && b.At.Dir != System.Numerics.Vector3.Zero && MathF.Abs(b.Up.Y) > .5f) p += wind.At(b.At.P, b.At.Root, b.At.Sway, b.At.Phase, b.At.Sway * 1.2f).G() * (1 - b.Air); int l = px > 60 ? 0 : px > 16 ? 1 : 2; if (l != _level) { _level = l; _body.Mesh = _s.Mesh[l]; }
+        var b = B; var p = b.Pos.G(); float d = p.DistanceTo(v.P), px = 974 * zoom * _s.Long * b.Size / MathF.Max(d, .2f); bool see = px > 1.2f && !b.Deep && v.Column(p - new Vector3(0, _s.Long, 0), _s.Long * 2, _s.Long * 1.5f); _body.Visible = see; if (!see) { Hide(); return; } if (d < 9) p.Y += GroundView.Under(b.Pos);
+        if (b.Air < 1 && b.At.Sway > 0) p += wind.At(b.At.P, b.At.Root, b.At.Sway, b.At.Phase, b.At.Sway * 1.2f).G() * (1 - b.Air); int l = px > 60 ? 0 : px > 16 ? 1 : 2; if (l != _level) { _level = l; _body.Mesh = _s.Mesh[l]; }
         var up = b.Up.G(); var f = b.Fwd.G(); var right = f.Cross(up).Normalized(); up = right.Cross(f).Normalized(); var basis = new Basis(right, up, -f); if (b.Bank != 0) basis *= new Basis(Vector3.Back, b.Bank); basis = basis.Scaled(Vector3.One * b.Size); var m = _s.Model; if (b.Air > 0) p -= basis * (m.Hip.G() * b.Air); var x = new Transform3D(basis, p); _body.Transform = x; _body.CastShadow = d < 22 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         float shut = Relief.Smoothstep(.55f, .92f, b.Fold); _body.SetInstanceShaderParameter(A, new Vector4(b.HeadYaw, b.HeadPitch, b.HeadRoll, b.Beak)); _body.SetInstanceShaderParameter(Bb, new Vector4(b.TailPitch, b.TailYaw, b.Fan, b.Droop)); _body.SetInstanceShaderParameter(C, new Vector4(b.Pitch, b.Crouch, b.Puff, shut)); _body.SetInstanceShaderParameter(D, new Vector4(b.Stride, b.Tuck, b.Blink, wet));
         if (b.Food && d < 30) // la becquée suit le bout du bec : mêmes rotations que dans le shader

@@ -129,11 +129,11 @@ Uniquement des enregistrements de terrain, pris sur Wikimedia Commons (beaucoup 
 | Chouette hulotte | [Tawny Owl (Strix aluco) (W1CDR0001427 BD9)](https://commons.wikimedia.org/wiki/File:Tawny_Owl_(Strix_aluco)_(W1CDR0001427_BD9).ogg) | Lawrence Shove (The British Library Board) | CC BY-SA 4.0 | 8 cri |
 | Chouette hulotte | [Strix aluco - Tawny Owl XC583835](https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC583835.mp3) | Alvaro Ortiz Troncoso | CC BY-SA 4.0 | 3 cri |
 | Chouette hulotte | [Strix aluco - Tawny Owl XC457399](https://commons.wikimedia.org/wiki/File:Strix_aluco_-_Tawny_Owl_XC457399.mp3) | Hannu Varkki | CC BY-SA 4.0 | 11 jeune |
-| Pic noir | [Dryocopus martius - Black Woodpecker XC108340](https://commons.wikimedia.org/wiki/File:Dryocopus_martius_-_Black_Woodpecker_XC108340.mp3) | Alexander Kurthy | CC BY-SA 4.0 | 5 cri |
+| Pic noir | [Dryocopus martius spring call kuikuikuikui](https://commons.wikimedia.org/wiki/File:Dryocopus_martius_spring_call_kuikuikuikui.ogg) | Alexander Kürthy | CC BY-SA 4.0 | 1 chant |
 | Pic noir | [Dryocopus martius - Black Woodpecker XC407246](https://commons.wikimedia.org/wiki/File:Dryocopus_martius_-_Black_Woodpecker_XC407246.mp3) | Klaus-Jürgen Papke | CC BY-SA 4.0 | 2 cri |
 | Pic noir | [Dryocopus martius - Black Woodpecker XC311605](https://commons.wikimedia.org/wiki/File:Dryocopus_martius_-_Black_Woodpecker_XC311605.mp3) | Alexander Kürthy | CC BY-SA 4.0 | 1 tambour |
-| Pic vert | [Green Woodpecker (Picus viridis) (W1CDR0001497 BD6)](https://commons.wikimedia.org/wiki/File:Green_Woodpecker_(Picus_viridis)_(W1CDR0001497_BD6).ogg) | Aubrey John Williams (The British Library Board) | CC BY-SA 4.0 | 3 chant |
 | Pic vert | [Picus viridis - European Green Woodpecker XC468402](https://commons.wikimedia.org/wiki/File:Picus_viridis_-_European_Green_Woodpecker_XC468402.mp3) | Marie-Lan Taÿ Pamart | CC BY-SA 4.0 | 5 chant |
+| Pic vert | [Green Woodpecker (Picus viridis) (W1CDR0001497 BD6)](https://commons.wikimedia.org/wiki/File:Green_Woodpecker_(Picus_viridis)_(W1CDR0001497_BD6).ogg) | Aubrey John Williams (The British Library Board) | CC BY-SA 4.0 | 3 chant |
 | Buse variable | [Buteo buteo - Common Buzzard XC538277](https://commons.wikimedia.org/wiki/File:Buteo_buteo_-_Common_Buzzard_XC538277.mp3) | Benoît Van Hecke | CC BY-SA 4.0 | 8 cri |
 | Épervier d'Europe | [Accipiter nisus](https://commons.wikimedia.org/wiki/File:Accipiter_nisus.ogg) | Steven Wilson | CC BY-SA 4.0 | 8 cri |
 | Cerf élaphe | [Red Deer (Cervus elaphus) (W1CDR0001424 BD3)](https://commons.wikimedia.org/wiki/File:Red_Deer_(Cervus_elaphus)_(W1CDR0001424_BD3).ogg) | Lawrence Shove (The British Library Board) | CC BY-SA 4.0 | 2 cri |
