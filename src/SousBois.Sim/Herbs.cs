@@ -146,7 +146,7 @@ public sealed class HerbMesh
             for (int i = 1; i <= seg; i += _lod == 2 ? 2 : 1)
             {
                 float a = az + (i % 2 * 2 - 1) * U(.8f, 1.5f); var pt = Arc(st[i], a, U(.3f, .8f), U(.04f, .08f), .5f, 2); if (_lod == 0) Stem(pt, .0012f, .0010f, C(.14f, .13f, .05f, .2f), 3);
-                float v = U(.62f, 1.0f), y = U(0, 1), young = i > 6 ? 1 : 0; var t = y > .80f ? new Vector4(v * .86f, v * .60f, v * .46f, .16f) : new Vector4(v * (.42f + .16f * y + .20f * young), v * (.72f + .14f * young), v * .54f, .22f + .2f * young); float g = U(.05f, .085f);
+                float v = U(.62f, 1.0f), y = U(0, 1), young = i > 6 ? 1 : 0; var t = y > .80f ? new Vector4(v * .58f, v * .42f, v * .36f, .10f) : new Vector4(v * (.27f + .12f * y + .16f * young), v * (.50f + .16f * young), v * .44f, .14f + .18f * young); float g = U(.05f, .085f);
                 if (_lod == 2) { for (int k = 0; k < 2; k++) Flat(pt[^1], Dir(a + (k - .5f) * 1.7f, U(-.25f, .2f)), new(U(-.3f, .3f), 1, U(-.3f, .3f)), g * 1.45f, t); continue; }
                 for (int k = 0; k < 3; k++) { float o = (k - 1) * 1.25f; var d = Dir(a + o, U(-.25f, .2f)); var up = new Vector3(U(-.3f, .3f), 1, U(-.3f, .3f)); if (_lod == 0) Leaflet(pt[^1], d, up, g * (k == 1 ? 1.15f : .92f), t); else Flat(pt[^1], d, up, g * (k == 1 ? 1.2f : .96f), t); }
             }
