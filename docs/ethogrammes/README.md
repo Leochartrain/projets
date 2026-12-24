@@ -10,4 +10,4 @@ Une fiche par espèce : ce que disent les sources, puis ce que fait la simulatio
 
 **Alarmes entre espèces** : un cri aigu et ténu signale un rapace en vol, tout le monde se fige ; des cris durs et répétés appellent au houspillage. Les espèces se comprennent entre elles ([revue 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7109080), [étude 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3574322), [étude 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC6985140)).
 
-**Sans source à ce jour** : fréquence des nourrissages au nid, robin suivant sangliers et promeneurs (observation courante, à sourcer), papillons, bourdons, fourmis, araignées.
+**Sans source à ce jour** : fréquence des nourrissages au nid, robin suivant sangliers et promeneurs (observation courante, à sourcer), fourmis, araignées.

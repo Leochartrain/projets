@@ -7,6 +7,8 @@ public abstract class Mammal
     public readonly Fauna F; public readonly string Skin; public readonly Quadruped Q; public readonly Mind Mind; public Vector2 P; public float Yaw, Speed; /* rentré au terrier */ public bool Gone; protected readonly Random R; Vector2 _goal; float _want, _stop, _steer, _course, _sense, _scan, _hearT; bool _go; Vector3? _look; public float Turn = 2.6f, Accel = 1.6f, Wide = .28f;
     /// <summary>Ce que fait la bête, pour les essais et les fiches.</summary>
     public string Doing = "repos"; protected float Clock;
+    /// <summary>Espèce dont il faut charger les voix, si la bête parle.</summary>
+    public virtual string? Speaks => null;
     protected Mammal(Fauna f, string skin, BeastModel m, Gait g, Senses s, Vector2 at, float yaw, int seed) { F = f; Skin = skin; R = new(seed); Q = new(m, g, f.Relief.Height, seed); Mind = new(s); P = at; Yaw = yaw; Q.Teleport(at, yaw); }
     public Vector3 Pos => new(P.X, F.Relief.Height(P.X, P.Y), P.Y); public Vector3 EyeAt => Pos + new Vector3(0, Q.Leg * (Q.Lie > .5f ? .7f : 1.35f), 0);
     protected float Rnd(float a, float b) => a + (b - a) * R.NextSingle(); protected float Dist(Vector2 p) => Vector2.Distance(P, p); protected static float Wrap(float a) => MathF.IEEERemainder(a, MathF.Tau); public static float YawTo(Vector2 d) => MathF.Atan2(-d.X, -d.Y);
@@ -20,7 +22,7 @@ public abstract class Mammal
         Clock += dt; _sense -= dt; if (_sense <= 0) { float s = near ? .2f : .6f; Mind.Sense(F, EyeAt, s + -_sense); _sense += s * (.8f + .4f * R.NextSingle()); if (_sense < 0) _sense = 0; }
         Think(dt); if (Gone) return; Drive(dt); Q.At = P; Q.Yaw = Yaw; Q.Speed = Speed; if (near) Q.Update(dt); else _far = true; if (near && _far) { _far = false; Q.Teleport(P, Yaw); Q.Update(dt); }
     }
-    bool _far = true;
+    bool _far = true; /* d'où sort la voix : le museau, ou la hauteur des yeux quand le corps lointain n'est pas calculé */ public Vector3 Muzzle => _far ? EyeAt : Q.Nose;
     void Drive(float dt)
     {
         float want = _go ? _want : 0; if (_go)

@@ -5,10 +5,10 @@ namespace SousBois.Sim;
 public sealed class Fauna
 {
     public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye; /* hauteur du soleil, sinus : règle les heures des bêtes de nuit */ public float Sun = .25f;
-    public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
+    public readonly VoiceBank Bank; public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
     /// <summary>Ce que voit l'objectif : une bête n'apparaît ni ne disparaît jamais devant lui.</summary>
     public Func<Vector3, bool> InView = _ => false;
-    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, Func<string, BirdModel> bird, VoiceBank bank, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; _model = model; Rnd = new(411); Den = MakeDen(); Rnd = new(seed); Settle(); Birds = new(this, bird, bank, seed + 5); }
+    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, Func<string, BirdModel> bird, VoiceBank bank, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; Bank = bank; _model = model; Rnd = new(411); Den = MakeDen(); Rnd = new(seed); Settle(); Birds = new(this, bird, bank, seed + 5); }
     float R(float a, float b) => a + (b - a) * Rnd.NextSingle();
 
     /// <summary>Installe les familles selon la saison, chacune là où elle vivrait.</summary>
@@ -25,10 +25,21 @@ public sealed class Fauna
         // renards : un talus sec visible de loin ; les petits ne vivent au terrier qu'au printemps
         if (Season == Season.Spring) { Mammals.Add(new Vixen(this, _model("renarde"), Den, ++k)); for (int i = 0; i < 4; i++) Mammals.Add(new Cub(this, new(_model("renardeau"), R(.93f, 1.07f)), Den, ++k)); }
         else { var p = Spot(26, 60, q => Seen(q, 70)); Mammals.Add(new Vixen(this, _model("renarde"), new Den { P = p, Yaw = 0, Mouth = p }, ++k)); }
+        if (Season != Season.Spring) RedDeer(home, far, ref k);
+    }
+    /// <summary>Cerfs : la place de brame à l'automne, une harde de biches l'hiver, une biche et son petit de six semaines l'été.</summary>
+    void RedDeer(Vector2 roe, Vector2 boar, ref int k)
+    {
+        var place = Spot(37, 80, p => 3.2f * Sight(p, 36, 88) + .5f * Relief.Smoothstep(.06f, .25f, Sky(p)) - 2.5f * Relief.Slope(p.X, p.Y) + (Vector2.Distance(p, roe) > 50 ? .5f : 0) + (Vector2.Distance(p, boar) > 45 ? .5f : 0));
+        var lead = new Roe(this, _model("biche"), false, place, ++k, null, true); Mammals.Add(lead); if (Season == Season.Summer) { Mammals.Add(new Fawn(this, _model("faon_biche"), lead, place + new Vector2(1.6f, 1), true, ++k)); return; }
+        for (int i = 0; i < 3; i++) Mammals.Add(new Roe(this, new(_model("biche"), R(.93f, 1.03f)), false, place + new Vector2(MathF.Cos(i * 2.1f + 1), MathF.Sin(i * 2.1f + 1)) * R(4, 8), ++k, lead, true));
+        if (Season == Season.Autumn) { var stag = new Stag(this, _model("cerf"), place + new Vector2(5, -3), ++k); stag.Hinds.AddRange(Mammals.OfType<Roe>().Where(r => r.Red)); Mammals.Add(stag); }
     }
     float Sky(Vector2 p) => Cover.SkyAt(new(p.X, Relief.Height(p.X, p.Y) + 1, p.Y));
     /// <summary>Meilleure vue sur ce point depuis le sentier.</summary>
     float Seen(Vector2 p, float reach) { float b = 0; var a = new Vector3(p.X, Relief.Height(p.X, p.Y) + .5f, p.Y); for (int i = 0; i < Relief.TrailLine.Length; i += 6) { var t = Relief.TrailLine[i]; if (Vector2.Distance(t, p) < reach) b = MathF.Max(b, Cover.Through(a, new(t.X, Relief.Height(t.X, t.Y) + 1.6f, t.Y))); } return b; }
+    /// <summary>Part du sentier d'où l'on voit vraiment ce point, relief et feuillage compris.</summary>
+    float Sight(Vector2 p, float near, float far) { float v = 0; var a = new Vector3(p.X, Relief.Height(p.X, p.Y) + 1.1f, p.Y); for (int i = 0; i < Relief.TrailLine.Length; i += 4) { var t = Relief.TrailLine[i]; float d = Vector2.Distance(t, p); if (d < near || d > far) continue; var b = new Vector3(t.X, Relief.Height(t.X, t.Y) + 1.6f, t.Y); if (Relief.Over(a, b) is > 0 and var o) v += o * MathF.Min(1, 2.5f * Cover.Through(a, b)) * Free(a, b); } return MathF.Min(1, v / 9); }
     Vector2 Spot(float min, float max, Func<Vector2, float> want)
     {
         var best = Vector2.Zero; float top = -1e9f; for (int i = 0, n = 0; i < 4000 && n < 160; i++) { var (p, d) = Relief.OnTrail(R(0, Relief.TrailLength)); float s = R(min, max) * (Rnd.Next(2) * 2 - 1); p += new Vector2(-d.Y, d.X) * s; if (!Relief.Inside(p.X, p.Y, 22) || Relief.TrailAt(p.X, p.Y) < min || Relief.StreamAt(p.X, p.Y) < 2.5f || Clear(p.X, p.Y, .7f) > 0) continue; n++; float v = want(p) + R(0, .25f); if (v > top) { top = v; best = p; } }

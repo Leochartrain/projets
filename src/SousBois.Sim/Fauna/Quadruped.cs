@@ -20,11 +20,11 @@ public sealed class Quadruped
     // ---- commandes, posées par le comportement
     public Vector2 At; public float Yaw, Speed; public Vector3? Look; public Vector3? Hear;
     /// <summary>De 0 à 1 : brouter, être couché, couché en rond, vigilance, ramassé sur soi.</summary>
-    public float Graze, Lie, Curl, Alert, Crouch; public bool Chew; public float Breath = .25f; /* saut : avancement de 0 à 1 */ public float Leap;
+    public float Graze, Lie, Curl, Alert, Crouch; /* cou tendu et museau levé, gueule ouverte */ public float Bell, Mouth; public bool Chew; public float Breath = .25f; /* saut : avancement de 0 à 1 */ public float Leap;
     // ---- pose calculée
     public readonly Vector3[] Pos = new Vector3[Bone.Count]; public readonly Quaternion[] Rot = new Quaternion[Bone.Count]; public float Puff; public float Blink; public Vector3 Nose, Eye;
     // ---- état interne
-    readonly Vector3[] _foot = new Vector3[4], _from = new Vector3[4]; readonly float[] _swing = new float[4], _dur = new float[4]; readonly bool[] _air = new bool[4]; float _phase, _yaw0, _turn, _graze, _lie, _curl, _alert, _crouch, _speed, _pitch, _roll, _y, _breath, _chew, _t, _blinkAt, _height; Vector2 _look, _lookV; readonly Vector2[] _ear = new Vector2[2]; readonly float[] _flick = new float[2]; readonly Vector2[] _tail = new Vector2[3]; Vector2 _at0; bool _started; readonly Random _r;
+    readonly Vector3[] _foot = new Vector3[4], _from = new Vector3[4]; readonly float[] _swing = new float[4], _dur = new float[4]; readonly bool[] _air = new bool[4]; float _phase, _yaw0, _turn, _graze, _lie, _curl, _alert, _crouch, _bell, _mouth, _speed, _pitch, _roll, _y, _breath, _chew, _t, _blinkAt, _height; Vector2 _look, _lookV; readonly Vector2[] _ear = new Vector2[2]; readonly float[] _flick = new float[2]; readonly Vector2[] _tail = new Vector2[3]; Vector2 _at0; bool _started; readonly Random _r;
     readonly Vector3[] _home = new Vector3[4]; readonly float[,] _len = new float[4, 3]; readonly float[] _fold0 = new float[4], _reach0 = new float[4]; readonly Vector3[] _toe = new Vector3[4]; readonly float _keel, _hip;
     /// <summary>Vitesse d'appui de chaque pied au dernier pas de calcul (m/s) : doit rester nulle au sol.</summary>
     public readonly float[] Slip = new float[4]; public bool Grounded(int k) => !_air[k]; public Vector3 Foot(int k) => _foot[k];
@@ -102,11 +102,11 @@ public sealed class Quadruped
         // regard : écart de cap et de hauteur par rapport au poitrail, réparti sur le cou et la tête
         Vector2 want = Vector2.Zero; if (Look is { } l) { var d = Vector3.Transform(l - (baseP + Vector3.Transform(j[Bone.Head] - j[Bone.Neck1], c)), Quaternion.Inverse(c)); float yaw = MathF.Atan2(-d.X, -d.Z), pit = MathF.Atan2(d.Y, MathF.Sqrt(d.X * d.X + d.Z * d.Z)); want = new(Math.Clamp(yaw, -2.0f, 2.0f), Math.Clamp(pit, -.9f, .7f)); }
         want *= 1 - .85f * _graze; if (_curl > .1f) want = Vector2.Lerp(want, new(2.35f, -.45f), _curl * lie * (Look == null ? 1 : .55f)); float w = 7 + 7 * _alert; _lookV += ((want - _look) * w * w - _lookV * 2 * w) * dt; _look += _lookV * dt; float nod = G.Nod * MathF.Sin(MathF.Tau * _phase * 2 + .5f) * S(.05f, .3f, u) * (1 - S(1.2f, 1.8f, u));
-        float carry = float.Lerp(G.NeckIdle, G.NeckWalk, S(.08f, .4f, u)); carry = float.Lerp(carry, .30f, S(1.1f, 1.8f, u)); carry = float.Lerp(carry, G.NeckAlert, _alert) + lie * .10f + nod; float target = 0;
+        float carry = float.Lerp(G.NeckIdle, G.NeckWalk, S(.08f, .4f, u)); carry = float.Lerp(carry, .30f, S(1.1f, 1.8f, u)); _bell = Ease(_bell, Bell, 2.4f, dt); _mouth = Ease(_mouth, Mouth, 16, dt); carry = float.Lerp(float.Lerp(carry, G.NeckAlert, _alert) + lie * .10f + nod, .86f, _bell); float target = 0;
         if (_graze > .01f)   // le cou descend jusqu'à ce que le museau atteigne la végétation
         { float lo = 0, hi = 2.7f; for (int k = 0; k < 9; k++) { float m = (lo + hi) / 2; var n = Chain(c, baseP, m, 0, 0, false); if (n.Y > _ground(n.X, n.Z) + Leg * .06f) lo = m; else hi = m; } target = (lo + hi) / 2 + .03f * MathF.Sin(_t * 2.1f); }
-        Chain(c, baseP, float.Lerp(carry, target, S(0, 1, _graze)), _look.X, _look.Y * (1 - _graze), true);
-        _chew = Chew ? _chew + dt * (_graze > .5f ? 9.5f : 7.0f) : 0; float open = Chew ? .10f + .08f * MathF.Sin(_chew) : 0; Rot[Bone.Jaw] = Quaternion.Normalize(Rot[Bone.Head] * Q(Vector3.UnitX, -open) * Q(Vector3.UnitY, Chew ? .10f * MathF.Cos(_chew) : 0)); Pos[Bone.Jaw] = Pos[Bone.Head] + Vector3.Transform(j[Bone.Jaw] - j[Bone.Head], Rot[Bone.Head]);
+        Chain(c, baseP, float.Lerp(carry, target, S(0, 1, _graze)), _look.X * (1 - .6f * _bell), _look.Y * (1 - _graze) * (1 - _bell) + .78f * _bell, true);
+        _chew = Chew ? _chew + dt * (_graze > .5f ? 9.5f : 7.0f) : 0; float open = MathF.Max(Chew ? .10f + .08f * MathF.Sin(_chew) : 0, _mouth * .46f); Rot[Bone.Jaw] = Quaternion.Normalize(Rot[Bone.Head] * Q(Vector3.UnitX, -open) * Q(Vector3.UnitY, Chew ? .10f * MathF.Cos(_chew) : 0)); Pos[Bone.Jaw] = Pos[Bone.Head] + Vector3.Transform(j[Bone.Jaw] - j[Bone.Head], Rot[Bone.Head]);
         for (int k = 0; k < 2; k++)
         {
             float side = k == 0 ? 1 : -1; var to = new Vector2(.15f * side, 0); if (Hear is { } h) { var d = Vector3.Transform(h - Pos[Bone.Head], Quaternion.Inverse(Rot[Bone.Head])); float a = MathF.Atan2(d.X, -d.Z); to = new(Math.Clamp(a - .5f * side, side > 0 ? -.5f : -1.9f, side > 0 ? 1.9f : .5f), .1f); }

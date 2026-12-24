@@ -6,7 +6,7 @@ using Xunit;
 public class BodyTests
 {
     static BeastModel Model(string n) => new(File.ReadAllBytes(Path.Combine(Site.Root, "game/assets/betes", n + ".bete")));
-    static Gait GaitOf(string n) => n switch { "faon" => Species4.Fawn, "renarde" => Species4.Fox, "renardeau" => Species4.Cub, "laie" => Species4.Boar, "marcassin" => Species4.Piglet, _ => Species4.Roe };
+    static Gait GaitOf(string n) => n switch { "faon" or "faon_biche" => Species4.Fawn, "cerf" => Species4.Stag, "biche" => Species4.Hind, "renarde" => Species4.Fox, "renardeau" => Species4.Cub, "laie" => Species4.Boar, "marcassin" => Species4.Piglet, _ => Species4.Roe };
     public static TheoryData<string, float> Cases() { var d = new TheoryData<string, float>(); foreach (var n in Directory.GetFiles(Path.Combine(Site.Root, "game/assets/betes"), "*.bete").Select(f => Path.GetFileNameWithoutExtension(f)!)) foreach (var u in new[] { .35f, 1.0f, 2.2f }) d.Add(n, u); return d; }
 
     [Theory, MemberData(nameof(Cases))]

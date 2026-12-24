@@ -144,6 +144,8 @@ public sealed class Relief
         float u = Math.Clamp((x + Cx) / PasF, 0, NF - 1.001f), v = Math.Clamp((z + Cz) / PasF, 0, NF - 1.001f); int i = (int)u, j = (int)v; u -= i; v -= j; int k = j * NF + i;
         return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + NF] * (1 - u) + H[k + NF + 1] * u) * v;
     }
+    /// <summary>Vue par-dessus le relief : 1 si rien ne dépasse entre les deux points, 0 si une bosse la coupe.</summary>
+    public float Over(Vector3 a, Vector3 b) { int n = (int)(new Vector2(b.X - a.X, b.Z - a.Z).Length() / 2.5f); float m = 9; for (int i = 1; i < n; i++) { var p = Vector3.Lerp(a, b, i / (float)n); m = MathF.Min(m, p.Y - Height(p.X, p.Z)); } return Smoothstep(-.12f, .22f, m); }
     /// <summary>Longueur du sentier, en mètres.</summary>
     public float TrailLength { get { float l = 0; for (int k = 0; k < TrailLine.Length; k++) l += Vector2.Distance(TrailLine[k], TrailLine[(k + 1) % TrailLine.Length]); return l; } }
     /// <summary>Point du sentier à une distance donnée du départ, et sa direction.</summary>

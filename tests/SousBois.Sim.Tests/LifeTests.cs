@@ -29,5 +29,19 @@ public class LifeTests
         Assert.True(fled); Assert.True(Vector2.Distance(m.P, new(f.Walker.P.X, f.Walker.P.Z)) > 8, "fuite trop tardive");
     }
     [Fact] public void Les_merles_nourrissent_leur_nichee() { var f = Site.Of(Season.Spring).Morning(3); Assert.NotNull(f.Birds.Nest); Site.Live(f, 900); Assert.True(f.Birds.Nest!.Fed >= 4, $"{f.Birds.Nest.Fed} becquées en un quart d'heure"); }
+    [Fact] public void Le_cerf_brame_la_gueule_ouverte_et_le_museau_leve()
+    {
+        var f = Site.Of(Season.Autumn).Morning(9); var s = f.Mammals.OfType<Stag>().Single(); Assert.Equal(4, s.Hinds.Count); int bells = 0; float level = 0, up = 0, open = 0, shut = 1; f.Heard += c => { if (c.Call == "brame") { bells++; Assert.Same(s, c.Who); Assert.NotNull(c.Say); Assert.True(Vector3.Distance(c.P, s.Q.Nose) < .6f, "la voix ne sort pas du museau"); } };
+        Site.Live(f, 600, each: _ => { f.Eye = s.Pos + new Vector3(8, 1.6f, 0); if (s.Doing == "brame") { up = MathF.Max(up, s.Q.Nose.Y - s.Pos.Y); open = MathF.Max(open, s.Q.Mouth); } else if (s.Doing == "garde ses biches") { level = MathF.Max(level, s.Q.Nose.Y - s.Pos.Y); shut = MathF.Min(shut, s.Q.Mouth); } });
+        Assert.InRange(bells, 4, 40); Assert.True(open > .8f, $"gueule ouverte à {open:0.00}"); Assert.Equal(0, shut); Assert.True(up > 1.2f, $"museau à {up:0.00} m du sol, {level:0.00} m au repos");
+    }
+    [Fact] public void La_harde_fuit_ensemble()
+    {
+        var f = Site.Of(Season.Autumn).Morning(9); Site.Live(f, 60); var s = f.Mammals.OfType<Stag>().Single(); var p0 = s.P; const float dt = 1 / 30f; bool fled = false; int left = 0;
+        for (float t = 0; t < 60; t += dt) { var dir = Vector2.Normalize(p0 - (p0 + new Vector2(-70, 20))); var p = p0 + new Vector2(-70, 20) + dir * MathF.Min(3.4f * t, 60); f.Walker = new() { Present = true, P = new(p.X, f.Relief.Height(p.X, p.Y) + 1.65f, p.Y), Speed = t < 17 ? 3.4f : 0, Noise = t < 17 ? f.StepNoise(p, 3.4f, false) : 0 }; f.Step(dt); fled |= s.Mind.Mood >= Mood.Avoid; }
+        left = s.Hinds.Count(h => Vector2.Distance(h.P, new(f.Walker.P.X, f.Walker.P.Z)) > 30); Assert.True(fled); Assert.True(left >= 3, $"{left} biches parties sur 4"); var c = new Vector2(s.Hinds.Average(h => h.P.X), s.Hinds.Average(h => h.P.Y)); Assert.True(s.Hinds.All(h => Vector2.Distance(h.P, c) < 45), "harde éparpillée");
+    }
+    [Fact] public void Les_cerfs_suivent_les_saisons() { int N(Season s, string k) => Site.Of(s).Morning(5).Mammals.Count(m => m.Skin == k); Assert.Equal((0, 0), (N(Season.Spring, "cerf"), N(Season.Spring, "biche"))); Assert.Equal((1, 1), (N(Season.Summer, "biche"), N(Season.Summer, "faon_biche"))); Assert.Equal((1, 4), (N(Season.Autumn, "cerf"), N(Season.Autumn, "biche"))); Assert.Equal((0, 4), (N(Season.Winter, "cerf"), N(Season.Winter, "biche"))); }
+    [Fact] public void Le_renard_aboie_en_janvier() { var f = Site.Of(Season.Winter).Morning(21); int n = 0; f.Heard += c => { if (c is { Kind: "renard", Call: "aboiement" }) { n++; Assert.NotNull(c.Say); } }; Site.Live(f, 900); Assert.True(n >= 3, $"{n} aboiements en un quart d'heure"); }
     [Fact] public void Des_petits_au_printemps_et_pas_en_hiver() { var s = Site.Of(Season.Spring).Morning(5); Assert.Contains(s.Mammals, m => m.Skin == "faon"); Assert.Contains(s.Mammals, m => m.Skin == "marcassin"); Assert.Contains(s.Mammals, m => m.Skin == "renardeau"); Assert.NotEmpty(s.Birds.Nest!.Chicks); Assert.NotEmpty(s.Birds.Owl!.Young); var w = Site.Of(Season.Winter).Morning(5); Assert.DoesNotContain(w.Mammals, m => m.Skin is "faon" or "renardeau"); Assert.Empty(w.Birds.Nest?.Chicks ?? []); }
 }
