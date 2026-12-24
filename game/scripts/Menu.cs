@@ -6,7 +6,7 @@ namespace SousBois;
 /// <summary>Réglages gardés d'une promenade à l'autre (user://reglages.json).</summary>
 public sealed class Settings
 {
-    public Season Season { get; set; } = Season.Spring; public float Hour { get; set; } = -1; public float Volume { get; set; } = .7f; public float Mouse { get; set; } = 1; public int Invert { get; set; } public float Fov { get; set; } = 58; public bool Sway { get; set; } = true; public float Scale { get; set; } = .84f; public string Edges { get; set; } = "msaa"; public bool Rays { get; set; } = true; public bool VSync { get; set; } = true; public bool Window { get; set; }
+    public Season Season { get; set; } = Season.Spring; public float Hour { get; set; } = -1; public float Volume { get; set; } = .7f; public float Mouse { get; set; } = 1; public int Invert { get; set; } public float Fov { get; set; } = 58; public bool Sway { get; set; } = true; public float Scale { get; set; } = .80f; public string Edges { get; set; } = "msaa"; public bool Rays { get; set; } = true; public bool VSync { get; set; } = true; public bool Window { get; set; }
     const string Path = "user://reglages.json";
     public static Settings? Forced; public static Settings Load() { if (Forced != null) return Forced; try { if (FileAccess.FileExists(Path)) return JsonSerializer.Deserialize<Settings>(FileAccess.GetFileAsString(Path)) ?? new(); } catch (JsonException) { } return new(); }
     /// <summary>Un essai lancé avec des options (saison forcée, capture, mesure) ne touche jamais aux réglages du joueur.</summary>

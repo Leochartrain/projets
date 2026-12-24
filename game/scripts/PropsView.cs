@@ -34,16 +34,18 @@ public sealed class PropsView
         foreach (var k in _b) foreach (var q in k) foreach (var b in q) b.End();
     }
 
-    /// <summary>Ruban d'eau posé dans le lit ; la berge le coupe là où elle monte.</summary>
-    public static MeshInstance3D Stream(Relief r)
+    /// <summary>Ruban d'eau posé dans le lit ; la berge le coupe là où elle monte. En tronçons : quand aucun n'est en vue, la carte graphique ne recopie pas l'écran pour rien.</summary>
+    public static Node3D Stream(Relief r)
     {
+        var root = new Node3D(); var mat = Gfx.Mat("eau"); void Cut(MeshData q) { if (q.I.Count > 0) root.AddChild(new MeshInstance3D { Mesh = Gfx.Mesh(q, mat), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = 80 }); }
         var m = new MeshData(); float s = 0; const int w = 6; for (int k = 0; k < r.StreamLine.Length; k++)
         {
             var p = r.StreamLine[k]; var a = r.StreamLine[Math.Max(0, k - 2)]; var b = r.StreamLine[Math.Min(r.StreamLine.Length - 1, k + 2)]; var d = System.Numerics.Vector2.Normalize(b - a); if (k > 0) s += System.Numerics.Vector2.Distance(p, r.StreamLine[k - 1]); float drop = Math.Clamp((r.StreamBed[Math.Max(0, k - 3)] - r.StreamBed[Math.Min(r.StreamBed.Length - 1, k + 3)]) / 6 * 11, 0, 1) * Relief.Smoothstep(.50f, .72f, Noise.Fbm(s * .16f, 7.3f, 2, 61));   // des passages rapides entre de petites mares calmes
 
             for (int i = 0; i <= w; i++) { float x = (i / (float)w - .5f) * 3.6f; m.Add(new(p.X - d.Y * x, r.Water(k), p.Y + d.X * x), new(0, 1, 0), new(1, 0, 0, 1), new(x, s), new(.06f + .94f * drop, d.X * .5f + .5f, d.Y * .5f + .5f, 1)); }
             if (k > 0) for (int i = 0; i < w; i++) { int q = m.P.Count - (w + 1) + i, o = q - (w + 1); m.Tri(o, o + 1, q); m.Tri(o + 1, q + 1, q); }
+            if (k % 14 == 13 && k < r.StreamLine.Length - 1) { var old = m; Cut(m); m = new(); for (int i = old.P.Count - (w + 1); i < old.P.Count; i++) m.Add(old.P[i], old.N[i], old.T[i], old.U[i], old.C[i]); }
         }
-        return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("eau")), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        Cut(m); return root;
     }
 }
