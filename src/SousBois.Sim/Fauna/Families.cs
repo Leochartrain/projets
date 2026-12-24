@@ -160,6 +160,8 @@ public sealed class Piglet : Mammal
     public Piglet(Fauna f, BeastModel m, Sow sow, int k, int seed) : base(f, "marcassin", m, Species4.Piglet, new(22, 40, 40, 70, 40, 160), sow.P, seed, seed) { _m = sow; _k = k; sow.Young.Add(this); P = Around(sow.P, .8f, 2.6f); Q.Teleport(P, Yaw); Accel = 5; Turn = 5.5f; Wide = .12f; }
     protected override void Think(float dt)
     {
+        // chacun garde sa place : on se bouscule, on ne se traverse pas
+        if (!_m.Resting) { foreach (var s in _m.Young) if (s != this && Dist(s.P) is var e && e < .44f) P += (e > .01f ? (P - s.P) / e : Quadruped.Dir(_k)) * MathF.Min(.44f - e, .9f * dt); var ax = Quadruped.Dir(_m.Yaw); var rel = P - _m.P; float al = Math.Clamp(Vector2.Dot(rel, ax), -.55f, .75f); var off = rel - ax * al; if (off.Length() is var o && o < .42f) P += (o > .01f ? off / o : new(-ax.Y, ax.X)) * MathF.Min(.42f - o, 1.4f * dt); }
         _t -= dt; Q.Lie = 0; Q.Graze = 0; Q.Alert = 0; Q.Breath = .8f; float d = Dist(_m.P); if (_m.Fleeing) { Doing = "suit en file"; Go(_m.P - Quadruped.Dir(_m.Yaw) * (.9f + .45f * _k), MathF.Max(2.5f, _m.Speed * 1.05f), .2f); Watch(null); return; }
         if (_m.Doing == "hume le vent") { Doing = "se fige"; Halt(); Q.Alert = 1; Watch(_m.EyeAt); return; }
         if (_m.Resting) { var f = Quadruped.Dir(_m.Yaw); var r = new Vector2(-f.Y, f.X); var at = _m.P + r * .46f + f * (.30f - _k * .15f); Doing = "tète"; if (Dist(at) > .12f) { Go(at, .9f, .06f); Watch(null); } else { Halt(); Face(at - r, 4, dt); Q.Lie = .5f; Watch(new(at.X - r.X * .3f, Pos.Y + .12f, at.Y - r.Y * .3f)); Q.Chew = true; } return; }

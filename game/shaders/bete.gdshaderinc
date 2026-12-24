@@ -1,6 +1,6 @@
 // Peau, pelage et yeux des mammifères. BASE : corps ; POIL : une couche de poil (coquilles).
 #include "foret.gdshaderinc"
-uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec4 coat = vec4(1.0, 1.0, 1.0, 0.0); uniform float fur_max = 0.06; uniform sampler2D tex_hair : filter_linear_mipmap, repeat_enable; uniform float hair_scale = 9.0;
+uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable; uniform vec4 coat = vec4(1.0, 1.0, 1.0, 0.0); uniform float fur_max = 0.06; uniform sampler2D tex_hair : filter_linear_mipmap, repeat_enable; uniform float hair_scale = 9.0; uniform float bristle = 0.35;   // soies : brins de teintes inégales, qui accrochent la lumière chacun à leur façon
 instance uniform float blink = 0.0; instance uniform float wet = 0.0; instance uniform float fluff = 1.0;
 varying vec3 v_w; varying vec2 v_cov; varying float v_shell; varying float v_gloss; varying float v_sun_f;
 void vertex() {
@@ -13,7 +13,7 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex_c, UV); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float dist = distance(v_w, g_cam);
 #ifdef POIL
-	float brin = texture(tex_hair, UV * hair_scale).r; float hair = brin * 0.75 + c.a * 0.25; ALPHA = clamp((hair - v_shell * 0.92) * 5.0 + 0.5, 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.35; float root = mix(0.55, 1.12, v_shell);
+	vec2 brins = texture(tex_hair, UV * hair_scale).rg; float brin = brins.r; float hair = brin * 0.75 + c.a * 0.25; ALPHA = clamp((hair - v_shell * 0.92) * 5.0 + 0.5, 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.35; float root = mix(0.55, 1.12, v_shell) * mix(1.0, mix(0.42, 1.9, brins.g * brins.g), bristle * v_shell); NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(brins.g - 0.5, fract(brins.g * 7.3) - 0.5, fract(brins.g * 13.1) - 0.5, 0.0)).xyz * bristle * 1.1);
 #else
 	float root = mix(1.0, 0.78, clamp(c.a * 1.5, 0.0, 1.0) * step(0.01, fluff));
 #endif
