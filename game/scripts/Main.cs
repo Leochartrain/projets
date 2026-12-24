@@ -20,11 +20,11 @@ public sealed partial class Main : Node3D
         Relief = new(n => Gfx.Bytes("site/" + n)); Lap("relief"); var fo = new Dictionary<Species, Foliage>();
         Foliage Fo(Species s) => fo.TryGetValue(s, out var f) ? f : fo[s] = Foliage.Read(FileAccess.GetFileAsString($"res://assets/feuilles/{TreesView.Nom(s)}.json"));
         Forest = new(Relief, Gfx.Bytes("site/arbres.bin"), Fo); Lap("foret"); Ground = new(Relief, Forest); Lap("sol"); Cover = new(Relief, Forest); Lap("couvert");
-        Atmosphere(); if (Has("season")) Season = Enum.Parse<Season>(Arg("season"), true); (Day, Hour) = Seasons.Moment(Season); if (Has("day")) Day = F(Arg("day")); if (Has("hour")) Hour = F(Arg("hour")); Lap("ciel"); SetSeason(Season); Lap("lumiere");
+        Atmosphere(); Set = Has("capture") || Has("bench") ? new() : Settings.Load(); Season = Has("season") ? Enum.Parse<Season>(Arg("season"), true) : Set.Season; (Day, Hour) = Seasons.Moment(Season); if (Set.Hour > 0) Hour = Set.Hour; if (Has("day")) Day = F(Arg("day")); if (Has("hour")) Hour = F(Arg("hour")); Lap("ciel"); SetSeason(Season); Lap("lumiere");
         { var im = Gfx.Tex("bruit.png").GetImage(); if (im.IsCompressed()) im.Decompress(); im.ClearMipmaps(); im.Convert(Image.Format.R8); Wind = new(im.GetData(), im.GetWidth()); }
         Fauna = Animals(); Fauna.Dig(); Lap("faune"); Gfx.Global("g_height", ImageTexture.CreateFromImage(Image.CreateFromData(Relief.NF, Relief.NF, false, Image.Format.Rf, System.Runtime.InteropServices.MemoryMarshal.AsBytes(Relief.H.AsSpan()).ToArray()))); Gfx.Global("g_map_a", Map(Ground.A)); Gfx.Global("g_map_b", Map(Ground.B)); Gfx.Global("g_flecks", Gfx.Tex("taches.png")); Gfx.Global("g_noise", Gfx.Tex("bruit.png")); Lap("cartes");
         _ground = new(Group("sol"), Relief); Lap("dalles"); _trees = new(Group("arbres"), Forest); Lap("arbres"); var hm = new HerbMap(Relief, Ground, Cover, Forest, Fauna.Clearings); Gfx.Global("g_map_c", Map(hm.FarMap(512), 512)); _herbs = new(Group("herbes"), hm); _herbs.SetSeason(Season); Lap("herbes"); Props = new(Relief, Ground, Cover, Forest); _props = new(Group("objets"), Props); _props.SetSeason(Season); AddChild(PropsView.Stream(Relief)); Lap("objets"); _beasts = Group("faune"); _fauna = new(_beasts, Fauna, Wind); Lap("betes");
-        _cam = new() { Fov = 58, Near = .06f, Far = 700 }; AddChild(_cam); _cam.MakeCurrent(); _walker = new(this); if (!Has("capture") && !Has("bench") && !Has("muet")) StartEar(false); if (Has("capture") || Has("bench")) StartTools(); else Input.MouseMode = Input.MouseModeEnum.Captured;
+        _cam = new() { Fov = 58, Near = .06f, Far = 700 }; AddChild(_cam); _cam.MakeCurrent(); _walker = new(this); if (!Has("capture") && !Has("bench") && !Has("muet")) StartEar(false); if (Has("capture") || Has("bench")) StartTools(); else { Input.MouseMode = Input.MouseModeEnum.Captured; Apply(); AddChild(_menu = new(this)); _menu.Fade(0); }
         Refresh();
     }
     /// <summary>Un groupe par famille, pour mesurer ce que chacune coûte (--sans=herbes,ombres...).</summary>
@@ -40,26 +40,45 @@ public sealed partial class Main : Node3D
     }
 
     public void SetSeason(Season s) { Season = s; Seasons.Look l = Seasons.Of(s); Gfx.Global("g_season", new Vector4(l.Leaf, l.Autumn, l.Snow, l.Wet)); Cover.SetLeaves(l.Leaf); Cover.ComputeSky(); SetSun(); _herbs?.SetSeason(s); _props?.SetSeason(s); }
-    public void SetSun()
+    public void SetSun() { _job?.Wait(); _job = null; _toSun = SunPosition.At(Day, Hour); var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); Cover.ComputeSun(s); Upload(Cover.Pack()); Sunlight(); }
+    /// <summary>Direction et couleurs de la lumière pour l'heure courante.</summary>
+    void Sunlight()
     {
-        _toSun = SunPosition.At(Day, Hour); var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); var l = Seasons.Of(Season); Cover.ComputeSun(s); Upload();
+        _toSun = SunPosition.At(Day, Hour); var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); var l = Seasons.Of(Season);
         var x = V3.Normalize(V3.Cross(V3.UnitY, s)); var y = V3.Cross(s, x); Gfx.Global("g_to_sun", s.G()); Gfx.Global("g_sun_x", x.G()); Gfx.Global("g_sun_y", y.G()); float h = MathF.Max(_toSun.Y, 0), air = 1 / (h + .06f); var c = new Vector3(MathF.Exp(-.045f * air), MathF.Exp(-.085f * air), MathF.Exp(-.165f * air)); float power = 5.2f * Relief.Smoothstep(-.02f, .12f, _toSun.Y) * l.Sun; var sun = c * power;
         _sun.LookAtFromPosition(Vector3.Zero, -s.G()); _sun.LightColor = new Color(c.X, c.Y, c.Z); _sun.LightEnergy = power; Gfx.Global("g_sun", sun); float day = Relief.Smoothstep(-.12f, .30f, _toSun.Y); var sky = new Vector3(.74f, .88f, 1.08f).Lerp(new(1, 1, 1), l.Cloud) * (.10f + 1.05f * day);
         Gfx.Global("g_sky", sky); Gfx.Global("g_canopy", (l.Leaf * (1 - l.Autumn) * new Vector3(.040f, .064f, .016f) + l.Leaf * l.Autumn * new Vector3(.070f, .042f, .010f)) * (power * (.35f + h) + 1.0f * day)); Gfx.Global("g_floor", (l.Snow > 0 ? new Vector3(.42f, .44f, .48f) : new Vector3(.20f, .15f, .10f)) * (.6f * day)); Gfx.Global("g_fog", new Vector4(sky.X * .30f, sky.Y * .32f, sky.Z * .31f, l.Mist));
         _sky.SetShaderParameter("to_sun", s.G()); _sky.SetShaderParameter("sun_c", c * power * .5f); _sky.SetShaderParameter("level", .25f + 2.4f * day); _sky.SetShaderParameter("cloud", l.Cloud); _sky.SetShaderParameter("horizon", new Vector3(.80f, .86f, .92f).Lerp(c * 1.1f, .35f * (1 - h))); _exposure = l.Exposure;
     }
-    void Upload()
+    void Upload(byte[] b)
     {
-        var b = Cover.Pack(); var l = new Godot.Collections.Array<Image>(); int n = Cover.Nx * Cover.Ny * 2; for (int k = 0; k < Cover.Nz; k++) l.Add(Image.CreateFromData(Cover.Nx, Cover.Ny, false, Image.Format.Rg8, b.AsSpan(k * n, n).ToArray()));
+        var l = new Godot.Collections.Array<Image>(); int n = Cover.Nx * Cover.Ny * 2; for (int k = 0; k < Cover.Nz; k++) l.Add(Image.CreateFromData(Cover.Nx, Cover.Ny, false, Image.Format.Rg8, b.AsSpan(k * n, n).ToArray()));
         if (_grid == null) { _grid = new(); _grid.Create(Image.Format.Rg8, Cover.Nx, Cover.Ny, Cover.Nz, false, l); Gfx.Global("g_light", _grid); } else _grid.Update(l);
     }
 
     Walker _walker = null!; float _eye = 1;
     public override void _Process(double delta)
     {
-        float dt = MathF.Min((float)delta, .1f); _time += dt; Wind.Force = Seasons.Of(Season).Wind; Wind.T = _time; Gfx.Global("g_wind", new Vector4(Wind.Dir.X, Wind.Dir.Y, Wind.Force, _time)); if (_tool != null) _tool(dt); else { _walker.Step(dt); _still = _walker.Speed < .1f ? _still + dt : 0; _fauna.Step(dt, _walker, _still); { var b = _cam.GlobalBasis; Ear?.Step(dt, _cam.GlobalPosition, b.X, -b.Z); } } Refresh();
+        if (!IsInsideTree()) return; float dt = MathF.Min((float)delta, .1f); _time += dt; Wind.Force = Seasons.Of(Season).Wind; Wind.T = _time; Gfx.Global("g_wind", new Vector4(Wind.Dir.X, Wind.Dir.Y, Wind.Force, _time)); if (_tool != null) _tool(dt); else { if (Has("essai")) { Trial(dt); if (!IsInsideTree()) return; } Clock(dt); if (_menu is not { Open: true }) _walker.Step(dt); else { _walker.Speed = 0; _walker.Place(dt); } _still = _walker.Speed < .1f ? _still + dt : 0; _fauna.Step(dt, _walker, _still); { var b = _cam.GlobalBasis; Ear?.Step(dt, _cam.GlobalPosition, b.X, -b.Z); } } if (IsInsideTree()) Refresh();
     }
     public Ear? Ear; public Wind Wind = null!; float _still; Fauna Animals() => new(Relief, Forest, Ground, Cover, Season, n => BeastSkin.Get(n).Model, n => BirdSkin.Get(n).Model, VoiceBank.Read(FileAccess.FileExists("res://assets/voix/voix.json") ? FileAccess.GetFileAsString("res://assets/voix/voix.json") : ""), Has("graine") ? (int)F(Arg("graine")) : (int)(Time.GetUnixTimeFromSystem() / 3600));
+    public Settings Set = new(); Menu? _menu;
+    /// <summary>Applique les réglages du menu.</summary>
+    public void Apply()
+    {
+        var vp = GetViewport(); if (Ear != null) Ear.Volume = 5 * Set.Volume * Set.Volume; _cam.Fov = Set.Fov; _walker.Sway = Set.Sway; _walker.Mouse = Set.Mouse; if (!Has("scale")) vp.Scaling3DScale = Set.Scale; if (!Has("aa")) { vp.Msaa3D = Set.Edges == "msaa" ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled; vp.ScreenSpaceAA = Set.Edges == "smaa" ? Viewport.ScreenSpaceAAEnum.Smaa : Viewport.ScreenSpaceAAEnum.Disabled; vp.UseTaa = Set.Edges == "taa"; } _env.VolumetricFogEnabled = Set.Rays && !Has("nofog"); DisplayServer.WindowSetVsyncMode(Set.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled); var mode = Set.Window ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen; if (!Has("essai") && DisplayServer.WindowGetMode() != mode) DisplayServer.WindowSetMode(mode);
+    }
+    /// <summary>Lever et coucher du soleil, un quart d'heure de marge.</summary>
+    public (float, float) Daylight() { float a = 12, b = 12; while (a > 3 && SunPosition.At(Day, a).Y > .02f) a -= .05f; while (b < 23 && SunPosition.At(Day, b).Y > .02f) b += .05f; return (a, b); }
+    /// <summary>Changer de saison, c'est changer de forêt : tout est reconstruit pendant le fondu au noir.</summary>
+    public void Reload() { Ear?.Close(); Ear = null; BeastSkin.Clear(); GetTree().ReloadCurrentScene(); }
+    float _tick, _regrid = 60; System.Threading.Tasks.Task<byte[]>? _job;
+    /// <summary>Le temps passe à sa vraie vitesse : le soleil tourne en continu, le couvert est recalculé à part toutes les minutes.</summary>
+    void Clock(float dt)
+    {
+        Hour += dt / 3600; _regrid -= dt; if ((_tick -= dt) < 0) { _tick = .5f; Sunlight(); } if (_job is { IsCompleted: true }) { Upload(_job.Result); _job = null; _regrid = 60; } else if (_regrid < 0 && _job == null) { var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); _job = System.Threading.Tasks.Task.Run(() => { Cover.ComputeSun(s); return Cover.Pack(); }); }
+    }
+
     void StartEar(bool offline) { var l = Seasons.Of(Season); Ear = new(this, Fauna, Wind, l.Leaf * (Season == Season.Winter ? 0 : 1), l.Wet, offline); _walker.Foot = side => { float c = MathF.Cos(_walker.Yaw), s = MathF.Sin(_walker.Yaw); Ear.Foot(new(_walker.P.X, _walker.P.Y), _walker.Speed, _walker.Eye < 1.2f, side, new(c, -s)); }; }
     public override void _ExitTree() => Ear?.Close();
     /// <summary>Met à jour ce qui dépend du regard : niveaux de détail, exposition de l'œil.</summary>

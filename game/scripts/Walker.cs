@@ -8,7 +8,7 @@ public sealed class Walker
 {
     readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc; public int Side = 1; public Action<int>? Foot;
     public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(6); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
-    public void Look(Vector2 d) { Yaw -= d.X * .0022f; Pitch = Math.Clamp(Pitch - d.Y * .0022f, -1.45f, 1.45f); }
+    public bool Sway = true; public float Mouse = 1; public void Look(Vector2 d) { float k = .0022f * Mouse; Yaw -= d.X * k; Pitch = Math.Clamp(Pitch - d.Y * k, -1.45f, 1.45f); }
     public void Step(float dt)
     {
         static bool K(Key k) => Input.IsPhysicalKeyPressed(k); var i = new Vector2((K(Key.D) || K(Key.Right) ? 1 : 0) - (K(Key.A) || K(Key.Left) ? 1 : 0), (K(Key.S) || K(Key.Down) ? 1 : 0) - (K(Key.W) || K(Key.Up) ? 1 : 0)); bool low = K(Key.Ctrl) || K(Key.C), run = K(Key.Shift) && !low; Move(i, low, run, dt); Place(dt);
@@ -20,6 +20,6 @@ public sealed class Walker
     }
     public void Place(float dt)
     {
-        float b = _phase; _phase += Speed * dt * Mathf.Lerp(4.1f, 2.5f, Relief.Smoothstep(1.6f, 3.3f, Speed)); { float a0 = MathF.Floor((b * 2 - 4.71f) / Mathf.Tau), a1 = MathF.Floor((_phase * 2 - 4.71f) / Mathf.Tau); if (a1 > a0 && Speed > .12f) { Side = -Side; Foot?.Invoke(Side); } } float k = MathF.Min(1, Speed / 1.3f), y = _m.Relief.Height(P.X, P.Y); var cam = _m.Camera; cam.Position = new(P.X, y + Eye + MathF.Sin(_phase * 2) * .014f * k, P.Y); cam.Rotation = new(Pitch + MathF.Sin(_phase * 2 + .6f) * .0016f * k, Yaw, MathF.Sin(_phase) * .0024f * k);
+        float b = _phase; _phase += Speed * dt * Mathf.Lerp(4.1f, 2.5f, Relief.Smoothstep(1.6f, 3.3f, Speed)); { float a0 = MathF.Floor((b * 2 - 4.71f) / Mathf.Tau), a1 = MathF.Floor((_phase * 2 - 4.71f) / Mathf.Tau); if (a1 > a0 && Speed > .12f) { Side = -Side; Foot?.Invoke(Side); } } float k = Sway ? MathF.Min(1, Speed / 1.3f) : 0, y = _m.Relief.Height(P.X, P.Y); var cam = _m.Camera; cam.Position = new(P.X, y + Eye + MathF.Sin(_phase * 2) * .014f * k, P.Y); cam.Rotation = new(Pitch + MathF.Sin(_phase * 2 + .6f) * .0016f * k, Yaw, MathF.Sin(_phase) * .0024f * k);
     }
 }

@@ -9,6 +9,11 @@ public sealed partial class Main
     /// <summary>Distance le long du sentier, angle par rapport à la marche, inclinaison, hauteur d'œil, champ.</summary>
     static readonly (string Name, float S, float Yaw, float Pitch, float Eye, float Fov)[] Views = [("depart", 6, 0, -4, 1.66f, 58), ("sol", 30, 8, -52, 1.2f, 50), ("vallon", 52, 35, -8, 1.66f, 58), ("ruisseau", 78, 50, -18, 1.6f, 58), ("souche", 120, -40, -16, 1.5f, 55), ("amphitheatre", 165, 20, 4, 1.66f, 62), ("cimes", 205, 0, 62, 1.6f, 70), ("versant", 262, -25, -3, 1.66f, 58), ("contrejour", 315, 70, 2, 1.66f, 50), ("houx", 352, -60, -8, 1.5f, 50), ("tronc", 398, 30, 0, 1.6f, 40), ("lisiere", 445, 10, -2, 1.66f, 58)];
 
+    /// <summary>Essai automatique (--essai) : le jeu normal, son coupé, menu ouvert, puis passage par les quatre saisons.</summary>
+    static int _trial; float _trialT; void Trial(float dt)
+    {
+        _trialT += dt; if (Ear != null) Ear.Volume = 0; if (_trialT is > 1.5f and < 90 && _menu is { Open: false }) { _menu.Toggle(); } if (_trialT > 4 && _trialT < 90) { _trialT = 100; GetViewport().GetTexture().GetImage().SavePng($"{Arg("essai")}essai-{Season}.png"); GD.Print($"ESSAI {Season} : {Engine.GetFramesPerSecond()} i/s, son {Ear?.Voices} voix {Ear?.Mix.Count} sources, {OS.GetStaticMemoryUsage() / 1048576} Mo + .NET {GC.GetTotalMemory(false) / 1048576} Mo, video {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} Mo"); if (++_trial > 4) { GetTree().Quit(); return; } Set.Season = (Season)(_trial % 4); Set.Hour = -1; Settings.Forced = Set; Reload(); }
+    }
     void StartTools() { Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true); if (Has("ecoute")) { _tool = _ => { }; Listen(Arg("capture"), F(Arg("ecoute")), F(Arg("depuis", "40"))); } else if (Has("capture")) StartCapture(); else StartBench(); if (Has("sansherbe")) _herbs.Skip = Arg("sansherbe").Split(','); }
     /// <summary>Écoute sans attendre (--ecoute=60) : simule une minute de promenade et l'écrit en WAV, pour contrôler niveaux et spectre.</summary>
     void Listen(string file, float secs, float s0)
@@ -77,6 +82,6 @@ public sealed partial class Main
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_tool != null) return; if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _walker.Look(m.Relative); else if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) GetTree().Quit();
+        if (_tool != null) return; if (e is InputEventMouseMotion m && Input.MouseMode == Input.MouseModeEnum.Captured) _walker.Look(m.Relative); else if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) _menu?.Toggle();
     }
 }

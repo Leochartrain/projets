@@ -8,7 +8,7 @@ public sealed class BeastSkin
 {
     static readonly Dictionary<string, BeastSkin> All = []; public readonly BeastModel Model; public readonly ArrayMesh[] Mesh; public readonly ArrayMesh Fur; public readonly Skin Skin = new(); public readonly ShaderMaterial[] Mat; public readonly ShaderMaterial FurMat; static ImageTexture? _hair;
     const int Shells = 14; const float FurMax = .06f;
-    public static BeastSkin Get(string n) => All.TryGetValue(n, out var s) ? s : All[n] = new(n);
+    public static void Clear() => All.Clear(); public static BeastSkin Get(string n) => All.TryGetValue(n, out var s) ? s : All[n] = new(n);
     BeastSkin(string n)
     {
         Model = new(Gfx.Bytes($"assets/betes/{n}.bete")); _hair ??= Hair(); for (int i = 0; i < Bone.Count; i++) Skin.AddBind(i, new Transform3D(Basis.Identity, -Model.Joint[i].G())); Mat = new ShaderMaterial[Model.Levels.Length]; Mesh = new ArrayMesh[Mat.Length];
