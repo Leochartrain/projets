@@ -12,6 +12,7 @@ public sealed partial class Main
     void StartTools() { Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true); if (Has("capture")) StartCapture(); else StartBench(); if (Has("sansherbe")) _herbs.Skip = Arg("sansherbe").Split(','); }
     void Aim(float s, float yaw, float pitch, float eye, float fov) { var (p, d) = Relief.OnTrail(s); _walker.P = new(p.X, p.Y); _walker.Yaw = MathF.Atan2(-d.X, -d.Y) - Mathf.DegToRad(yaw); _walker.Pitch = Mathf.DegToRad(pitch); _walker.Eye = eye; _walker.Speed = 0; _cam.Fov = fov; _walker.Place(0); _snap = true; }
 
+    Stage? _stage;
     void StartCapture()
     {
         var dir = Arg("capture"); var list = Has("at") ? new List<(string, float, float, float, float, float)>() : [.. Views]; if (Has("views")) { var k = Arg("views").Split(','); list = [.. Views.Where((v, i) => k.Contains(v.Name) || k.Contains($"{i + 1}"))]; }
@@ -23,7 +24,7 @@ public sealed partial class Main
             if (v < 0 || ++frame >= wait)
             {
                 if (v >= 0) { var img = GetViewport().GetTexture().GetImage(); var f = $"{dir}{list[v].Item1}.png"; img.SavePng(f); GD.Print($"VUE {list[v].Item1,-13} gpu {gpu / Math.Max(1, n):0.0} ms cpu {cpu / Math.Max(1, n):0.0} ms, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame) / 1000} k triangles, {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} appels, herbes {_herbs.Triangles / 1000} k, arbres {_trees.Triangles / 1000} k, video {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} Mo, expo {_eye:0.00}"); if (Has("detail")) GD.Print("  " + _herbs.Detail()); }
-                if (++v >= list.Count) { _tool = _ => { }; GetTree().Quit(); return; } var c = list[v]; Aim(c.Item2, c.Item3, c.Item4, c.Item5, c.Item6); frame = 0; gpu = cpu = 0; n = 0;
+                if (++v >= list.Count) { _tool = _ => { }; GetTree().Quit(); return; } var c = list[v]; Aim(c.Item2, c.Item3, c.Item4, c.Item5, c.Item6); if (Has("betes")) { _stage ??= new(this, Group("betes"), Arg("betes")); _stage.Place(); _stage.Sync(); } frame = 0; gpu = cpu = 0; n = 0;
             }
         };
     }
