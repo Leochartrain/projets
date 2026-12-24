@@ -44,3 +44,6 @@ VoiceStudio/
 
 # Rado : dépôt local à part (jeu Godot, binaires Git LFS)
 /rado/
+
+# Sous-bois : dépôt local à part (promenade en forêt)
+/sous_bois/
