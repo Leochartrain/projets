@@ -9,6 +9,8 @@ public sealed class TreesView
     sealed class Model { public Batch[] Wood = [], Cards = []; public Batch? Near, Twigs, ShadeWood, ShadeLeaf; public float Height, Crown; }
     readonly List<Model> _trees = [], _shrubs = []; readonly Forest _f; readonly float[] _tb, _sb; readonly Node3D _root; readonly List<Batch> _all = [];
     static readonly Dictionary<Species, ShaderMaterial> _bark = [], _leaf = [], _leafS = [], _near = [], _shade = []; static ShaderMaterial _shadeWood = null!;
+    /// <summary>Hiver : sans feuilles, les rameaux fins se voient de plus loin.</summary>
+    public bool Bare;
     public const float NearCut = 5.2f; static readonly float[] Lod = [16, 34, 66, 130], LodS = [10, 21, 42, 85];
     public int Triangles { get { int t = 0; foreach (var b in _all) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
@@ -47,7 +49,7 @@ public sealed class TreesView
             Species.Oak => (new Vector3(1.05f, .92f, .70f), new Vector3(.62f, .66f, .52f), new Vector3(1.05f, .72f, .24f), new Vector3(.72f, .40f, .16f), new Vector3(1.10f, 1.22f, .40f)), Species.Beech => (new Vector3(1.12f, 1.16f, .86f), new Vector3(.72f, .80f, .70f), new Vector3(1.30f, .82f, .20f), new Vector3(1.02f, .46f, .12f), new Vector3(1.05f, 1.32f, .42f)), Species.Hornbeam => (new Vector3(1.0f, 1.0f, .82f), new Vector3(.62f, .70f, .55f), new Vector3(1.35f, 1.05f, .22f), new Vector3(1.0f, .68f, .18f), new Vector3(1.05f, 1.28f, .42f)),
             Species.Birch => (new Vector3(1.0f, 1.05f, .85f), new Vector3(.68f, .76f, .58f), new Vector3(1.45f, 1.12f, .18f), new Vector3(1.25f, .86f, .14f), new Vector3(1.1f, 1.3f, .45f)), Species.Hazel => (new Vector3(1.0f, 1.04f, .84f), new Vector3(.70f, .76f, .60f), new Vector3(1.25f, 1.0f, .26f), new Vector3(.95f, .70f, .22f), new Vector3(1.05f, 1.28f, .42f)), Species.Holly => (new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(.35f, .45f, .16f)), _ => (new Vector3(.9f, 1, .9f), new Vector3(.85f, .95f, .85f), new Vector3(1, 1, 1), new Vector3(1, 1, 1), new Vector3(.5f, .6f, .25f)),
         };
-        ShaderMaterial Leaf(Texture2D c, Texture2D no, float[] lod, bool near, bool shrub) => Gfx.Mat(near || shrub ? "feuillage" : "feuillage_haut", ("tex_c", c), ("tex_n", no), ("tex_i", ti), ("spring", spring), ("summer", summer), ("fall_a", fa), ("fall_b", fb), ("trans", trans), ("lod", new Vector4(lod[0], lod[1], lod[2], lod[3])), ("evergreen", ever), ("gloss", s == Species.Holly ? .30f : .52f), ("leaves3d", near), ("near_cut", shrub ? NearCut : 0f));
+        ShaderMaterial Leaf(Texture2D c, Texture2D no, float[] lod, bool near, bool shrub) => Gfx.Mat(near || shrub ? "feuillage" : "feuillage_haut", ("tex_c", c), ("tex_n", no), ("tex_i", ti), ("spring", spring), ("summer", summer), ("fall_a", fa), ("fall_b", fb), ("trans", trans), ("lod", new Vector4(lod[0], lod[1], lod[2], lod[3])), ("evergreen", ever), ("gloss", s == Species.Holly ? .30f : .52f), ("leaves3d", near), ("near_cut", shrub ? NearCut : 0f), ("keep_dead", shrub && s is Species.Beech or Species.Hornbeam && shrub ? .72f : 0f));
         _leaf[s] = Leaf(tc, tn, Lod, false, false); _leafS[s] = Leaf(tc, tn, LodS, false, true); _shade[s] = Gfx.Mat("ombre", ("tex_c", tc), ("tex_n", tn), ("leafy", true), ("evergreen", ever));
         if (s is not Species.Pine) _near[s] = Leaf(Gfx.Tex($"feuilles/{l}_feuille_c.png"), Gfx.Tex($"feuilles/{l}_feuille_n.png"), Lod, true, true);
     }
@@ -59,7 +61,8 @@ public sealed class TreesView
     {
         Mesh K(string n, Func<Mesh> make) => Gfx.Keep($"{(shrub ? "arbuste" : "arbre")} {index} {n}", make); var s = t.Kind; var leaf = shrub ? _leafS[s] : _leaf[s]; var m = new Model { Height = t.Height, Crown = t.Crown };
         m.Wood = [.. Enumerable.Range(0, 4).Select(k => New(K($"bois{k}", () => Gfx.Mesh(t.Wood(k), _bark[s]))))]; int first = shrub ? -30 : -28; m.Cards = [New(K("rameaux0", () => Gfx.Mesh(t.Cards(), Rank(leaf, first)))), New(K("rameaux1", () => Gfx.Mesh(t.Cards(.5f), Rank(leaf, first + 5)))), New(K("rameaux2", () => Gfx.Mesh(t.Cards(.25f), Rank(leaf, first + 10)))), New(K("rameaux3", () => Gfx.Mesh(t.Cards(.13f, true), Rank(leaf, first + 15))))];
-        if (shrub && t.Height < 5) { m.Near = New(K("feuilles", () => Gfx.Mesh(t.Leaves(), Rank(_near[s], -40)))); m.Twigs = New(K("brindilles", () => Gfx.Mesh(t.Twigs(), _bark[s]))); }
+        if (shrub && t.Height < 5) { m.Near = New(K("feuilles", () => Gfx.Mesh(t.Leaves(), Rank(_near[s], -40)))); }
+        if (shrub) m.Twigs = New(K("brindilles", () => Gfx.Mesh(t.Twigs(5.5f), _bark[s])));
         m.ShadeWood = New(K("ombre bois", () => Gfx.Mesh(t.Wood(2), _shadeWood)), true); m.ShadeLeaf = New(K("ombre feuilles", () => Gfx.Mesh(t.Cards(shrub ? .42f : .25f), _shade[s])), true); return m;
     }
 
@@ -88,7 +91,7 @@ public sealed class TreesView
         foreach (int i in _si)
         {
             var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > (p.H > 4.5f ? 190 : 125)) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 34 && Shades(v, new(p.X, p.Y, p.Z), down, MathF.Min(14, p.H / MathF.Max(rise, .05f)), c, 30)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
-            if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < (p.H > 4.5f ? 60 : 30)) m.Wood[d < 8 ? 0 : d < 30 ? 1 : 2].Add(t, i); if (m.Near != null && d < NearCut + .5f) { m.Near.Add(t, i); m.Twigs!.Add(t, i); }
+            if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < (p.H > 4.5f ? 60 : 30)) m.Wood[d < 8 ? 0 : d < 30 ? 1 : 2].Add(t, i); if (m.Near != null && d < NearCut + .5f) m.Near.Add(t, i); if (d < (Bare ? 12 : m.Near != null ? NearCut + .5f : 0)) m.Twigs!.Add(t, i);
             if (m.Near == null || d > NearCut - .6f) m.Cards[d < LodS[1] ? 0 : d < LodS[2] ? 1 : d < LodS[3] ? 2 : 3].Add(t, i);
         }
         foreach (var b in _all) b.End();

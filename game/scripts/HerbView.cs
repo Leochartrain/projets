@@ -6,25 +6,26 @@ namespace SousBois;
 /// <summary>Plantes basses et feuilles mortes : cases de 4 m remplies à l'approche, niveaux de détail plante par plante.</summary>
 public sealed class HerbView
 {
-    sealed record Kind(Herb Herb, int Variants, float[] Ranges, string? Atlas, bool Lying, float[] Season, float[] Dry, float Gloss, bool Shadow, float Wide = 0, float High = 0, int Pack = 0);   // Wide, High, Pack : carte lointaine (m, touffes par carte)
+    sealed record Kind(Herb Herb, int Variants, float[] Ranges, string? Atlas, bool Lying, float[] Season, float[] Dry, float Gloss, bool Shadow, float Wide = 0, float High = 0, int Pack = 0, int Cast = 0);   // Wide, High, Pack : carte lointaine (m, touffes par carte) ; Cast : niveau allégé qui porte l'ombre des plantes proches
     static readonly Kind[] Kinds =
     [   //                    variantes portées de détail       planche        à plat  présence p/é/a/h       desséché p/é/a/h
-        new(Herb.Leaves, 6, [4, 12.5f], "morte", true, [1, .8f, 1, .085f], [0, 0, 0, 0], .80f, false), new(Herb.Bluebell, HerbMesh.Variants(Herb.Bluebell), [3.2f, 5.6f, 9, 52], null, false, [1, .35f, 0, 0], [0, .9f, 1, 1], .45f, false, 1.0f, .42f, 4), new(Herb.Anemone, HerbMesh.Variants(Herb.Anemone), [3.5f, 8, 26], null, false, [.8f, 0, 0, 0], [0, 1, 1, 1], .6f, false, .8f, .26f, 3), new(Herb.Stitchwort, HerbMesh.Variants(Herb.Stitchwort), [3.5f, 9, 34], null, false, [1, .3f, 0, 0], [0, .5f, 1, 1], .6f, false, .8f, .42f, 3),
-        new(Herb.Lily, 4, [3.5f, 18], null, false, [1, 1, .4f, 0], [0, .1f, 1, 1], .5f, false), new(Herb.Woodruff, 3, [3, 12], null, false, [1, .9f, .3f, 0], [0, .1f, .8f, 1], .6f, false), new(Herb.Fern, 6, [6.5f, 24, 70], "fougere", false, [1, 1, .85f, .10f], [0, 0, .85f, 1], .6f, true), new(Herb.Bramble, 5, [6, 17, 48], "noisetier", false, [1, 1, .9f, .45f], [0, 0, .25f, .5f], .45f, true),
-        new(Herb.Ivy, 4, [5, 22], "lierre", false, [1, 1, 1, 1], [0, 0, 0, 0], .34f, false), new(Herb.Sedge, 5, [4, 11, 50], null, false, [1, 1, .9f, .6f], [0, .1f, .5f, .8f], .5f, false, .7f, .42f, 3), new(Herb.Seedling, 6, [6, 20], "hetre", false, [1, 1, .8f, .15f], [0, 0, .9f, 1], .5f, false), new(Herb.Twigs, 6, [14], null, true, [1, 1, 1, .35f], [0, 0, 0, 0], .9f, false), new(Herb.Sorrel, 3, [9], null, false, [1, 1, .5f, 0], [0, 0, .3f, 1], .6f, false), new(Herb.Mushroom, 6, [7, 18], null, false, [0, .05f, 1, 0], [0, 0, 0, 0], .42f, false),
+        new(Herb.Leaves, 6, [4, 12.5f], "morte", true, [1, .8f, 1, .085f], [0, 0, 0, 0], .80f, false), new(Herb.Bluebell, HerbMesh.Variants(Herb.Bluebell), [3.2f, 5.6f, 9, 52], null, false, [1, .35f, 0, 0], [0, .9f, 1, 1], .45f, false, 1.0f, .42f, 4, 2), new(Herb.Anemone, HerbMesh.Variants(Herb.Anemone), [3.5f, 8, 26], null, false, [.8f, 0, 0, 0], [0, 1, 1, 1], .6f, false, .8f, .26f, 3, 1), new(Herb.Stitchwort, HerbMesh.Variants(Herb.Stitchwort), [3.5f, 9, 34], null, false, [1, .3f, 0, 0], [0, .5f, 1, 1], .6f, false, .8f, .42f, 3),
+        new(Herb.Lily, 4, [3.5f, 18], null, false, [1, 1, .4f, 0], [0, .1f, 1, 1], .5f, false, Cast: 1), new(Herb.Woodruff, 3, [3, 12], null, false, [1, .9f, .3f, 0], [0, .1f, .8f, 1], .6f, false), new(Herb.Fern, 6, [6.5f, 24, 70], "fougere", false, [1, 1, .85f, .10f], [0, 0, .85f, 1], .6f, true), new(Herb.Bramble, 5, [6, 17, 48], "noisetier", false, [1, 1, .9f, .45f], [0, 0, .25f, .5f], .45f, true),
+        new(Herb.Ivy, 4, [5, 22], "lierre", false, [1, 1, 1, 1], [0, 0, 0, 0], .34f, false), new(Herb.Sedge, 5, [4, 11, 50], null, false, [1, 1, .9f, .6f], [0, .1f, .5f, .8f], .5f, false, .7f, .42f, 3, 1), new(Herb.Seedling, 6, [6, 20], "hetre", false, [1, 1, .8f, .15f], [0, 0, .9f, 1], .5f, false), new(Herb.Twigs, 6, [14], null, true, [1, 1, 1, .35f], [0, 0, 0, 0], .9f, false), new(Herb.Sorrel, 3, [9], null, false, [1, 1, .5f, 0], [0, 0, .3f, 1], .6f, false), new(Herb.Mushroom, 6, [7, 18], null, false, [0, .05f, 1, 0], [0, 0, 0, 0], .42f, false),
     ];
     public HerbMap Map => _map;
-    readonly HerbMap _map; readonly Batch[][][] _b; readonly List<(ShaderMaterial M, int K)> _mats = []; readonly Dictionary<(int, int), float[][][]> _cells; readonly List<(int, int, float)> _todo = []; static readonly (int I, int J)[] Ring = [.. from i in Enumerable.Range(-20, 41) from j in Enumerable.Range(-20, 41) where i * i + j * j < 400 orderby i * i + j * j select (i, j)]; Season _season;
+    const float Reach = 7; readonly HerbMap _map; readonly Batch[][][] _b; readonly Batch[]?[] _cast; readonly List<(ShaderMaterial M, int K)> _mats = []; readonly Dictionary<(int, int), float[][][]> _cells; readonly List<(int, int, float)> _todo = []; static readonly (int I, int J)[] Ring = [.. from i in Enumerable.Range(-20, 41) from j in Enumerable.Range(-20, 41) where i * i + j * j < 400 orderby i * i + j * j select (i, j)]; Season _season;
     /// <summary>Mesure : niveaux à ne pas dessiner, par exemple Bluebell2.</summary>
     public string[] Skip = []; public string Detail() { var l = new List<string>(); for (int k = 0; k < Kinds.Length; k++) for (int i = 0; i < _b[k].Length; i++) { int n = 0, t = 0; foreach (var b in _b[k][i]) if (b.Node.Visible) { n += b.Count; t += b.Count * b.Triangles; } if (t > 20000) l.Add($"{Kinds[k].Herb}{i} {n} x {t / Math.Max(1, n)} = {t / 1000} k"); } return string.Join(", ", l); }
     public int Triangles { get { int t = 0; foreach (var k in _b) foreach (var l in k) foreach (var b in l) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
     public HerbView(Node3D root, HerbMap map, Dictionary<(int, int), float[][][]> cells)
     {
-        _map = map; _cells = cells; _b = new Batch[Kinds.Length][][];
+        _map = map; _cells = cells; _b = new Batch[Kinds.Length][][]; _cast = new Batch[]?[Kinds.Length];
         for (int k = 0; k < Kinds.Length; k++)
         {
-            var q = Kinds[k]; _b[k] = new Batch[q.Ranges.Length][]; for (int l = 0; l < q.Ranges.Length; l++)
+            var q = Kinds[k]; if (q.Cast > 0) { _cast[k] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++) { var (mat, mesh) = Shade(k, v); _mats.Add((mat, k)); _cast[k]![v] = new(root, mesh, true); } }
+            _b[k] = new Batch[q.Ranges.Length][]; for (int l = 0; l < q.Ranges.Length; l++)
             {
                 _b[k][l] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++)
                 {
@@ -34,23 +35,23 @@ public sealed class HerbView
         }
     }
     /// <summary>Construit d'avance les maillages, qui ne dépendent ni du lieu ni de la saison.</summary>
-    public static void Warm() { for (int k = 0; k < Kinds.Length; k++) for (int l = 0; l < Kinds[k].Ranges.Length; l++) for (int v = 0; v < Kinds[k].Variants; v++) Part(k, l, v); }
+    public static void Warm() { for (int k = 0; k < Kinds.Length; k++) for (int l = 0; l < Kinds[k].Ranges.Length; l++) for (int v = 0; v < Kinds[k].Variants; v++) { Part(k, l, v); if (l == 0 && Kinds[k].Cast > 0) Shade(k, v); } }
+    /// <summary>Doublure légère : invisible, elle ne fait que porter l'ombre des plantes à moins de sept mètres.</summary>
+    static (ShaderMaterial, ArrayMesh) Shade(int k, int v) => Gfx.Keep($"herbe ombre {k} {v}", () => { var q = Kinds[k]; var m = Gfx.Mat("herbe", ("span", new Vector2(0, Reach)), ("last", 99f), ("gloss", q.Gloss), ("supple", 1f)); return (m, Gfx.Mesh(HerbMesh.Make(q.Herb, v, q.Cast, F), m)); });
     static (ShaderMaterial, ArrayMesh) Part(int k, int l, int v) => Gfx.Keep($"herbe {k} {l} {v}", () => Make(Kinds[k], l, v));
     static readonly Dictionary<string, Foliage> _fo = []; static Foliage F(string n) => _fo.TryGetValue(n, out var f) ? f : _fo[n] = Foliage.Read(FileAccess.GetFileAsString($"res://assets/feuilles/{n}.json"));
     static (ShaderMaterial, ArrayMesh) Make(Kind q, int l, int v)
     {
         string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; bool card = q.Pack > 0 && l == q.Ranges.Length - 1; var m = Gfx.Mat(atlas != null || card ? "herbe_decoupe" : "herbe", ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
-        if (card) { var (tc, tn) = Card(q, F); m.SetShaderParameter("tex_c", tc); m.SetShaderParameter("tex_n", tn); return (m, Gfx.Mesh(Cross(q, v), m)); }
+        if (card) { var (tc, tn) = Card(q, F); m.SetShaderParameter("tex_c", tc); m.SetShaderParameter("tex_n", tn); m.SetShaderParameter("fill", 0f); return (m, Gfx.Mesh(Cross(q, v), m)); }
         if (atlas != null) { m.SetShaderParameter("tex_c", Gfx.Tex($"feuilles/{atlas}_feuille_c.png")); m.SetShaderParameter("tex_n", Gfx.Tex($"feuilles/{atlas}_feuille_n.png")); } return (m, Gfx.Mesh(HerbMesh.Make(q.Herb, v, l, F), m));
     }
     static readonly Dictionary<Herb, (Texture2D, Texture2D)> _cards = [];
     /// <summary>Quatre touffes photographiées de face sur une planche : les plantes de près, vues de loin.</summary>
     static (Texture2D, Texture2D) Card(Kind q, Func<string, Foliage> f)
     {
-        if (_cards.TryGetValue(q.Herb, out var t)) return t; const int w = 512; int h = (int)(w * q.High / q.Wide / 8) * 8; var c = Image.CreateEmpty(w * 2, h * 2, false, Image.Format.Rgba8); var n = Image.CreateEmpty(w * 2, h * 2, false, Image.Format.Rgba8); var one = new (byte[], byte[])[4];
-        Parallel.For(0, 4, a => { var s = new Sprite(w, h, q.Wide, q.High); var r = new Random(a * 77 + (int)q.Herb); for (int k = 0; k < q.Pack; k++) { float room = q.Wide * .5f - .38f, x = q.Pack == 1 ? 0 : (k + .5f) / q.Pack * 2 * room - room; s.Draw(HerbMesh.Make(q.Herb, r.Next(q.Variants), 0, f), new(x, 0, (float)r.NextDouble() * .3f - .15f), (float)r.NextDouble() * 6.28f, .9f + .2f * (float)r.NextDouble()); } one[a] = s.Pack(); });
-        for (int a = 0; a < 4; a++) { var at = new Vector2I(a % 2 * w, a / 2 * h); var all = new Rect2I(0, 0, w, h); c.BlitRect(Image.CreateFromData(w, h, false, Image.Format.Rgba8, one[a].Item1), all, at); n.BlitRect(Image.CreateFromData(w, h, false, Image.Format.Rgba8, one[a].Item2), all, at); }
-        c.GenerateMipmaps(); n.GenerateMipmaps(); c.Compress(Image.CompressMode.S3Tc, Image.CompressSource.Srgb); n.Compress(Image.CompressMode.S3Tc); return _cards[q.Herb] = (ImageTexture.CreateFromImage(c), ImageTexture.CreateFromImage(n));
+        if (_cards.TryGetValue(q.Herb, out var t)) return t; var (w, h, col, nor) = FarCard.Make(q.Herb, q.Pack, q.Wide, q.High, q.Variants, f); var c = Image.CreateFromData(w, h, true, Image.Format.Rgba8, col); var n = Image.CreateFromData(w, h, true, Image.Format.Rgba8, nor);
+        c.Compress(Image.CompressMode.S3Tc, Image.CompressSource.Srgb); n.Compress(Image.CompressMode.S3Tc); return _cards[q.Herb] = (ImageTexture.CreateFromImage(c), ImageTexture.CreateFromImage(n));
     }
     static MeshData Cross(Kind q, int v)
     {
@@ -78,21 +79,25 @@ public sealed class HerbView
         return c;
     }
 
+    /// <summary>Le soleil atteint-il cette case ? Même portée que dans le shader : au-delà de 44 m, c'est la grille qui décide.</summary>
+    static bool Lit(Cover c, System.Numerics.Vector3 p, System.Numerics.Vector3 s) { var q = p + s * 44; return q.Y > 71 || c.SunAt(q) > .012f; }
     /// <summary>budget : cases neuves remplies au plus pendant cette image.</summary>
-    public void Update(in View v, int budget)
+    public void Update(in View v, int budget, Cover light, System.Numerics.Vector3 toSun)
     {
-        foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.Begin(); int ci = (int)MathF.Floor(v.P.X / HerbMap.Cell), cj = (int)MathF.Floor(v.P.Z / HerbMap.Cell);
+        foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.Begin(); foreach (var k in _cast) if (k != null) foreach (var b in k) b.Begin(); int ci = (int)MathF.Floor(v.P.X / HerbMap.Cell), cj = (int)MathF.Floor(v.P.Z / HerbMap.Cell);
         foreach (var (di, dj) in Ring)
         {
             int i = ci + di, j = cj + dj; if (!_cells.TryGetValue((i, j), out var c)) { if (budget-- <= 0) continue; _cells[(i, j)] = c = Fill(_map, i, j); }
             float x = i * HerbMap.Cell, z = j * HerbMap.Cell, dx = MathF.Max(0, MathF.Abs(x + 2 - v.P.X) - 2.6f), dz = MathF.Max(0, MathF.Abs(z + 2 - v.P.Z) - 2.6f), near = MathF.Sqrt(dx * dx + dz * dz), far = MathF.Sqrt(MathF.Pow(MathF.Abs(x + 2 - v.P.X) + 2.6f, 2) + MathF.Pow(MathF.Abs(z + 2 - v.P.Z) + 2.6f, 2)); float y = _map.Height(x + 2, z + 2); if (!v.Column(new(x + 2, y - 1.2f, z + 2), 2.6f, 3.6f)) continue;
-            for (int k = 0; k < Kinds.Length; k++) { var q = Kinds[k]; if (c[k].Length == 0 || near > q.Ranges[^1] * 1.1f || q.Season[(int)_season] <= 0) continue; for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far < a || near > b) continue; float part = Math.Clamp(1.25f - near / q.Ranges[^1], .4f, 1); if (q.Pack > 0 && l == q.Ranges.Length - 1) part *= .46f; bool whole = near > a && far < b && near > 8; for (int w = 0; w < q.Variants; w++)
+            for (int k = 0; k < Kinds.Length; k++) { var q = Kinds[k]; if (c[k].Length == 0 || near > q.Ranges[^1] * 1.1f || q.Season[(int)_season] <= 0) continue;
+                if (near < Reach && _cast[k] is { } shade && Lit(light, new(x + 2, y + .5f, z + 2), toSun)) for (int w = 0; w < q.Variants; w++) { var s = c[k][w]; for (int o = 0; o < s.Length; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z; if (px * px + pz * pz < (Reach + .5f) * (Reach + .5f)) shade[w].Add(s.AsSpan(o, 16), (i * 4099 + j) * 31 + o); } }
+                for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far < a || near > b) continue; float part = Math.Clamp(1.25f - near / q.Ranges[^1], .4f, 1); if (q.Pack > 0 && l == q.Ranges.Length - 1) part *= .46f; bool whole = near > a && far < b && near > 8; for (int w = 0; w < q.Variants; w++)
                     {
                         var s = c[k][w]; int n = s.Length / 16; if (n == 0) continue; n = Math.Max(1, (int)MathF.Ceiling(n * part)); if (whole) { _b[k][l][w].AddMany(s.AsSpan(0, n * 16), (i * 4099 + j) * 31 + n); continue; }
                         // case à cheval sur plusieurs niveaux : tri plante par plante, et rien derrière l'épaule
                         for (int o = 0; o < n * 16; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z, d2 = px * px + pz * pz; if (d2 < (a - .55f) * MathF.Abs(a - .55f) || d2 > (b + .55f) * (b + .55f) || d2 < 100 && !v.Column(new(s[o + 3], y - .7f, s[o + 11]), 1.7f, .75f)) continue; _b[k][l][w].Add(s.AsSpan(o, 16), ((i * 4099 + j) * 31 + o) ^ (k << 20)); }
                     } } }
         }
-        foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.End(); if (_cells.Count > 6000) foreach (var key in _cells.Keys.Where(q => Math.Abs(q.Item1 - ci) > 26 || Math.Abs(q.Item2 - cj) > 26).ToList()) _cells.Remove(key);
+        foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.End(); foreach (var k in _cast) if (k != null) foreach (var b in k) b.End(); if (_cells.Count > 6000) foreach (var key in _cells.Keys.Where(q => Math.Abs(q.Item1 - ci) > 26 || Math.Abs(q.Item2 - cj) > 26).ToList()) _cells.Remove(key);
     }
 }

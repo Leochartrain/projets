@@ -32,8 +32,9 @@ float flecks(vec3 w, float t, float lod) {
 	t = clamp(t, 0.0, 1.0);
 	vec2 uv = vec2(dot(w, g_sun_x), dot(w, g_sun_y)); float k = g_wind.w;
 	uv += vec2(sin(k * 0.9 + uv.y * 0.35), cos(k * 0.7 + uv.x * 0.3)) * 0.10 * g_wind.z;
-	float n = textureLod(g_flecks, uv / 10.0, lod).r; float s = 0.30 * min(1.0, 4.0 * min(t, 1.0 - t)) + 0.001;
-	return smoothstep(1.0 - t - s, 1.0 - t + s, n) ;
+	// Le soleil n'est pas un point : une trouée à 40 m de haut donne un bord flou sur un demi-mètre, et une petite trouée n'éclaire jamais à plein.
+	float n = textureLod(g_flecks, uv / 10.0, lod).r; const float S = 0.27; float f = smoothstep(1.0 - t - S, 1.0 - t + S, n) * smoothstep(0.0, 0.10, t);
+	return mix(f, 1.0, smoothstep(0.90, 1.0, t));
 }
 float sunlight(vec3 w, float t, float dist) { return mix(flecks(w, t, 0.0), t, smoothstep(45.0, 110.0, dist)); }
 

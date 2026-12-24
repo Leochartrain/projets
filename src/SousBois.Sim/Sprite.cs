@@ -40,3 +40,25 @@ public sealed class Sprite
         return (c, n); static byte B(float v) => (byte)(Math.Clamp(v, 0, 1) * 255 + .5f); static float Srgb(float v) => v <= .0031308f ? 12.92f * v : 1.055f * MathF.Pow(v, 1 / 2.4f) - .055f;
     }
 }
+
+/// <summary>Planche de quatre touffes vues de loin, avec tous ses niveaux de réduction dessinés un par un.
+/// Une moyenne automatique mêlerait feuilles et fleurs en un gris-bleu ; ici, les clochettes grossissent et restent des points violets.</summary>
+public static class FarCard
+{
+    public const int Side = 512, Drawn = 6;
+    public static (int W, int H, byte[] Color, byte[] Normal) Make(Herb kind, int pack, float wide, float high, int variants, Func<string, Foliage> f)
+    {
+        int h0 = Math.Max(32, (int)(Side * high / wide / 32) * 32), w = Side * 2, h = h0 * 2; var levels = new List<(int W, int H, byte[] C, byte[] N)>(); var one = new (byte[], byte[])[Drawn * 4];
+        Parallel.For(0, Drawn * 4, i =>
+        {
+            int l = i / 4, a = i % 4; var s = new Sprite(Side >> l, h0 >> l, wide, high); var r = new Random(a * 77 + (int)kind); for (int k = 0; k < pack; k++) { float room = wide * .5f - .38f, x = pack == 1 ? 0 : (k + .5f) / pack * 2 * room - room; s.Draw(HerbMesh.Make(kind, r.Next(variants), 0, f, wide / (Side >> l)), new(x, 0, (float)r.NextDouble() * .3f - .15f), (float)r.NextDouble() * 6.28f, .9f + .2f * (float)r.NextDouble()); } one[i] = s.Pack();
+        });
+        for (int l = 0; ; l++)
+        {
+            int lw = Math.Max(1, w >> l), lh = Math.Max(1, h >> l); byte[] c = new byte[lw * lh * 4], n = new byte[lw * lh * 4]; if (l < Drawn) for (int a = 0; a < 4; a++) { int sw = Side >> l, sh = h0 >> l; for (int y = 0; y < sh; y++) { int to = ((a / 2 * sh + y) * lw + a % 2 * sw) * 4; Array.Copy(one[l * 4 + a].Item1, y * sw * 4, c, to, sw * 4); Array.Copy(one[l * 4 + a].Item2, y * sw * 4, n, to, sw * 4); } }
+            else { var p = levels[^1]; for (int y = 0; y < lh; y++) for (int x = 0; x < lw; x++) for (int e = 0; e < 4; e++) { int A(byte[] b, int i, int j) => b[(Math.Min(p.H - 1, y * 2 + j) * p.W + Math.Min(p.W - 1, x * 2 + i)) * 4 + e]; int o = (y * lw + x) * 4 + e; c[o] = (byte)((A(p.C, 0, 0) + A(p.C, 1, 0) + A(p.C, 0, 1) + A(p.C, 1, 1)) / 4); n[o] = (byte)((A(p.N, 0, 0) + A(p.N, 1, 0) + A(p.N, 0, 1) + A(p.N, 1, 1)) / 4); } }
+            levels.Add((lw, lh, c, n)); if (lw == 1 && lh == 1) break;
+        }
+        return (w, h, [.. levels.SelectMany(q => q.C)], [.. levels.SelectMany(q => q.N)]);
+    }
+}

@@ -10,7 +10,7 @@ public sealed class AirView
     public AirView(Node3D root, Relief r, Cover c, Season s)
     {
         _root = root; if (s != Season.Winter) Cloud(2600, Gfx.Mat("air_poussiere", ("body", .0f), ("size", s == Season.Autumn ? .0013f : .0017f), ("tone", s == Season.Spring ? new Vector3(1, .98f, .86f) : new Vector3(1, .97f, .90f))));
-        else { Cloud(5200, Gfx.Mat("air_neige", ("box", 15f), ("size", .0024f), ("fall", new Vector3(0, -.62f, 0)), ("carry", 1.1f), ("body", .85f), ("tone", new Vector3(.95f, .97f, 1)))); }
+        else { Cloud(15000, Gfx.Mat("air_neige", ("box", 16f), ("size", .0038f), ("fall", new Vector3(0, -.74f, 0)), ("carry", 1.1f), ("body", .95f), ("tone", new Vector3(.95f, .97f, 1)))); }
         if (s == Season.Autumn) Leaves(420, .062f, new(1.9f, 1.35f, .42f), new(1.35f, .72f, .26f), 1); else if (s == Season.Spring) Leaves(70, .016f, new(.62f, .42f, .26f), new(.85f, .52f, .30f), .8f); /* écailles des bourgeons de hêtre */ else if (s == Season.Summer) Leaves(14, .055f, new(1.4f, 1.2f, .45f), new(1.1f, .8f, .35f), 1);
         if (s != Season.Winter) Midges(r, c);
     }

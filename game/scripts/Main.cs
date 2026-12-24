@@ -94,7 +94,7 @@ public sealed partial class Main : Node3D
     /// <summary>Met à jour ce qui dépend du regard : niveaux de détail, exposition de l'œil.</summary>
     void Refresh()
     {
-        var p = _cam.GlobalPosition; Gfx.Global("g_cam", p); var size = GetViewport().GetVisibleRect().Size; var v = new View(_cam, size.X / size.Y); _ground.Update(v); _trees.Update(v, _toSun.G()); _herbs.Update(v, _snap ? 100000 : 6); _props.Update(v); foreach (var x in _pose) x.Sync(v, 2, Wind, 0); _insects.Sync(v); _fauna.Sync(v, MathF.Tan(Mathf.DegToRad(29)) / MathF.Tan(Mathf.DegToRad(_cam.Fov) / 2));
+        var p = _cam.GlobalPosition; Gfx.Global("g_cam", p); var size = GetViewport().GetVisibleRect().Size; var v = new View(_cam, size.X / size.Y); _ground.Update(v); _trees.Bare = Season == Season.Winter; _trees.Update(v, _toSun.G()); _herbs.Update(v, _snap ? 100000 : 6, Cover, _toSun); _props.Update(v); foreach (var x in _pose) x.Sync(v, 2, Wind, 0); _insects.Sync(v); _fauna.Sync(v, MathF.Tan(Mathf.DegToRad(29)) / MathF.Tan(Mathf.DegToRad(_cam.Fov) / 2));
         float g = 0, s = 0; for (int k = 1; k <= 4; k++) { var q = (p + v.F * k * 4).N(); q.Y = MathF.Max(q.Y, Relief.Height(q.X, q.Z) + 1); g += Cover.SkyAt(q) / 4; s += Cover.SunAt(q) / 4; } float want = _exposure * 1.34f / MathF.Pow(.10f + g * 1.0f + s * .75f + s * s * 1.3f, .62f); _eye = _snap ? want : Mathf.Lerp(_eye, want, 1 - MathF.Exp(-(float)GetProcessDeltaTime() * 1.1f)); _env.TonemapExposure = Has("vus") ? 1 : _eye;
     }
     bool _snap = true;

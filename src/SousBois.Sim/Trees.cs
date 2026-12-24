@@ -88,6 +88,9 @@ public sealed class Tree
         for (int k = 0; k < n; k++) { az += 137.5f + G() * 20; float h = Height * U(.55f, 1.05f); Limb(new Vector3(MathF.Cos(az), 0, MathF.Sin(az)) * U(.04f, .22f) - Vector3.UnitY * .08f, Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(6, 26)), Vector3.UnitY, az), h, Radius * U(.7f, 1.2f), 1, .1f, .28f); }
     }
 
+    /// <summary>Rayon du bois jusqu'à 4 cm, rangé de .5 à .8 dans l'alpha : la neige s'amincit avec la branche, et une brindille garde au moins un pixel de large.</summary>
+    static float Thick(float r) => .5f + .3f * MathF.Min(1, r / .04f);
+
     void Limb(Vector3 p, Vector3 d, float len, float r, int order, float sway, float bare = .22f)
     {
         float seg = Math.Clamp(len / 7, .05f, .75f); int n = Math.Max(3, (int)(len / seg)); seg = len / n; var b = new Branch { R0 = MathF.Max(r, .0035f), R1 = MathF.Max(.0025f, r * .16f), Order = order, Phase = U(0, 1), Sway0 = sway }; var side = Perp(d); float w = _h.Wander * MathF.Min(1, len / 3 + .35f);
@@ -166,7 +169,7 @@ public sealed class Tree
             else
             {
                 if (lod >= 1 && n > 4) { int st = lod == 1 ? 2 : lod == 2 ? 3 : 6; var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
-                if (lod == 0 && Fork(m, b, sides)) continue; var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) : 0, .8f), null, i => new(L[i] * .35f, b.Phase));
+                if (lod == 0 && Fork(m, b, sides)) continue; var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) : 0, Thick(b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f))), null, i => new(L[i] * .35f, b.Phase));
             }
         }
         return m;
@@ -195,7 +198,7 @@ public sealed class Tree
         }
         at.Add(s1); line.Add(At(s1)); for (int i = 0; i < n; i++) if (l[i] > s1 + .012f && l[i] < len - (b.Dead ? b.R1 * 1.6f + .01f : .001f)) { at.Add(l[i]); line.Add(p[i]); } if (b.Dead) { at.Add(len - b.R1 * 1.3f); line.Add(At(at[^1])); } at.Add(len); line.Add(p[^1]); int last = line.Count - 1; var end = Vector3.Normalize(p[^1] - p[^2]);
         Vector3 On(Vector3 o, float r) => h + o * r + d * Math.Clamp(-r * Vector3.Dot(o, side) / dn, -2.2f * r, 2.2f * r); float Rag(int k) => Noise.Rnd(k * 31 + (int)(b.Phase * 9999), 5);
-        m.Tube(line, i => R(at[i]), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) * MathF.Min(1, i / 4f + (weld == 0 ? 1 : 0)) : 0, .8f), (i, a) => Bump(at[i], a), i => new(at[i] * .35f, b.Phase), 0, (i, k, o, q) =>
+        m.Tube(line, i => R(at[i]), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) * MathF.Min(1, i / 4f + (weld == 0 ? 1 : 0)) : 0, Thick(R(at[i]))), (i, a) => Bump(at[i], a), i => new(at[i] * .35f, b.Phase), 0, (i, k, o, q) =>
         {
             if (i < weld) { float t = ts[i]; var foot = Snap(On(o, wide)); var knee = Snap(On(o, r0)); var arm = line[weld] + o * (R(s1) * Bump(s1, k * MathF.Tau / sides)); return foot * ((1 - t) * (1 - t)) + knee * (2 * t * (1 - t)) + arm * (t * t); }
             if (!b.Dead || i < last - 1) return q; float g = Rag(k); return i == last ? q + end * (b.R1 * (-1.0f + 3.6f * g * g)) - o * (b.R1 * .45f * g) : q + end * (b.R1 * .5f * (Rag(k + 50) - .5f));
@@ -255,9 +258,16 @@ public sealed class Tree
     }
 
     /// <summary>Brindilles qui portent les vraies feuilles (elles sont dessinées sur les cartes à distance).</summary>
-    public MeshData Twigs()
+    public MeshData Twigs(float maxHeight = 99)
     {
-        var m = new MeshData(); foreach (var s in Sprays) { float len = _f.Sprays[s.Kind].Size * s.Size * .8f; var p = new List<Vector3>(); for (int i = 0; i <= 3; i++) { float q = len * i / 3; p.Add(s.At + s.Dir * q - Vector3.UnitY * (_h.Droop * q * q * .3f)); } m.Tube(p, i => .0026f * (1.25f - i * .3f), 3, .3f, .3f, i => new(s.Sway * s.Sway, s.Phase, i / 3f, .8f), null, i => new(len * i / 3, s.Phase)); }
+        var m = new MeshData(); foreach (var s in Sprays) { if (s.At.Y > maxHeight) continue; float len = _f.Sprays[s.Kind].Size * s.Size * .8f; var p = new List<Vector3>(); for (int i = 0; i <= 3; i++) { float q = len * i / 3; p.Add(s.At + s.Dir * q - Vector3.UnitY * (_h.Droop * q * q * .3f)); } m.Tube(p, i => .0026f * (1.25f - i * .3f), 3, .3f, .3f, i => new(s.Sway * s.Sway, s.Phase, 0, Thick(.0026f * (1.25f - i * .3f))), null, i => new(len * i / 3, s.Phase)); if (Kind is not (Species.Pine or Species.Holly)) Buds(s, p); }
         return m;
+        // rameaux courts, un de chaque côté tour à tour, chacun fini par son bourgeon : c'est ce qu'on voit d'un jeune hêtre en hiver
+        void Buds(Spray s, List<Vector3> p)
+        {
+            var r = new Random(Seed * 31 + m.P.Count); float V(float a, float b) => a + (b - a) * (float)r.NextDouble(); var side = Vector3.Normalize(Vector3.Cross(s.Dir, s.Up)); int sg = r.Next(2) * 2 - 1; float full = Vector3.Distance(p[0], p[3]), bud = Kind switch { Species.Beech => .017f, Species.Hornbeam => .008f, _ => .006f }; var bark = new Vector4(s.Sway * s.Sway, s.Phase, 0, Thick(.0013f));
+            void Bud(Vector3 at, Vector3 d) => m.Tube([at, at + d * (bud * .45f), at + d * bud], i => i == 0 ? .0011f : i == 1 ? .0019f : .0003f, 3, .3f, .3f, i => bark, null, i => new(full, s.Phase)); Bud(p[3], Vector3.Normalize(p[3] - p[2]));
+            for (float q = full * V(.15f, .3f); q < full * .95f; q += full * V(.13f, .22f)) { float u = q / full * 3; int i = Math.Min(2, (int)u); var at = Vector3.Lerp(p[i], p[i + 1], u - i); var d = Vector3.Normalize(s.Dir * V(.6f, .95f) + side * (sg * V(.7f, 1)) + s.Up * V(-.1f, .3f)); sg = -sg; float l = full * V(.10f, .30f) * (1.15f - q / full * .6f); var e = at + d * l + s.Dir * (l * .12f); m.Tube([at, Vector3.Lerp(at, e, .5f) + side * (sg * l * .04f), e], i => .0013f - i * .0003f, 3, .3f, .3f, i => bark, null, i => new(q, s.Phase)); Bud(e, Vector3.Normalize(e - at)); }
+        }
     }
 }

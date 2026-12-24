@@ -15,12 +15,17 @@ void vertex() {
 	vec3 drift = vec3(g_wind.x, 0.0, g_wind.y) * g_wind.z * carry * t + fall * t * (0.55 + 0.9 * r2.x);
 	p = r * box * 7.0 + drift + 0.16 * vec3(sin(t * 0.31 + r.y * 40.0), sin(t * 0.23 + r.z * 50.0), cos(t * 0.27 + r.x * 60.0)); p = mod(p - g_cam, box) - box * 0.5 + g_cam;
 #endif
-	float d = distance(p, g_cam); vec3 f = (p - g_cam) / max(d, 0.01), rt = normalize(cross(f, vec3(0.0, 1.0, 0.0))), up = cross(rt, f); float px = 2.0 * d / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float d = distance(p, g_cam); vec3 f = (p - g_cam) / max(d, 0.01), rt = normalize(cross(f, vec3(0.0, 1.0, 0.0))), up = cross(rt, f); float px = 2.0 * d / abs(PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 	float own = size * (0.5 + 1.3 * r2.y * r2.y), blur = max(0.0, 0.9 - d) * 0.0045, s = max(own + blur, px * 1.25); v_a = min(1.0, own * own / (s * s) * 2.2) * smoothstep(0.18, 0.40, d);
 #ifndef MOUCHERON
 	v_a *= smoothstep(box * 0.5, box * 0.36, d);
 #endif
-	vec2 c = cover(p, 1.0); v_s = flecks(p, c.r, 0.0); v_l = ambient(vec3(0.0, 1.0, 0.0), c.g) * body * tone; float m = max(dot(f, g_to_sun), 0.0); v_s *= 0.10 + 1.6 * pow(m, 4.0) + 5.0 * pow(m, 40.0);
+	vec2 c = cover(p, 1.0); v_s = flecks(p, c.r, 0.0); v_l = ambient(vec3(0.0, 1.0, 0.0), c.g) * body * tone; float m = max(dot(f, g_to_sun), 0.0); 
+#ifdef NEIGE
+	v_s *= 0.60 + 1.6 * pow(m, 4.0) + 4.0 * pow(m, 40.0); // un flocon renvoie la lumière de tous les côtés
+#else
+	v_s *= 0.10 + 1.6 * pow(m, 4.0) + 5.0 * pow(m, 40.0);
+#endif
 	bool gone = v_a < 0.004 || p.y < ground(p.xz) + 0.01;
 #ifndef NEIGE
 	gone = gone || v_s < 0.02 && body < 0.05;
