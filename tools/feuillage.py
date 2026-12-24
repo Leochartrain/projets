@@ -92,12 +92,12 @@ def fougere():
                 base = np.dstack([86 + 26 * ner, 126 + 30 * ner, 44 + 14 * ner]) * g * (1 - .16 * (np.abs(v) / np.maximum(lar, 1)))[..., None]; c[m] = base[m]; a[m] = 255; h[m] = (-(np.abs(v) / np.maximum(lar, 1)) ** 2 * 5 - ner * 2)[m]
         tige = np.abs(xx - cx) < 4.5 * (1 - (H - yy) / H * .8); m = tige & (yy > 26); c[m] = (128, 132, 66); a[m] = 255; h[m] = 4; a = nd.gaussian_filter(a, .8); h = nd.gaussian_filter(h, 1.2); gy, gx = np.gradient(h); nz = np.dstack([-gx * 1.1, gy * 1.1, np.ones_like(h)]); nz /= np.linalg.norm(nz, axis=2, keepdims=True)
         return Image.fromarray(np.dstack([np.clip(c, 0, 255), a]).astype("u1"), "RGBA"), Image.fromarray(np.dstack([(nz + 1) * 127.5, a]).astype("u1"), "RGBA")
-    p = penne(); H, W = 1400, 840; F = Image.new("RGBA", (W, H)); N = Image.new("RGBA", (W, H), (128, 128, 255, 0)); n = 24
-    for i in range(3, n):
+    p = penne(); H, W = 1400, 840; F = Image.new("RGBA", (W, H)); N = Image.new("RGBA", (W, H), (128, 128, 255, 0)); n = 19
+    for i in range(2, n):
         t = i / n; y = H - 10 - t * (H - 30); l = int(405 * math.sin(((t - .10) / .90) ** .62 * math.pi) ** .8)
         if l < 8: continue
         for s in (-1, 1):
-            w = max(6, int(l * .30)); an = 74 * -s; cad = Image.new("RGBA", (2 * l + 4, 2 * l + 4)); cad2 = cad.copy(); cad.paste(p[0].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); cad2.paste(p[1].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); F.alpha_composite(cad.rotate(an, resample=Image.BICUBIC), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2))); N.alpha_composite(tourner_normale(cad2.rotate(an, resample=Image.BICUBIC), an), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2)))
+            w = max(6, int(l * .235)); an = 74 * -s; cad = Image.new("RGBA", (2 * l + 4, 2 * l + 4)); cad2 = cad.copy(); cad.paste(p[0].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); cad2.paste(p[1].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); F.alpha_composite(cad.rotate(an, resample=Image.BICUBIC), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2))); N.alpha_composite(tourner_normale(cad2.rotate(an, resample=Image.BICUBIC), an), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2)))
     ImageDraw.Draw(F).line([(W // 2, H - 4), (W // 2, 30)], fill=(120, 112, 58, 255), width=9); return [p, (F, N), penne(n=16), penne(n=22)]
 
 # espece : feuilles, longueur reelle (m), et architecture du rameau

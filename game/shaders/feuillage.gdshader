@@ -28,8 +28,8 @@ void fragment() {
 	vec3 col = mix(leaf * grn, lum * 1.9 * mix(fall_a, fall_b, clamp(r * 0.7 + t * 0.6 - 0.1, 0.0, 1.0)), fall); col = mix(col, c.rgb, wood);
 	vec3 nm = leaves3d ? vec3(n.rg * 2.0 - 1.0, 1.0) : vec3(n.rg * 2.0 - 1.0, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 0.9;
 	float sno = g_season.z * smoothstep(0.45, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.5 + 0.5 + (r - 0.5) * 0.5); col = mix(col, vec3(0.8, 0.83, 0.88), sno * 0.9);
-	ALBEDO = col * (0.88 + 0.24 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.55, 1.0, v_shade);
-	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; wn = normalize(wn + vec3(0.0, 0.35, 0.0)); vec3 amb = ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * trans * 0.45 * (1.0 - wood); IRRADIANCE = vec4(amb * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.32, 1.0);
+	ALBEDO = col * (0.88 + 0.24 * r); ROUGHNESS = mix(gloss, 0.8, wood); SPECULAR = 0.42; float ao = (leaves3d ? 1.0 : mix(n.a, 1.0, 0.15)) * mix(0.30, 1.05, v_shade * v_shade);
+	vec3 pn = normalize(TANGENT * nm.x * 1.3 + BINORMAL * nm.y * 1.3 + NORMAL * nm.z); vec3 wn = normalize((INV_VIEW_MATRIX * vec4(pn, 0.0)).xyz + vec3(0.0, 0.15, 0.0)); vec3 amb = ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * trans * 0.45 * (1.0 - wood); IRRADIANCE = vec4(amb * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao * 0.32, 1.0);
 	v_sun = sunlight(v_w, v_cov.r, dist); v_ao = mix(1.0, ao, 0.4); v_t = trans * (1.0 - wood) * (1.0 - sno); MIST(v_w, v_cov.g);
 }
 

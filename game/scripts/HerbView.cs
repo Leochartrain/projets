@@ -24,14 +24,14 @@ public sealed class HerbView
             {
                 _b[k][l] = new Batch[q.Variants]; for (int v = 0; v < q.Variants; v++)
                 {
-                    string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; var m = Gfx.Mat("herbe", ("textured", atlas != null), ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f));
+                    string? atlas = q.Herb == Herb.Seedling && v % 3 == 2 ? "charme" : q.Atlas; var m = Gfx.Mat("herbe", ("textured", atlas != null), ("lying", q.Lying), ("span", new Vector2(l == 0 ? 0 : q.Ranges[l - 1], l == q.Ranges.Length - 1 ? 999 : q.Ranges[l])), ("last", q.Ranges[^1]), ("gloss", q.Gloss), ("supple", q.Herb is Herb.Bramble or Herb.Fern ? .55f : 1f), ("shine", q.Herb == Herb.Ivy ? .5f : .32f)); if (q.Herb == Herb.Fern) m.SetShaderParameter("tint", new Vector3(.80f, .74f, .62f)); if (q.Herb == Herb.Seedling) m.SetShaderParameter("tint", new Vector3(.95f, .95f, .85f));
                     if (atlas != null) { m.SetShaderParameter("tex_c", Gfx.Tex($"feuilles/{atlas}_feuille_c.png")); m.SetShaderParameter("tex_n", Gfx.Tex($"feuilles/{atlas}_feuille_n.png")); } _mats.Add((m, k)); _b[k][l][v] = new(root, Gfx.Mesh(HerbMesh.Make(q.Herb, v, l, F), m), false, q.Shadow && l == 0);
                 }
             }
         }
         _ring = [.. from i in Enumerable.Range(-20, 41) from j in Enumerable.Range(-20, 41) where i * i + j * j < 400 orderby i * i + j * j select (i, j)];
     }
-    public void SetSeason(Season s) { _season = s; foreach (var (m, k) in _mats) { m.SetShaderParameter("presence", Kinds[k].Season[(int)s] * 1.05f); m.SetShaderParameter("dry", Kinds[k].Dry[(int)s]); if (Kinds[k].Herb == Herb.Leaves) m.SetShaderParameter("tint", s switch { Season.Autumn => new Vector3(1.35f, 1.0f, .62f), Season.Spring => new(.80f, .78f, .74f), Season.Summer => new(.86f, .80f, .74f), _ => new(.75f, .72f, .70f) }); } }
+    public void SetSeason(Season s) { _season = s; foreach (var (m, k) in _mats) { m.SetShaderParameter("presence", Kinds[k].Season[(int)s] * 1.05f); m.SetShaderParameter("dry", Kinds[k].Dry[(int)s]); if (Kinds[k].Herb == Herb.Leaves) m.SetShaderParameter("tint", s switch { Season.Autumn => new Vector3(1.35f, 1.0f, .62f), Season.Spring => new(.68f, .70f, .74f), Season.Summer => new(.74f, .73f, .74f), _ => new(.75f, .72f, .70f) }); } }
 
     float[][][] Fill(int i, int j)
     {

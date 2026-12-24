@@ -6,7 +6,7 @@ render_mode cull_back, world_vertex_coords;
 uniform sampler2DArray sol_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray sol_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float skirt = 0.15; uniform bool fine = false;
-const float SCALE[9] = float[9](0.55, 0.42, 0.45, 0.45, 0.50, 0.42, 0.6, 0.4, 0.62);
+const float SCALE[9] = float[9](0.88, 0.50, 0.55, 0.55, 0.55, 0.36, 0.6, 0.4, 0.80);
 varying vec3 v_w; varying vec2 v_cov;
 void vertex() {
 	vec3 w = VERTEX; w.y = ground(w.xz) - COLOR.r * skirt;
@@ -27,8 +27,8 @@ void fragment() {
 	float mixer = smoothstep(0.42, 0.58, texture(g_noise, xz / 23.0 + 0.7).g); vec4 c1, n1; pick(xz, float(i1), mixer, c1, n1); vec4 c = c1, n = n1; float k = m1 - m2; int top = i1; float kk = 1.0;
 	if (k < 0.3) { vec4 c2, n2; pick(xz, float(i2), 0.0, c2, n2); float e = clamp(0.5 + (k * 1.7 + (c1.a - c2.a) * 0.75) * 1.6, 0.0, 1.0); kk = e; c = mix(c2, c1, e); n = mix(n2, n1, e); }
 	vec3 alb = c.rgb; float lit = (i1 == 0 || i1 == 8 ? kk : 0.0) + (i2 == 0 || i2 == 8 ? 1.0 - kk : 0.0); alb *= mix(vec3(1.0), mix(vec3(1.05, 0.97, 0.90), vec3(0.98, 1.0, 0.97), b.r) * mix(1.05, 0.82, smoothstep(0.35, 0.7, q2.g)), lit); alb = mix(alb, alb * vec3(1.55, 1.05, 0.55), lit * g_season.y * (1.0 - g_season.z) * 0.8);
-	alb *= 0.80 + 0.4 * q.r; float wet = clamp(g_season.w * 0.7 + b.g * 0.5 + a.g * 0.6, 0.0, 1.0); if (top == 7) wet = 0.0; alb *= mix(1.0, 0.58, wet); float rough = mix(0.62, 1.0, n.b) * mix(1.0, 0.70, wet); rough = mix(rough, 0.24, smoothstep(0.55, 0.9, a.g * wet * 1.5 + (0.45 - c.a) * 0.8) * a.g);
-	vec3 gn = ground_normal(xz, 0.25), t = normalize(vec3(gn.y, -gn.x, 0.0)), bt = cross(gn, t) ; vec2 nn = (n.rg * 2.0 - 1.0) * mix(1.25, 0.9, smoothstep(5.0, 30.0, dist)); vec3 wn = normalize(gn + t * nn.x + bt * nn.y * 1.0);
+	alb *= 0.80 + 0.4 * q.r; float wet = clamp(g_season.w * 0.7 + b.g * 0.5 + a.g * 0.6, 0.0, 1.0); if (top == 7) wet = 0.0; alb *= mix(1.0, 0.58, wet); float rough = mix(0.62, 1.0, n.b) * mix(1.0, 0.70, wet); float pool = smoothstep(0.62, 0.95, a.g * wet * 1.5 + (0.42 - c.a) * 0.9) * a.g; rough = mix(rough, 0.16, pool); alb *= 1.0 - 0.45 * pool; float mudk = (i1 == 5 ? kk : 0.0) + (i2 == 5 ? 1.0 - kk : 0.0); alb = mix(alb, alb * vec3(0.95, 0.78, 0.60), mudk);
+	vec3 gn = ground_normal(xz, 0.25), t = normalize(vec3(gn.y, -gn.x, 0.0)), bt = cross(gn, t) ; vec2 nn = (n.rg * 2.0 - 1.0) * mix(1.25, 0.9, smoothstep(5.0, 30.0, dist)) * (1.0 - 0.62 * mudk) * (1.0 - pool); vec3 wn = normalize(gn + t * nn.x + bt * nn.y * 1.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); ALBEDO = alb; ROUGHNESS = clamp(rough, 0.2, 1.0); SPECULAR = 0.38;
 	float ao = n.a * a.a * mix(1.0, 0.45 + 0.75 * c.a, 0.8); v_sun_f = sunlight(v_w, v_cov.r, dist) * mix(1.0, 0.55 + 0.6 * c.a, 0.7); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao, 1.0); MIST(v_w, v_cov.g);
 }
