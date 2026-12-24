@@ -11,7 +11,7 @@ public sealed class HerbMesh
     HerbMesh(int seed, int lod, Foliage? f) { _r = new(seed * 991 + 17); _lod = lod; _f = f; }
     float U(float a, float b) => a + (b - a) * (float)_r.NextDouble(); static float Rad(float d) => d * MathF.PI / 180;
     static Vector3 Dir(float az, float el) => new(MathF.Cos(az) * MathF.Cos(el), MathF.Sin(el), MathF.Sin(az) * MathF.Cos(el));
-    int V(Vector3 p, Vector3 n, Vector4 c, Vector2 uv = default, Vector3? tan = null) { int i = _m.Add(p, n, new(tan ?? Vector3.UnitX, 1), uv, c, new(MathF.Max(0, p.Y), _id)); _m.O.Add(p - _root); return i; }
+    /* sans coordonnée de texture : une tige, marquée (-1, -1) pour le shader */ int V(Vector3 p, Vector3 n, Vector4 c, Vector2? uv = null, Vector3? tan = null) { int i = _m.Add(p, n, new(tan ?? Vector3.UnitX, 1), uv ?? new(-1, -1), c, new(MathF.Max(0, p.Y), _id)); _m.O.Add(p - _root); return i; }
     static Vector4 C(float r, float g, float b, float t = .6f) => new(r, g, b, t);
 
     /// <summary>Feuille en lanière, pliée en gouttière, qui s'arque sous son poids.</summary>
@@ -165,12 +165,12 @@ public sealed class HerbMesh
     {
         int n = _lod == 0 ? 6 : _lod == 1 ? 5 : 4; for (int q = 0; q < n; q++)
         {
-            Begin(U(-.35f, .35f), U(-.35f, .35f)); float az = U(0, 6.28f), len = U(.7f, 1.7f); int seg = 9; var st = Arc(_root, az, U(.8f, 1.3f), len, U(1.4f, 2.1f), seg); for (int i = 1; i < st.Count; i++) if (st[i].Y < .03f) st[i] = new(st[i].X, .03f, st[i].Z); if (_lod < 2) Stem(st, .0040f, .0016f, C(.13f, .060f, .045f, .1f), _lod == 0 ? 5 : 2);
+            Begin(U(-.35f, .35f), U(-.35f, .35f)); float az = U(0, 6.28f), len = U(.7f, 1.7f); int seg = 9; var st = Arc(_root, az, U(.8f, 1.3f), len, U(1.4f, 2.1f), seg); for (int i = 1; i < st.Count; i++) if (st[i].Y < .03f) st[i] = new(st[i].X, .03f, st[i].Z); if (_lod < 2) Stem(st, .0040f, .0016f, C(.13f, .060f, .045f, .1f), _lod == 0 ? 5 : 3); /* un ruban plat serait vu par la tranche : trois faces au moins */ else Stem([st[0], st[2], st[4], st[6], st[^1]], .0080f, .0042f, C(.13f, .070f, .050f, .1f), 3);
             for (int i = 1; i <= seg; i += _lod == 2 ? 2 : 1)
             {
                 float a = az + (i % 2 * 2 - 1) * U(.8f, 1.5f); var pt = Arc(st[i], a, U(.3f, .8f), U(.04f, .08f), .5f, 2); if (_lod == 0) Stem(pt, .0012f, .0010f, C(.14f, .13f, .05f, .2f), 3);
                 float v = U(.62f, 1.0f), y = U(0, 1), young = i > 6 ? 1 : 0; var t = y > .80f ? new Vector4(v * .58f, v * .42f, v * .36f, .10f) : new Vector4(v * (.27f + .12f * y + .16f * young), v * (.50f + .16f * young), v * .44f, .14f + .18f * young); float g = U(.05f, .085f);
-                if (_lod == 2) { for (int k = 0; k < 2; k++) Flat(pt[^1], Dir(a + (k - .5f) * 1.7f, U(-.25f, .2f)), new(U(-.3f, .3f), 1, U(-.3f, .3f)), g * 1.45f, t); continue; }
+                if (_lod == 2) { for (int k = 0; k < 2; k++) Flat(Vector3.Lerp(st[i], pt[^1], .7f), Dir(a + (k - .5f) * 1.7f, U(-.55f, .2f)), new(U(-.75f, .75f), 1, U(-.75f, .75f)), g * 1.35f, t); continue; }
                 for (int k = 0; k < 3; k++) { float o = (k - 1) * 1.25f; var d = Dir(a + o, U(-.25f, .2f)); var up = new Vector3(U(-.3f, .3f), 1, U(-.3f, .3f)); if (_lod == 0) Leaflet(pt[^1], d, up, g * (k == 1 ? 1.15f : .92f), t); else Flat(pt[^1], d, up, g * (k == 1 ? 1.2f : .96f), t); }
             }
         }
