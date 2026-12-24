@@ -43,10 +43,10 @@ public sealed class BeastView
         MeshInstance3D Mi(ArrayMesh m, GeometryInstance3D.ShadowCastingSetting sh) { var x = new MeshInstance3D { Mesh = m, Skin = _s.Skin, CastShadow = sh, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Visible = false }; _sk.AddChild(x); x.Skeleton = new NodePath(".."); return x; }
         _mi = [.. _s.Mesh.Select(m => Mi(m, GeometryInstance3D.ShadowCastingSetting.Off))]; _fur = Mi(_s.Fur, GeometryInstance3D.ShadowCastingSetting.Off); _shadow = Mi(_s.Mesh[Math.Min(1, _s.Mesh.Length - 1)], GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
     }
-    public void Sync(Vector3 cam, bool visible)
+    public void Sync(Vector3 cam, bool visible, float zoom = 1)
     {
         Node.Visible = visible; if (!visible) return; float z = Q.M.Scale; var o = Q.Pos[Bone.Loin].G(); Node.Position = o; if (z != 1) Node.Scale = Vector3.One * z; float d = o.DistanceTo(cam); for (int i = 0; i < Bone.Count; i++) { var r = Q.Rot[i]; _sk.SetBonePosePosition(i, (Q.Pos[i].G() - o) / z); _sk.SetBonePoseRotation(i, new Quaternion(r.X, r.Y, r.Z, r.W)); }
-        float puff = 1 + Q.Puff; _sk.SetBonePoseScale(Bone.Loin, new(puff, 1 + Q.Puff * .5f, 1)); float k = Q.Leg / .7f; int l = d < 16 * k + 4 ? 0 : d < 45 * k + 6 ? 1 : 2; l = Math.Min(l, _mi.Length - 1); if (l != _level) { _level = l; for (int i = 0; i < _mi.Length; i++) _mi[i].Visible = i == l; } _fur.Visible = d < 9 * k + 3; _shadow.Visible = d < 42;
+        float near = d / MathF.Max(1, zoom); float puff = 1 + Q.Puff; _sk.SetBonePoseScale(Bone.Loin, new(puff, 1 + Q.Puff * .5f, 1)); float k = Q.Leg / .7f; int l = near < 16 * k + 4 ? 0 : near < 45 * k + 6 ? 1 : 2; l = Math.Min(l, _mi.Length - 1); if (l != _level) { _level = l; for (int i = 0; i < _mi.Length; i++) _mi[i].Visible = i == l; } _fur.Visible = near < 9 * k + 3; _shadow.Visible = d < 42;
         if (l == 0) { _mi[0].SetInstanceShaderParameter("blink", Q.Blink); _mi[0].SetInstanceShaderParameter("wet", Wet); _fur.SetInstanceShaderParameter("wet", Wet); }
     }
 }

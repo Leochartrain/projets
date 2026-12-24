@@ -6,10 +6,11 @@ namespace SousBois;
 /// <summary>Réglages gardés d'une promenade à l'autre (user://reglages.json).</summary>
 public sealed class Settings
 {
-    public Season Season { get; set; } = Season.Spring; public float Hour { get; set; } = -1; public float Volume { get; set; } = .7f; public float Mouse { get; set; } = 1; public float Fov { get; set; } = 58; public bool Sway { get; set; } = true; public float Scale { get; set; } = .84f; public string Edges { get; set; } = "msaa"; public bool Rays { get; set; } = true; public bool VSync { get; set; } = true; public bool Window { get; set; }
+    public Season Season { get; set; } = Season.Spring; public float Hour { get; set; } = -1; public float Volume { get; set; } = .7f; public float Mouse { get; set; } = 1; public int Invert { get; set; } public float Fov { get; set; } = 58; public bool Sway { get; set; } = true; public float Scale { get; set; } = .84f; public string Edges { get; set; } = "msaa"; public bool Rays { get; set; } = true; public bool VSync { get; set; } = true; public bool Window { get; set; }
     const string Path = "user://reglages.json";
     public static Settings? Forced; public static Settings Load() { if (Forced != null) return Forced; try { if (FileAccess.FileExists(Path)) return JsonSerializer.Deserialize<Settings>(FileAccess.GetFileAsString(Path)) ?? new(); } catch (JsonException) { } return new(); }
-    public void Save() { using var f = FileAccess.Open(Path, FileAccess.ModeFlags.Write); f?.StoreString(JsonSerializer.Serialize(this)); }
+    /// <summary>Un essai lancé avec des options (saison forcée, capture, mesure) ne touche jamais aux réglages du joueur.</summary>
+    public void Save() { if (OS.GetCmdlineUserArgs().Length > 0) return; using var f = FileAccess.Open(Path, FileAccess.ModeFlags.Write); f?.StoreString(JsonSerializer.Serialize(this)); }
 }
 
 /// <summary>Le seul écran du projet : Échap l'ouvre et le ferme, la forêt continue derrière.</summary>
@@ -32,10 +33,11 @@ public sealed partial class Menu : CanvasLayer
     {
         var s = _m.Set; _box.AddChild(new Label { Text = "Sous-bois", LabelSettings = new() { Font = new SystemFont { FontNames = ["Georgia", "Palatino Linotype"], FontItalic = true }, FontSize = 46, FontColor = Ink } }); Gap(14); string[] names = ["Printemps", "Été", "Automne", "Hiver"]; Row([.. names.Select((n, i) => (n, (Action)(() => Change((Season)i)), (Func<bool>)(() => _m.Season == (Season)i)))], 23);
         var (rise, set) = _m.Daylight(); Slide("Heure", rise, set, .05f, _m.Hour, v => $"{(int)v} h {(int)(v % 1 * 60):00}", null, v => { s.Hour = v; _m.Hour = v; _m.SetSun(); }); Gap(12);
-        Slide("Volume", 0, 1, .01f, s.Volume, v => $"{v * 100:0} %", v => { s.Volume = v; _m.Apply(); }); Slide("Souris", .2f, 2.5f, .05f, s.Mouse, v => $"{v:0.00}", v => { s.Mouse = v; _m.Apply(); }); Slide("Champ de vision", 45, 80, 1, s.Fov, v => $"{v:0}°", v => { s.Fov = v; _m.Apply(); }); Pair("Balancement de la marche", ("oui", () => s.Sway = true, () => s.Sway), ("non", () => s.Sway = false, () => !s.Sway)); Gap(12);
+        Slide("Volume", 0, 1, .01f, s.Volume, v => $"{v * 100:0} %", v => { s.Volume = v; _m.Apply(); }); _cut = Row([("Windows a coupé le son du jeu · le rétablir", () => { Speaker.Restore(); _cut!.Visible = Speaker.Cut; }, () => false)], 17); _cut.Visible = false; foreach (var n in new[] { "font_color", "font_hover_color" }) _cut.GetChild<Button>(0).AddThemeColorOverride(n, new(.96f, .74f, .42f, n == "font_color" ? .9f : 1)); Slide("Sensibilité de la souris", .2f, 2.5f, .05f, s.Mouse, v => $"{v:0.00}", v => { s.Mouse = v; _m.Apply(); }); Pair("Souris inversée", ("non", () => s.Invert = 0, () => s.Invert == 0), ("haut et bas", () => s.Invert = 1, () => s.Invert == 1), ("les deux axes", () => s.Invert = 2, () => s.Invert == 2)); Slide("Champ de vision", 45, 80, 1, s.Fov, v => $"{v:0}°", v => { s.Fov = v; _m.Apply(); }); Pair("Balancement de la marche", ("oui", () => s.Sway = true, () => s.Sway), ("non", () => s.Sway = false, () => !s.Sway)); Gap(12);
         Slide("Finesse de l'image", .6f, 1, .02f, s.Scale, v => $"{v * 100:0} %", v => { s.Scale = v; _m.Apply(); }); Pair("Lissage des contours", ("précis", () => s.Edges = "msaa", () => s.Edges == "msaa"), ("léger", () => s.Edges = "smaa", () => s.Edges == "smaa"), ("doux", () => s.Edges = "taa", () => s.Edges == "taa")); Pair("Rayons et brume", ("oui", () => s.Rays = true, () => s.Rays), ("non", () => s.Rays = false, () => !s.Rays)); Pair("Synchronisation verticale", ("oui", () => s.VSync = true, () => s.VSync), ("non", () => s.VSync = false, () => !s.VSync)); Pair("Affichage", ("plein écran", () => s.Window = false, () => !s.Window), ("fenêtre", () => s.Window = true, () => s.Window)); Gap(20);
-        Row([("Reprendre", Toggle, () => false), ("Quitter", () => Fade(1, () => GetTree().Quit()), () => false)], 23); Gap(10); _box.AddChild(new Label { Text = "Marcher : ZQSD ou flèches · courir : Maj · s'accroupir : Ctrl", LabelSettings = new() { FontSize = 15, FontColor = new(Ink, .42f) } });
+        Row([("Reprendre", Toggle, () => false), ("Quitter", () => Fade(1, () => GetTree().Quit()), () => false)], 23); Gap(10); _box.AddChild(new Label { Text = "Marcher : ZQSD ou flèches · courir : Maj · s'accroupir : Ctrl · regarder de près : clic droit", LabelSettings = new() { FontSize = 15, FontColor = new(Ink, .42f) } });
     }
+    HBoxContainer? _cut;
     void Gap(float h) => _box.AddChild(new Control { CustomMinimumSize = new(0, h) });
     readonly List<Action> _refresh = [];
     HBoxContainer Row((string, Action, Func<bool>)[] l, int size) { var h = new HBoxContainer(); foreach (var (n, a, on) in l) { var b = new Button { Text = n, ToggleMode = true, FocusMode = Control.FocusModeEnum.None }; b.AddThemeFontSizeOverride("font_size", size); b.Pressed += () => { a(); foreach (var r in _refresh) r(); }; _refresh.Add(() => b.SetPressedNoSignal(on())); h.AddChild(b); } _box.AddChild(h); foreach (var r in _refresh) r(); return h; }
@@ -46,7 +48,7 @@ public sealed partial class Menu : CanvasLayer
     public bool Shown => _in > 0; /// <summary>Pas de fondu au noir : on arrive d'une autre saison.</summary>
     public void Clear() => _dark = _darkTo = 0;
     public void Fade(float to, Action? then = null) { _darkTo = to; _after = then; }
-    public void Toggle() { Open = !Open; Input.MouseMode = Open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured; if (!Open) _m.Set.Save(); _root.Visible = true; }
+    public void Toggle() { Open = !Open; Input.MouseMode = Open ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured; if (!Open) _m.Set.Save(); else if (_cut != null) _cut.Visible = Speaker.Cut || OS.GetCmdlineUserArgs().Contains("--coupe"); _root.Visible = true; }
     public override void _Process(double delta)
     {
         float dt = MathF.Min((float)delta, .05f); _in = Mathf.MoveToward(_in, Open ? 1 : 0, dt * 5); _root.Modulate = new(1, 1, 1, _in * _in * (3 - 2 * _in)); _root.Visible = _in > 0; _box.Position = new(96 - 24 * (1 - _in), _box.Position.Y); _dark = Mathf.MoveToward(_dark, _darkTo, dt * (_darkTo > .5f ? 2.5f : .55f)); _black.Color = new(0, 0, 0, _dark); _black.Visible = _dark > 0; if (_dark >= 1 && _after is { } a) { _after = null; a(); }
