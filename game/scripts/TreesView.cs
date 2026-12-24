@@ -9,7 +9,7 @@ public sealed class TreesView
     sealed class Model { public Batch[] Wood = [], Cards = []; public Batch? Near, Twigs, ShadeWood, ShadeLeaf; public float Height, Crown; }
     readonly List<Model> _trees = [], _shrubs = []; readonly Forest _f; readonly float[] _tb, _sb; readonly Node3D _root; readonly List<Batch> _all = [];
     readonly Dictionary<Species, ShaderMaterial> _bark = [], _leaf = [], _leafS = [], _near = [], _shade = []; readonly ShaderMaterial _shadeWood;
-    public const float NearCut = 5.2f; static readonly float[] Lod = [18, 40, 80, 160], LodS = [11, 24, 48, 95];
+    public const float NearCut = 5.2f; static readonly float[] Lod = [16, 34, 66, 130], LodS = [10, 21, 42, 85];
     public int Triangles { get { int t = 0; foreach (var b in _all) if (b.Node.Visible) t += b.Count * b.Triangles; return t; } }
 
     public TreesView(Node3D root, Forest f)
@@ -47,7 +47,13 @@ public sealed class TreesView
         var s = t.Kind; var leaf = shrub ? _leafS[s] : _leaf[s]; var m = new Model { Height = t.Height, Crown = t.Crown };
         m.Wood = [New(Gfx.Mesh(t.Wood(0), _bark[s])), New(Gfx.Mesh(t.Wood(1), _bark[s])), New(Gfx.Mesh(t.Wood(2), _bark[s]))]; m.Cards = [New(Gfx.Mesh(t.Cards(), leaf)), New(Gfx.Mesh(t.Cards(.5f), leaf)), New(Gfx.Mesh(t.Cards(.25f), leaf)), New(Gfx.Mesh(t.Cards(.13f), leaf))];
         if (shrub && t.Height < 5) { m.Near = New(Gfx.Mesh(t.Leaves(), _near[s])); m.Twigs = New(Gfx.Mesh(t.Twigs(), _bark[s])); }
-        m.ShadeWood = New(Gfx.Mesh(t.Wood(shrub ? 1 : 2), _shadeWood), true); m.ShadeLeaf = New(Gfx.Mesh(t.Cards(shrub ? .6f : .34f), _shade[s]), true); return m;
+        m.ShadeWood = New(Gfx.Mesh(t.Wood(2), _shadeWood), true); m.ShadeLeaf = New(Gfx.Mesh(t.Cards(shrub ? .42f : .25f), _shade[s]), true); return m;
+    }
+
+    /// <summary>L'ombre portée de cette plante touche-t-elle ce qu'on voit de près ?</summary>
+    static bool Shades(in View v, Vector3 o, Vector3 down, float reach, float c, float far)
+    {
+        for (float s = 0; ; s += c + 3) { if (s > reach) s = reach; var q = o + down * s; float dx = q.X - v.P.X, dz = q.Z - v.P.Z, d = dx * dx + dz * dz; if (d < (far + c) * (far + c) && (d < 9 || v.Column(q - Vector3.Up * 4, 9, c + 1.5f))) return true; if (s >= reach) return false; }
     }
 
     public void Update(in View v, Vector3 toSun)
@@ -56,12 +62,12 @@ public sealed class TreesView
         for (int i = 0; i < _f.Trees.Count; i++)
         {
             var p = _f.Trees[i]; var o = new Vector3(p.X, p.Y, p.Z); float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 330) continue; var m = _trees[p.Variant]; var t = _tb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale;
-            if (d < 86) { float reach = MathF.Min(44, p.H / MathF.Max(rise, .05f)), along = Math.Clamp(-(dx * down.X + dz * down.Z), 0, reach), sx = dx + down.X * along, sz = dz + down.Z * along; if (sx * sx + sz * sz < (40 + c) * (40 + c)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); } }
+            if (d < 86 && Shades(v, o, down, MathF.Min(44, p.H / MathF.Max(rise, .05f)), c, 40)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
             if (!v.Column(o, p.H, c)) continue; m.Wood[d < 15 ? 0 : d < 48 ? 1 : 2].Add(t, i); m.Cards[d < Lod[1] ? 0 : d < Lod[2] ? 1 : d < Lod[3] ? 2 : 3].Add(t, i);
         }
         for (int i = 0; i < _f.Shrubs.Count; i++)
         {
-            var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 125) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 42) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
+            var p = _f.Shrubs[i]; float dx = p.X - e.X, dz = p.Z - e.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 125) continue; var m = _shrubs[p.Variant]; var t = _sb.AsSpan(i * 16, 16); float c = m.Crown * p.Scale + .4f; if (d < 34 && Shades(v, new(p.X, p.Y, p.Z), down, MathF.Min(14, p.H / MathF.Max(rise, .05f)), c, 30)) { m.ShadeWood!.Add(t, i); m.ShadeLeaf!.Add(t, i); }
             if (d > 60 && p.H < 1.2f || !v.Column(new(p.X, p.Y, p.Z), p.H, c)) continue; if (d < 30) m.Wood[d < 8 ? 0 : 1].Add(t, i); if (m.Near != null && d < NearCut + .5f) { m.Near.Add(t, i); m.Twigs!.Add(t, i); }
             if (m.Near == null || d > NearCut - .6f) m.Cards[d < LodS[1] ? 0 : d < LodS[2] ? 1 : d < LodS[3] ? 2 : 3].Add(t, i);
         }

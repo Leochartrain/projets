@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, world_vertex_coords;
 #include "foret.gdshaderinc"
 #include "lumiere.gdshaderinc"
 // Couches : 0 litière, 1 mousse et brindilles, 2 humus, 3 mousse, 4 sentier, 5 boue, 6 gravier, 7 neige, 8 vieille litière
@@ -9,9 +9,9 @@ uniform float skirt = 0.15; uniform bool fine = false;
 const float SCALE[9] = float[9](0.55, 0.42, 0.45, 0.45, 0.50, 0.42, 0.6, 0.4, 0.62);
 varying vec3 v_w; varying vec2 v_cov;
 void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; w.y = ground(w.xz) - COLOR.r * skirt;
+	vec3 w = VERTEX; w.y = ground(w.xz) - COLOR.r * skirt;
 	if (fine) { float d = distance(w, g_cam); vec4 a = textureLod(g_map_a, site_uv(w.xz) + 0.5 / 1024.0, 0.0); float h = mix(textureLod(sol_c, vec3(w.xz * SCALE[0], 0.0), 2.5).a, textureLod(sol_c, vec3(w.xz * SCALE[4], 4.0), 3.0).a * 0.5, a.r); w.y += (h - 0.55) * 0.035 * smoothstep(8.0, 5.0, d); }
-	v_w = w; v_cov = cover(w + vec3(0.0, 0.7, 0.0), smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0);
+	v_w = w; v_cov = cover(w + vec3(0.0, 0.7, 0.0), smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = w; NORMAL = vec3(0.0, 1.0, 0.0);
 }
 void pick(vec2 xz, float layer, float mixer, out vec4 c, out vec4 n) {
 	// deux orientations mêlées pour casser la répétition

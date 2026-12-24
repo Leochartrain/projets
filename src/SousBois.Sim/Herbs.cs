@@ -32,7 +32,7 @@ public sealed class HerbMesh
     /// <summary>Clochette : corolle étroite aux bords retroussés.</summary>
     void Bell(Vector3 p, Vector3 d, float len, float r, Vector4 a, Vector4 b, float flare)
     {
-        var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); int n = _lod == 0 ? 6 : 3; (float t, float r)[] ring = _lod == 0 ? [(0, .35f), (.22f, .85f), (.75f, .92f), (1, 1.12f), (.93f, 1.12f + flare)] : [(0, .5f), (1, 1.25f)]; int prev = -1;
+        var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); int n = _lod == 0 ? 5 : 3; (float t, float r)[] ring = _lod == 0 ? [(0, .4f), (.3f, .92f), (1, 1.1f), (.92f, 1.12f + flare)] : [(0, .5f), (1, 1.25f)]; int prev = -1;
         foreach (var (t, rr) in ring) { int k = _m.P.Count; for (int j = 0; j < n; j++) { float an = j * 2 * MathF.PI / n; var o = s * MathF.Cos(an) + u * MathF.Sin(an); V(p + d * (t * len) + o * (rr * r), Vector3.Normalize(o + d * (t > .9f ? -.5f : .1f)), Vector4.Lerp(a, b, t)); } if (prev >= 0) for (int j = 0; j < n; j++) { int q = (j + 1) % n; _m.Tri(prev + j, k + j, prev + q); _m.Tri(prev + q, k + j, k + q); } prev = k; }
     }
     /// <summary>Fleur en étoile : pétales légèrement creusés, coeur jaune.</summary>
@@ -189,6 +189,6 @@ public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f)
     {
         var l = new List<(float, float, float, float, int)>(); var rnd = new Random((int)Noise.Hash(i, j, 7 + (int)k)); float R() => (float)rnd.NextDouble(); float max = k switch { Herb.Bluebell => 5.2f, Herb.Lily => 3, Herb.Stitchwort => 2.6f, Herb.Ivy => 2.8f, Herb.Woodruff => 2.4f, Herb.Sorrel => 2.1f, Herb.Anemone => 2, Herb.Sedge => 2.8f, Herb.Bramble => 2.4f, Herb.Leaves => 1.6f, Herb.Fern => 1.1f, _ => .5f }; int n = (int)(max * Cell * Cell);
         int side = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n))); float s = Cell / side; for (int a = 0; a < side; a++) for (int b = 0; b < side; b++) { float x = i * Cell + (a + R()) * s, z = j * Cell + (b + R()) * s, q = R(), yaw = R() * 6.2832f, sc = .82f + R() * .36f; int v = rnd.Next(variants); if (!Relief.Inside(x, z, 4) || q * max > Density(k, x, z)) continue; bool hit = false; if (k is not Herb.Leaves and not Herb.Twigs) foreach (var t in f.TreesNear(x, z)) if (MathF.Pow(t.X - x, 2) + MathF.Pow(t.Z - z, 2) < t.R * t.R * 2.2f) { hit = true; break; } if (!hit) l.Add((x, z, yaw, sc, v)); }
-        return l;
+        for (int q = l.Count - 1; q > 0; q--) { int w = rnd.Next(q + 1); (l[q], l[w]) = (l[w], l[q]); } return l;
     }
 }

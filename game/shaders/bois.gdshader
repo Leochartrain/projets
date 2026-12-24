@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, world_vertex_coords;
 #include "foret.gdshaderinc"
 #include "lumiere.gdshaderinc"
 uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -9,9 +9,9 @@ uniform sampler2D moss_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint = vec3(1.0); uniform vec3 high = vec3(1.0); uniform float high_from = 99.0; uniform float relief = 1.0; uniform float mossy = 1.0; uniform float gloss = 1.0;
 varying vec3 v_w; varying vec3 v_l; varying flat vec4 v_i; varying vec2 v_cov; varying vec3 v_on;
 void vertex() {
-	vec3 root = MODEL_MATRIX[3].xyz; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_l = VERTEX; v_i = INSTANCE_CUSTOM;
-	w += wind(w, root, COLOR.r, COLOR.g, COLOR.r * 1.2); v_w = w; v_on = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float d = distance(w, g_cam); v_cov = cover(w + v_on * 0.8, smoothstep(30.0, 40.0, d)); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	vec3 root = MODEL_MATRIX[3].xyz, w = VERTEX; v_i = INSTANCE_CUSTOM; v_l = (w - root) / max(v_i.z, 0.01);
+	w += wind(w, root, COLOR.r, COLOR.g, COLOR.r * 1.2); v_w = w; v_on = normalize(NORMAL);
+	float d = distance(w, g_cam); v_cov = cover(w + v_on * 0.8, smoothstep(30.0, 40.0, d)); VERTEX = w;
 }
 void fragment() {
 	float dist = distance(v_w, g_cam); vec2 uv = UV + vec2(v_i.x * 7.3, v_i.y * 3.1); vec4 c = texture(tex_c, uv), n = texture(tex_n, uv);

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 #include "foret.gdshaderinc"
 #include "feuille.gdshaderinc"
 uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -9,11 +9,11 @@ uniform vec4 lod = vec4(18.0, 40.0, 80.0, 160.0); uniform float evergreen = 0.0;
 varying vec3 v_w; varying vec2 v_cov; varying flat vec4 v_i; varying float v_shade; varying float v_id; varying flat float v_amount;
 float left_at(float d) { return d < lod.x ? 1.0 : d < lod.y ? mix(1.0, 0.5, (d - lod.x) / (lod.y - lod.x)) : d < lod.z ? mix(0.5, 0.25, (d - lod.y) / (lod.z - lod.y)) : mix(0.25, 0.12, min(1.0, (d - lod.z) / (lod.w - lod.z))); }
 void vertex() {
-	vec3 root = MODEL_MATRIX[3].xyz; float d = distance(root, g_cam); v_i = INSTANCE_CUSTOM; vec3 p = VERTEX; float s = 1.0;
-	if (!leaves3d) { float f = left_at(d); s = pow(f, -0.44) * smoothstep(0.0, 0.10, f * 1.10 - UV2.y); if (near_cut > 0.0) s *= smoothstep(near_cut - 0.5, near_cut + 0.4, d); p += CUSTOM0.xyz * (s - 1.0); }
+	vec3 root = MODEL_MATRIX[3].xyz; float d = distance(root, g_cam); v_i = INSTANCE_CUSTOM; vec3 w = VERTEX; float s = 1.0;
+	if (!leaves3d) { float f = left_at(d); s = pow(f, -0.44) * smoothstep(0.0, 0.10, f * 1.10 - UV2.y); if (near_cut > 0.0) s *= smoothstep(near_cut - 0.5, near_cut + 0.4, d); w += mat3(MODEL_MATRIX) * CUSTOM0.xyz * (s - 1.0); }
 	else { s = smoothstep(near_cut + 0.4, near_cut - 0.5, d); }
-	vec3 w = (MODEL_MATRIX * vec4(p, 1.0)).xyz; w += wind(w, root, COLOR.r, UV2.y, 0.4 + UV2.x); v_w = w; v_shade = COLOR.a; v_id = COLOR.g; if (s < 0.004) w = vec3(1e6);
-	v_cov = cover(w, smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	w += wind(w, root, COLOR.r, UV2.y, 0.4 + UV2.x); v_w = w; v_shade = COLOR.a; v_id = COLOR.g; if (s < 0.004) w = vec3(1e6);
+	v_cov = cover(w, smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = w;
 	v_amount = mix(clamp(g_season.x * 1.25 - 0.25 * v_i.x, 0.0, 1.0), 1.0, evergreen);
 }
 void fragment() {
