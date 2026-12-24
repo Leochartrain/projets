@@ -16,7 +16,7 @@ void vertex() {
 void fragment() {
 	float dist = distance(v_w, g_cam); vec2 uv = UV + vec2(v_i.x * 7.3, v_i.y * 3.1); vec4 c = texture(tex_c, uv), n = texture(tex_n, uv);
 	vec3 nm = vec3(n.rg * 2.0 - 1.0, 1.0); nm.xy *= relief; float big = texture(g_noise, v_l.xy * vec2(0.11, 0.045) + v_l.zy * 0.05 + v_i.xy).r, mid = texture(g_noise, vec2(v_l.x + v_l.z, v_l.y * 0.7) * 0.45 + v_i.yx).g;
-	vec3 alb = c.rgb * tint * (0.62 + 0.76 * big) * (0.85 + 0.3 * v_i.x); alb = mix(alb, alb * vec3(0.80, 1.02, 0.72), smoothstep(0.45, 0.75, mid) * 0.55 * mossy);
+	vec3 alb = c.rgb * tint * (0.80 + 0.80 * big) * (0.85 + 0.3 * v_i.x); alb = mix(alb, alb * vec3(0.80, 1.02, 0.72), smoothstep(0.45, 0.75, mid) * 0.55 * mossy);
 	float up = smoothstep(high_from, high_from + 5.0, v_l.y + big * 5.0); alb = mix(alb, high * (0.5 + 0.8 * c.a) * (0.8 + 0.4 * mid), up);
 	float rough = mix(0.72, 1.0, n.b) * gloss;
 	// mousse : au pied, face nord et sur le dessus des branches et des racines
@@ -29,5 +29,5 @@ void fragment() {
 	alb *= mix(1.0, 0.72, g_season.w * (1.0 - sno)); rough = mix(rough, rough * 0.72, g_season.w * (1.0 - sno));
 	ALBEDO = alb; ROUGHNESS = clamp(rough, 0.3, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 1.0; SPECULAR = 0.35;
 	float ao = mix(1.0, n.a, 0.8) * (0.62 + 0.38 * smoothstep(-0.1, 0.6, v_l.y)) * (0.45 + 0.55 * smoothstep(0.0, 0.7, c.a));
-	v_sun_f = sunlight(v_w, v_cov.r, dist) * (0.6 + 0.4 * c.a); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * 0.6) * ao, 1.0); MIST(v_w, v_cov.g);
+	v_sun_f = sunlight(v_w, v_cov.r, dist) * (0.6 + 0.4 * c.a); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao * 1.18, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * 0.6) * ao, 1.0); MIST(v_w, v_cov.g);
 }
