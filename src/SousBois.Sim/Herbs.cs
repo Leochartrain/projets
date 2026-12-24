@@ -115,26 +115,43 @@ public sealed class HerbMesh
             for (int i = 1; i <= 4; i++) { int nl = _lod == 0 ? 7 : 5; for (int k = 0; k < nl; k++) Blade(st[i], k * 6.2832f / nl + i, .15f, .012f + .005f * i, .0030f, .3f, 2, g, g * new Vector4(1.3f, 1.2f, 1.2f, 1), .1f, .6f); } for (int k = 0; k < 6; k++) Star(st[^1] + new Vector3(U(-.012f, .012f), U(.006f, .016f), U(-.012f, .012f)), Vector3.UnitY, .0042f, 4, .4f, .2f, C(.85f, .85f, .82f, .7f), C(.7f, .7f, .5f, .3f));
         }
     }
-    /// <summary>Touffe de fougère : frondes étalées, et crosses encore enroulées au centre.</summary>
+    /// <summary>Touffe de fougère mâle : frondes en entonnoir balancées chacune à sa façon, jeunes frondes encore enroulées du bout, crosses au centre, frondes brunes de l'an passé couchées à la base.</summary>
     void Ferns()
     {
-        Begin(0, 0); int n = _r.Next(6, 9); float size = U(.55f, .95f), a0 = U(0, 6.28f); var ra = C(.16f, .14f, .06f, .2f);
-        for (int k = 0; k < n; k++)
+        Begin(0, 0); int n = _r.Next(7, 11), old = _r.Next(1, 4); float size = U(.70f, 1.12f), a0 = U(0, 6.28f), green = U(.95f, 1.22f); var ra = C(.17f, .13f, .06f, .2f);
+        for (int k = 0; k < n + old; k++)
         {
-            float az = a0 + k * 6.2832f / n + U(-.25f, .25f), len = size * U(.75f, 1.1f); int seg = _lod == 0 ? 24 : _lod == 1 ? 15 : 4; float young = U(0, 1) < .3f ? U(.35f, .7f) : 1; var st = Arc(_root + Dir(az, 0) * .03f, az, U(1.0f, 1.35f), len * (.6f + .4f * young), U(.9f, 1.5f), seg);
-            if (_lod == 0) Stem(st, .0040f, .0010f, ra, 4); var side = new Vector3(-MathF.Sin(az), 0, MathF.Cos(az)); float tint = U(.72f, 1.12f), warm = U(0, 1); var col = new Vector4(tint * (1 + .18f * warm), tint, tint * (.95f - .25f * warm), .8f);
-            if (_lod <= 1) for (int i = _lod == 0 ? 4 : 2; i < seg; i++) { float t = i / (float)seg; var d = Vector3.Normalize(st[Math.Min(seg, i + 1)] - st[i - 1]); var up = Vector3.Normalize(Vector3.Cross(side, d)); if (up.Y < 0) up = -up; float l = len * (_lod == 0 ? .27f : .30f) * (.4f + .6f * young) * MathF.Pow(MathF.Sin(MathF.Pow((t - .12f) / .88f, .62f) * MathF.PI), .8f) * U(.93f, 1.05f); if (l < .008f) continue; float dark = .55f + .45f * MathF.Min(1, t * 2.2f); for (int s = -1; s <= 1; s += 2) Leaflet(st[i] + d * (s * .004f), Vector3.Normalize(side * s + d * (.28f + U(-.06f, .06f)) - up * U(.02f, .22f)), up, l, col * new Vector4(dark, dark, dark, 1), 0, .06f, .22f, _lod == 0 ? l > .06f ? 1 : 1.3f : 1.25f); }
-            else { int prev = -1; var (uo, us, _) = _f!.Leaves[1]; for (int i = 0; i <= seg; i++) { float t = i / (float)seg; var d = Vector3.Normalize(st[Math.Min(seg, i + 1)] - st[Math.Max(0, i - 1)]); var up = Vector3.Normalize(Vector3.Cross(side, d)); if (up.Y < 0) up = -up; float w = len * .30f; int q = V(st[i] - side * w, up, col, uo + new Vector2(0, (1 - t) * us.Y), side); V(st[i] + side * w, up, col, uo + new Vector2(us.X, (1 - t) * us.Y), side); if (prev >= 0) { _m.Tri(prev, q, prev + 1); _m.Tri(prev + 1, q, q + 1); } prev = q; } }
+            bool dead = k >= n; float open = !dead && k % 3 == 2 ? U(.40f, .85f) : 1, az = a0 + k * 6.2832f / n + U(-.38f, .38f), len = size * U(.72f, 1.12f) * (.50f + .50f * open), sway = U(-.65f, .65f), bend = dead ? U(-.1f, .15f) : open < 1 ? U(.25f, .6f) : U(.9f, 1.75f), el = dead ? U(.02f, .10f) : open < 1 ? U(1.18f, 1.42f) : U(.95f, 1.28f), roll = U(-.5f, .5f);
+            int seg = _lod == 0 ? 24 : _lod == 1 ? 15 : 4; var st = new List<Vector3> { _root + Dir(az, 0) * .03f + new Vector3(0, dead ? .02f : 0, 0) }; for (int i = 1; i <= seg; i++) { float t = i / (float)seg; var q = st[^1] + Dir(az + sway * t * t, el - bend * t * t) * (len / seg); if (dead) q.Y = Math.Clamp(q.Y, .012f, .05f); st.Add(q); }
+            float tone = green * U(.80f, 1.14f), warm = U(0, 1); var col = dead ? new Vector4(U(1.5f, 2.1f), U(.62f, .80f), U(.60f, .85f), .10f) * new Vector4(tone, tone, tone, 1) : new Vector4(tone * (.92f + .22f * warm), tone, tone * (1.02f - .30f * warm), .62f); if (_lod == 0) Stem(st, .0040f, .0010f, dead ? C(.12f, .070f, .035f, .1f) : ra, 4);
+            (Vector3 D, Vector3 S, Vector3 U) Frame(int i) { float t = i / (float)seg; var d = Vector3.Normalize(st[Math.Min(seg, i + 1)] - st[Math.Max(0, i - 1)]); var s = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, d) + Dir(az + 1.5708f, 0) * -.02f); var u = Vector3.Cross(d, s); if (u.Y < 0) u = -u; float a = roll * t; var s2 = s * MathF.Cos(a) + u * MathF.Sin(a); return (d, s2, Vector3.Normalize(u * MathF.Cos(a) - s * MathF.Sin(a))); }
+            if (_lod <= 1) for (int i = _lod == 0 ? 3 : 2; i < seg; i++)
+            {
+                float t = i / (float)seg; var (d, side, up) = Frame(i); float l = len / (.50f + .50f * open) * (_lod == 0 ? .255f : .27f) * MathF.Pow(MathF.Sin(MathF.Pow((t - .08f) / .92f, .62f) * MathF.PI), .8f); float shut = open < 1 ? Smooth(1.02f, .45f, t) : 1; l *= .25f + .75f * shut; if (l < .008f) continue; float dark = dead ? 1 : .52f + .48f * MathF.Min(1, t * 1.9f);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    if (dead && U(0, 1) < .3f) continue; float g = dark * U(.86f, 1.12f), a = .20f + .26f * t + U(-.10f, .10f) + (1 - shut) * .9f; var o = Vector3.Normalize(side * s * MathF.Cos(a) + d * MathF.Sin(a) - up * (dead ? U(-.1f, .25f) : U(.02f, .30f) - (1 - shut) * .9f)); var tint = col * new Vector4(g, g, g, 1); float ll = l * U(.90f, 1.07f); var at = st[i] + d * (s * .16f * len / seg);
+                    if (_lod == 0) Leaflet(at, o, up + side * (s * U(-.05f, .30f)), ll, tint, _r.Next(3) is var p && p > 0 ? p + 1 : 0, U(.02f, .16f), dead ? U(.3f, .9f) : U(.12f, .45f), ll > .06f ? .92f : 1.2f); else Flat(at, o, up, ll, tint, _r.Next(3) is var p2 && p2 > 0 ? p2 + 1 : 0);
+                }
+            }
+            else { int prev = -1; var (uo, us, _) = _f!.Leaves[1]; for (int i = 0; i <= seg; i++) { float t = i / (float)seg, g = dead ? 1 : .62f + .38f * MathF.Min(1, t * 1.9f); var (_, side, up) = Frame(i); float w = len * .28f; var c = col * new Vector4(g, g, g, 1); int q = V(st[i] - side * w, up, c, uo + new Vector2(0, (1 - t) * us.Y), side); V(st[i] + side * w, up, c, uo + new Vector2(us.X, (1 - t) * us.Y), side); if (prev >= 0) { _m.Tri(prev, q, prev + 1); _m.Tri(prev + 1, q, q + 1); } prev = q; } }
+            if (open < 1 && _lod <= 1) { var (d, side, _) = Frame(seg); Coil(st[^1], d, side, .012f + .020f * open, .0024f, true); }
         }
-        for (int k = 0; k < (_lod == 0 ? 4 : _lod == 1 ? 2 : 0); k++)   // crosses
-        {
-            float az = U(0, 6.28f), h = U(.10f, .30f); var p = _root + Dir(az, 0) * U(.01f, .05f); var l = Arc(p, az, 1.5f, h, .15f, 5); float r = U(.016f, .026f), a = MathF.PI / 2; var c = l[^1]; var f = Dir(az, 0); int seg = _lod == 0 ? 22 : 8; for (int i = 1; i <= seg; i++) { float t = i / (float)seg, rr = r * (1 - .78f * t); a -= 9.5f / seg; c += (f * MathF.Cos(a) + Vector3.UnitY * MathF.Sin(a)) * (9.5f / seg * rr); l.Add(c); } Stem(l, .0052f, .0022f, C(.17f, .18f, .055f, .3f), 5);
-        }
+        for (int k = 0; k < (_lod == 0 ? 4 : _lod == 1 ? 2 : 0); k++) { float az = U(0, 6.28f), h = U(.08f, .28f); var l = Arc(_root + Dir(az, 0) * U(.01f, .05f), az, 1.5f, h, .15f, 5); Stem(l, .0058f, .0048f, C(.16f, .13f, .055f, .3f), 5); Coil(l[^1], Vector3.Normalize(l[^1] - l[^2]), Vector3.Cross(Vector3.UnitY, Dir(az, 0)), U(.016f, .026f), .0048f, false); }
+    }
+    static float Smooth(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    /// <summary>Crosse : le bout de la fronde enroulé vers le cœur de la touffe, bordé de pennes repliées et d'écailles rousses.</summary>
+    void Coil(Vector3 c, Vector3 d, Vector3 side, float r, float thick, bool leafy)
+    {
+        side = Vector3.Normalize(side - d * Vector3.Dot(side, d)); var u = Vector3.Cross(side, d); if (Vector3.Dot(u, new(c.X - _root.X, 0, c.Z - _root.Z)) > 0) u = -u; int seg = _lod == 0 ? 26 : 9; float a = 0, turn = 10.5f; var l = new List<Vector3> { c };
+        for (int i = 1; i <= seg; i++) { float t = i / (float)seg, rr = r * MathF.Pow(1 - t * .84f, 1.15f); a += turn / seg; c += (d * MathF.Cos(a) + u * MathF.Sin(a)) * (turn / seg * rr); l.Add(c); }
+        Stem(l, thick, thick * .42f, leafy ? C(.13f, .17f, .05f, .4f) : C(.15f, .15f, .05f, .3f), _lod == 0 ? 5 : 3); if (_lod > 0) return;
+        for (int i = 1; i < seg; i++) { float t = i / (float)seg; var q = Vector3.Normalize(l[i + 1] - l[i - 1]); var o = Vector3.Cross(side, q); if (Vector3.Dot(o, u) > 0 && i < 6) o = -o; for (int s = -1; s <= 1; s += 2) { float g = U(.8f, 1.2f); Leaflet(l[i] + side * (s * thick * .6f), Vector3.Normalize(side * s * .8f + q * .7f), Vector3.Normalize(side * s + o * .3f), r * (.70f - .42f * t), new Vector4(.95f * g, 1.0f * g, .8f * g, .5f), 0, .2f, .8f, 1.5f); } }
     }
     /// <summary>Foliole réduite à un rectangle détouré par la planche : pour les plantes vues à plus de six mètres.</summary>
-    void Flat(Vector3 p, Vector3 d, Vector3 up, float len, Vector4 tint)
+    void Flat(Vector3 p, Vector3 d, Vector3 up, float len, Vector4 tint, int pick = -1)
     {
-        var (uo, us, _) = _f!.Leaves[_r.Next(_f.Leaves.Length)]; up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up) * (len * us.X / us.Y * .5f); int k = _m.P.Count;
+        var (uo, us, _) = _f!.Leaves[pick >= 0 ? pick : _r.Next(_f.Leaves.Length)]; up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up) * (len * us.X / us.Y * .5f); int k = _m.P.Count;
         V(p - sd, up, tint, uo + new Vector2(0, us.Y), sd); V(p + sd, up, tint, uo + us, sd); V(p + d * len - up * (len * .16f) - sd, up, tint, uo, sd); V(p + d * len - up * (len * .16f) + sd, up, tint, uo + new Vector2(us.X, 0), sd); _m.Tri(k, k + 2, k + 1); _m.Tri(k + 1, k + 2, k + 3);
     }
     /// <summary>Ronces : tiges arquées qui retombent, feuilles à trois folioles ; vertes, avec quelques anciennes bronzées par l'hiver.</summary>
