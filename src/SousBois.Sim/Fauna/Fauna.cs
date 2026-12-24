@@ -4,7 +4,7 @@ namespace SousBois.Sim;
 /// <summary>La matinée des bêtes. Elle se déroule que le promeneur soit là ou non : rien n'est déclenché par son passage.</summary>
 public sealed class Fauna
 {
-    public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye;
+    public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye; /* hauteur du soleil, sinus : règle les heures des bêtes de nuit */ public float Sun = .25f;
     public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
     /// <summary>Ce que voit l'objectif : une bête n'apparaît ni ne disparaît jamais devant lui.</summary>
     public Func<Vector3, bool> InView = _ => false;

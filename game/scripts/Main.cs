@@ -44,7 +44,7 @@ public sealed partial class Main : Node3D
     /// <summary>Direction et couleurs de la lumière pour l'heure courante.</summary>
     void Sunlight()
     {
-        _toSun = SunPosition.At(Day, Hour); var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); var l = Seasons.Of(Season);
+        _toSun = SunPosition.At(Day, Hour); if (Fauna != null) Fauna.Sun = _toSun.Y; var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); var l = Seasons.Of(Season);
         var x = V3.Normalize(V3.Cross(V3.UnitY, s)); var y = V3.Cross(s, x); Gfx.Global("g_to_sun", s.G()); Gfx.Global("g_sun_x", x.G()); Gfx.Global("g_sun_y", y.G()); float h = MathF.Max(_toSun.Y, 0), air = 1 / (h + .06f); var c = new Vector3(MathF.Exp(-.045f * air), MathF.Exp(-.085f * air), MathF.Exp(-.165f * air)); float power = 5.2f * Relief.Smoothstep(-.02f, .12f, _toSun.Y) * l.Sun; var sun = c * power;
         _sun.LookAtFromPosition(Vector3.Zero, -s.G()); _sun.LightColor = new Color(c.X, c.Y, c.Z); _sun.LightEnergy = power; Gfx.Global("g_sun", sun); float day = Relief.Smoothstep(-.12f, .30f, _toSun.Y); var sky = new Vector3(.74f, .88f, 1.08f).Lerp(new(1, 1, 1), l.Cloud) * (.10f + 1.05f * day);
         Gfx.Global("g_sky", sky); Gfx.Global("g_canopy", (l.Leaf * (1 - l.Autumn) * new Vector3(.040f, .064f, .016f) + l.Leaf * l.Autumn * new Vector3(.070f, .042f, .010f)) * (power * (.35f + h) + 1.0f * day)); Gfx.Global("g_floor", (l.Snow > 0 ? new Vector3(.42f, .44f, .48f) : new Vector3(.20f, .15f, .10f)) * (.6f * day)); Gfx.Global("g_fog", new Vector4(sky.X * .30f, sky.Y * .32f, sky.Z * .31f, l.Mist));

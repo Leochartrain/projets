@@ -16,7 +16,7 @@ public sealed class VoiceBank
     /// <summary>Une voix encore libre qui possède ce cri.</summary>
     public Voice? Take(string kind, string call) { if (!_all.TryGetValue(kind, out var l)) return null; var v = l.FirstOrDefault(v => v.Has(call) && !_used.Contains(v) && Fits(v)); if (v != null) _used.Add(v); return v; }
     /// <summary>Un chant d'automne ne s'entend qu'à l'automne et en hiver ; les chants de printemps, l'inverse.</summary>
-    public bool Late; bool Fits(Voice v) => v.Season == "" ? !Late || !_all.Values.Any(l => l.Contains(v) && l.Any(o => o.Season == "automne")) : Late; public IEnumerable<string> Files => _all.Values.SelectMany(l => l).SelectMany(v => v.Calls.Where(c => c.Key is not "chant" and not "tambour").Select(c => c.Value[0].File));
+    public bool Late; bool Fits(Voice v) => v.Season == "" ? !Late || !_all.Values.Any(l => l.Contains(v) && l.Any(o => o.Season == "automne")) : Late; /* cris de secours des espèces présentes */ public IEnumerable<string> Files(HashSet<string> here) => _all.Where(k => here.Contains(k.Key)).SelectMany(k => k.Value).SelectMany(v => v.Calls.Where(c => c.Key is not "chant" and not "tambour").Select(c => c.Value[0].File));
     /// <summary>Une voix de l'espèce pour un cri que l'individu n'a pas lui-même : même espèce, même sens, autre oiseau.</summary>
     public Voice? Any(string kind, string call) => _all.TryGetValue(kind, out var l) ? l.FirstOrDefault(v => v.Has(call)) : null;
 }

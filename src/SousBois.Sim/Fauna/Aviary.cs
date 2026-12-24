@@ -91,7 +91,7 @@ public sealed class Aviary
 /// <summary>La chouette hulotte au reposoir, collée au tronc, avec ses jeunes sortis du nid.</summary>
 public sealed class Owl
 {
-    public Vector3 Pos, Up = Vector3.UnitY, Fwd; public float HeadYaw, HeadPitch, HeadRoll, Lids = .75f, Puff, Mobbed; public readonly bool Child; public readonly List<Owl> Young = []; readonly Aviary A; readonly Random R; float _t, _hy, _hp, _hr, _lid = .7f, _clock, _bob; public float Bob, Size = 1; public string Doing = "somnole"; public Spot At; public string Skin => Child ? "hulotte_jeune" : "hulotte"; public Vector3 EyeAt => Pos + Up * (.17f * Size) + Fwd * (.06f * Size);
+    public Vector3 Pos, Up = Vector3.UnitY, Fwd; public float HeadYaw, HeadPitch, HeadRoll, Lids = .75f, Puff, Mobbed; public readonly bool Child; public readonly List<Owl> Young = []; readonly Aviary A; readonly Random R; float _t, _hy, _hp, _hr, _lid = .7f, _clock, _bob; public float Bob, Size = 1; public Voice? Voice; Phrase? _say; float _saying, _next = 1e9f; /* gorge gonflée pendant le cri */ public float Throat; public string Doing = "somnole"; public Spot At; public string Skin => Child ? "hulotte_jeune" : "hulotte"; public Vector3 EyeAt => Pos + Up * (.17f * Size) + Fwd * (.06f * Size);
     Owl(Aviary a, Spot s, Vector3 fwd, bool child, int seed) { A = a; Child = child; R = new(seed); At = s; Pos = s.P; Fwd = fwd; Size = child ? Rnd(.80f, .90f) : 1; _clock = Rnd(0, 40); }
     float Rnd(float a, float b) => a + (b - a) * R.NextSingle();
     /// <summary>Grosse branche morte et moussue d'un vieil arbre : le reposoir. Il sert toute l'année, les jeunes branchés s'y alignent au printemps.</summary>
@@ -113,7 +113,7 @@ public sealed class Owl
                 if (w <= best) continue; best = w; var e = line[n]; var sd = new Vector3(-d.Z, 0, d.X); if (Vector3.Dot(sd, new(e.X - p.X, 0, e.Y - p.Z)) < 0) sd = -sd; limb = new() { A = o + d * (br * t.Scale - .05f), Dir = d, Side = sd, Root = new(t.X, t.Y, t.Z), Kind = t.Kind, R = .050f + .02f * t.R };
             }
         }
-        if (limb == null) return null; Owl At(float s, bool child) => new(a, new(limb.Top(s), Vector3.UnitY, limb.Dir, 0, 0, limb.Root), limb.Side, child, r.Next()) { Seat = limb }; var owl = At(.34f, false); if (f.Season == Season.Spring) { owl.Young.Add(At(.64f, true)); owl.Young.Add(At(.83f, true)); } return owl;
+        if (limb == null) return null; Owl At(float s, bool child) => new(a, new(limb.Top(s), Vector3.UnitY, limb.Dir, 0, 0, limb.Root), limb.Side, child, r.Next()) { Seat = limb }; var owl = At(.34f, false); if (f.Season == Season.Spring) { owl.Young.Add(At(.64f, true)); owl.Young.Add(At(.83f, true)); owl.Young[0].Voice = a.Bank.Take("hulotte", "jeune"); owl.Young[0]._next = r.Next(20, 90); } owl.Voice = a.Bank.Take("hulotte", "chant"); owl._next = r.Next(15, 60); return owl;
     }
     public void Step(float dt)
     {
@@ -121,6 +121,13 @@ public sealed class Owl
         {
             _t = Child ? Rnd(1.2f, 6) : Rnd(5, 20); if (Mobbed > 0) { Doing = "houspillée"; _hy = Rnd(-1.8f, 1.8f); _hp = Rnd(-.1f, .4f); _lid = .25f; _t = Rnd(1, 3); } else if (sees) { Doing = "observe"; var l = w.P - Pos; var right = Vector3.Cross(Fwd, Up); _hy = MathF.Atan2(-Vector3.Dot(l, right), Vector3.Dot(l, Fwd)); _hp = MathF.Atan2(l.Y - .3f, new Vector2(l.X, l.Z).Length()); _lid = Child ? 0 : .35f; _hr = Child && R.NextSingle() < .5f ? Rnd(-.9f, .9f) : 0; if (Child && R.NextSingle() < .6f) _bob = 1; _t = Rnd(1, 4); } else { Doing = Child ? "curieux" : "somnole"; _hy = Rnd(-.9f, .9f) * (Child ? 1.6f : 1); _hp = Rnd(-.3f, .05f); _hr = Child ? Rnd(-.5f, .5f) : 0; _lid = Child ? R.NextSingle() < .3f ? .8f : .1f : Rnd(.7f, 1); }
         }
-        float k = 1 - MathF.Exp(-dt * (Child ? 7 : 3)); HeadYaw += (_hy - HeadYaw) * k; HeadPitch += (_hp - HeadPitch) * k; HeadRoll += (_hr - HeadRoll) * k; Lids += (_lid - Lids) * (1 - MathF.Exp(-dt * 5)); if (_bob > 0) { _bob -= dt / 1.4f; Bob = MathF.Sin(MathF.Max(0, _bob) * MathF.Tau * 2) * .035f; } else Bob = 0; Puff = .5f + .06f * MathF.Sin(_clock * 1.9f); foreach (var y in Young) y.Step(dt);
+        float k = 1 - MathF.Exp(-dt * (Child ? 7 : 3)); HeadYaw += (_hy - HeadYaw) * k; HeadPitch += (_hp - HeadPitch) * k; HeadRoll += (_hr - HeadRoll) * k; Lids += (_lid - Lids) * (1 - MathF.Exp(-dt * 5)); if (_bob > 0) { _bob -= dt / 1.4f; Bob = MathF.Sin(MathF.Max(0, _bob) * MathF.Tau * 2) * .035f; } else Bob = 0; Puff = .5f + .06f * MathF.Sin(_clock * 1.9f) + Throat * (Child ? .12f : .30f); foreach (var y in Young) y.Step(dt); Speak(dt, d);
+    }
+    /// <summary>Le mâle hulule au crépuscule et à l'aube, très rarement en plein jour ; un jeune branché réclame de loin en loin. Tous se taisent quand on approche ou qu'on les houspille.</summary>
+    void Speak(float dt, float walker)
+    {
+        if (_say != null) { _saying += dt; Throat = _say.Open(_saying); if (_saying >= _say.Length) { _say = null; Throat = 0; } }
+        if (Voice == null || (_next -= dt) > 0) return; float dusk = Relief.Smoothstep(.16f, .02f, A.F.Sun), cold = A.F.Season >= Season.Autumn ? 1 : .5f; _next = Child ? Rnd(45, 200) / (1 + 2 * dusk) : dusk > .3f ? Rnd(25, 90) / cold : Rnd(700, 2200);
+        if (Mobbed > 0 || walker < (Child ? 5 : 9)) return; _say = Voice.Next(Child ? "jeune" : "chant", R); _saying = 0; if (_say == null) return; if (!Child) { _lid = .5f; _hp = .05f; } A.F.Emit(this, "hulotte", Child ? "jeune" : "chant", EyeAt, 1, _say);
     }
 }

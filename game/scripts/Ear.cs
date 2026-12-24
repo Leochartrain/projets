@@ -29,8 +29,9 @@ public sealed class Ear
     {
         _fx["air"] = [.. Enumerable.Range(0, 4).Select(i => _leaf > .05f ? Synth.Leaves(i + 1, _s == Season.Autumn ? .8f : _s == Season.Summer ? .35f : .12f) : Synth.Bare(i + 1))]; _fx["ruisseau"] = [.. Enumerable.Range(0, 3).Select(i => Synth.Brook(i + 5))]; foreach (var g in Grounds) { _fx[g] = [.. Enumerable.Range(0, 14).Select(i => Synth.Step(g, i, _wet, false))]; _fx[g + "+"] = [.. Enumerable.Range(0, 14).Select(i => Synth.Step(g, i + 50, _wet, true))]; }
         _fx["brindille"] = [.. Enumerable.Range(0, 10).Select(Synth.Twig)]; _fx["tape"] = [.. Enumerable.Range(0, 10).Select(Synth.Tap)]; _fx["goutte"] = [.. Enumerable.Range(0, 14).Select(Synth.Drop)]; foreach (var k in _f.Birds.Birds.Select(b => b.K).Distinct()) _fx["ailes " + k.Name] = [.. Enumerable.Range(0, 4).Select(i => Synth.Wings(i, k.Flap, Math.Clamp(k.Toe / .06f, .1f, 1), k == BirdKind.Pigeon ? 11 : 8, k == BirdKind.Pigeon))];
-        foreach (var file in _f.Birds.Birds.Where(b => b.Voice != null).OrderBy(b => V3.Distance(b.Pos, _f.Eye)).SelectMany(b => b.Voice!.Calls.Values.Select(c => c[0].File)).Concat(_f.Birds.Bank.Files).Distinct()) { if (_quit) return; try { _voices[file] = Decode(file); } catch (Exception e) { GD.PushWarning($"voix {file} : {e.Message}"); } }
+        foreach (var file in _f.Birds.Birds.Where(b => b.Voice != null).OrderBy(b => V3.Distance(b.Pos, _f.Eye)).SelectMany(b => b.Voice!.Calls.Values.Select(c => c[0].File)).Concat(Owls()).Concat(_f.Birds.Bank.Files([.. _f.Birds.Birds.Select(b => b.K.Name)])).Distinct()) { if (_quit) return; try { _voices[file] = Decode(file); } catch (Exception e) { GD.PushWarning($"voix {file} : {e.Message}"); } }
     }
+    IEnumerable<string> Owls() { if (_f.Birds.Owl is not { } o) yield break; foreach (var v in new[] { o.Voice, o.Young.FirstOrDefault()?.Voice }) if (v != null) foreach (var c in v.Calls.Values) yield return c[0].File; }
     static float[] Decode(string file)
     {
         var s = AudioStreamOggVorbis.LoadFromBuffer(Gfx.Bytes("assets/voix/" + file)); var p = s.InstantiatePlayback(); p.Start(); int n = (int)(s.GetLength() * Mixer.Rate); var o = new float[n]; float scale = AudioServer.GetMixRate() / Mixer.Rate; for (int i = 0; i < n;) { int c = Math.Min(4096, n - i); var f = p.MixAudio(scale, c); if (f.Length == 0) break; for (int k = 0; k < f.Length && i + k < n; k++) o[i + k] = f[k].X; i += f.Length; } p.Stop(); return o;
@@ -38,7 +39,7 @@ public sealed class Ear
     public bool Ready => _voices.Count > 0; public int Voices => _voices.Count;
 
     /// <summary>Force de la voix à un mètre. Une grive porte, une mésange bleue non.</summary>
-    static float Level(string kind, string call) => (kind, call) switch { ("epeiche", "tambour") => .75f, (_, "chant") => kind switch { "merle" => .48f, "grive" => .62f, "troglodyte" => .55f, "pinson" => .46f, "fauvette" => .46f, "pouillot" => .32f, "charbonniere" => .36f, "bleue" => .22f, "nonnette" => .22f, "sittelle" => .50f, "coucou" => .95f, "ramier" => .52f, "hulotte" => .5f, _ => .36f }, ("geai", _) => .75f, ("epeiche", "cri") => .42f, (_, "alarme" or "houspille") => kind is "merle" ? .48f : .26f, (_, "jeune") => .16f, ("hulotte", _) => .35f, _ => .15f };
+    static float Level(string kind, string call) => (kind, call) switch { ("epeiche", "tambour") => .75f, (_, "chant") => kind switch { "merle" => .48f, "grive" => .62f, "troglodyte" => .55f, "pinson" => .46f, "fauvette" => .46f, "pouillot" => .32f, "charbonniere" => .36f, "bleue" => .22f, "nonnette" => .22f, "sittelle" => .50f, "coucou" => .95f, "ramier" => .52f, "hulotte" => .5f, _ => .36f }, ("geai", _) => .75f, ("epeiche", "cri") => .42f, (_, "alarme" or "houspille") => kind is "merle" ? .48f : .26f, (_, "jeune") => kind == "hulotte" ? .30f : .16f, ("hulotte", "cri") => .35f, _ => .15f };
     void OnCry(Cry c)
     {
         var me = c.P; float d = V3.Distance(me, _f.Eye); if (c.Say is { } p)

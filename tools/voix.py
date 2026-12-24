@@ -39,16 +39,16 @@ Q = {
  "charbonniere": {"W1CDR": "chant", "XC527981": "chant", "XC538934": "chant", "XC129643": "chant", "XC531168": "alarme", "XC541197": "alarme", "XC516949": "cri"},
  "bleue": {"XC541811": "chant", "XC539315": "chant", "W1CDR": "cri", "XC538743": "alarme"},
  "sittelle": {"W1CDR0001520": "chant", "XC433160": "chant", "XC466459": "chant", "W1CDR0001532": "cri", "XC528003": "cri", "XC528002": "cri"},
- "epeiche": {"XC560950": "tambour", "Dendrocopos_major_ogg": "tambour", "XC47350_mp3": "cri", "XC309807": "cri", "XC460852": "jeune", "bettelnd": "jeune"},
+ "epeiche": {"Dendrocopos_major_ogg": "tambour", "XC47350_mp3": "cri", "XC309807": "cri", "XC460852": "jeune", "bettelnd": "jeune"},
  "picnoir": {"XC108340": "cri", "XC407246": "cri", "XC311605": "tambour"}, "picvert": {"W1CDR": "chant", "XC468402": "chant"},
  "coucou": {"W1CDR": "chant", "XC541195": "chant", "XC546155": "chant", "XC539049": "chant", "Cuculus_canorus_song": "chant"}, "ramier": {"XC561877": "chant", "XC108354": "chant"},
  "geai": {"XC493584": "cri", "XC538282": "alarme", "XC538961": "alarme", "XC541675": "alarme", "XC206059": "alarme"},
- "hulotte": {"XC583836": "chant", "XC404476": "chant", "W1CDR0001519": "chant", "W1CDR0001427": "cri", "XC583835": "cri", "XC457399": "jeune"},
- "buse": {"XC538277": "cri", "XC538678": "cri"}, "epervier": {"Accipiter_nisus_ogg": "cri"}, "cerf": {"W1CDR": "cri automne"}, "renard": {"W1CDR": "alarme"},
+ "hulotte": {"XC583836": "chant", "W1CDR0001519": "chant", "W1CDR0001427": "cri", "XC583835": "cri", "XC457399": "jeune"},
+ "buse": {"XC538277": "cri"}, "epervier": {"Accipiter_nisus_ogg": "cri"}, "cerf": {"W1CDR": "cri automne"}, "renard": {"W1CDR": "alarme"},
  "grimpereau": {"XC543231": "chant", "XC475244": "chant"}, "longuequeue": {"XC114614_mp3": "cri", "XC561015": "cri"}, "corneille": {"XC24828": "cri", "XC483801": "cri"}, "roitelet": {"XC538253": "chant", "XC545837": "chant"}, "nonnette": {"Poecile_palustris": "chant"},
 }
-SANS = {"XC554784": (1, 8), "XC550669": (1, 2, 3), "charbonniere W1CDR": (4, 5, 7), "XC527981": (2, 3)}   # phrases où un autre oiseau passe devant, écartées après lecture des planches
-BANDE = {"XC541201": (900, 3000)}   # fichier : bande propre, quand un voisin chante plus haut
+SANS = {"XC554784": (1, 8), "XC550669": (1, 2, 3), "charbonniere W1CDR": (4, 5, 7), "XC527981": (2, 3), "XC309807": (1, 2, 3, 5, 6, 8, 10, 11), "XC466459": (1, 2, 5), "XC457399": (4,), "XC538282": (4,), "XC561877": (0, 1), "cerf W1CDR": (1, 2, 4), "XC475244": (8, 10), "XC114614_mp3": (4, 5), "XC108340": (0, 1, 7)}   # phrases où un autre oiseau passe devant, écartées après lecture des planches
+BANDE = {"XC541201": (900, 3000), "XC108340": (1200, 2600)}   # fichier : bande propre, quand un voisin chante plus haut
 def lire(f):
     x, sr = sf.read(str(f), dtype="float32", always_2d=True); e = (x ** 2).mean(0); x = x[:, int(np.argmax(e))] if x.shape[1] > 1 else x[:, 0]
     if sr != SR: g = np.gcd(sr, SR); x = signal.resample_poly(x, SR // g, sr // g)
