@@ -1,0 +1,33 @@
+using Godot;
+using SousBois.Sim;
+namespace SousBois;
+
+/// <summary>Le sol : dalles planes que la carte graphique soulève selon le relief, de plus en plus fines près des pieds.</summary>
+public sealed class GroundView
+{
+    readonly Batch _fine, _near, _mid, _far, _sub; readonly Relief _r; readonly (float X, float Z, float Y0, float Y1)[] _tiles; readonly float[] _t = new float[16];
+    public GroundView(Node3D root, Relief r)
+    {
+        _r = r; string[] l = ["litiere", "feuilles", "humus", "mousse", "sentier", "boue", "gravier", "neige"]; var c = Gfx.TexArray("sols", "_c", l); var n = Gfx.TexArray("sols", "_n", l); ShaderMaterial M(bool fine, float skirt) => Gfx.Mat("sol", ("sol_c", c), ("sol_n", n), ("fine", fine), ("skirt", skirt));
+        _fine = new(root, Flat(4, 64, M(true, .08f))); _sub = new(root, Flat(4, 16, M(true, .10f))); _near = new(root, Flat(16, 64, M(false, .12f))); _mid = new(root, Flat(16, 16, M(false, .35f))); _far = new(root, Flat(16, 8, M(false, .7f)));
+        var l2 = new List<(float, float, float, float)>(); for (float z = -Relief.Cz; z < 512 - Relief.Cz; z += 16) for (float x = -Relief.Cx; x < 512 - Relief.Cx; x += 16) { float a = 1e9f, b = -1e9f; for (int j = 0; j <= 8; j++) for (int i = 0; i <= 8; i++) { float h = r.Height(x + i * 2, z + j * 2); a = MathF.Min(a, h); b = MathF.Max(b, h); } l2.Add((x, z, a - 1, b + 1)); } _tiles = [.. l2];
+        _t[0] = _t[5] = _t[10] = 1;
+    }
+    static ArrayMesh Flat(float size, int n, Material mat)
+    {
+        var m = new MeshData(); float s = size / n; for (int j = -1; j <= n + 1; j++) for (int i = -1; i <= n + 1; i++) { int a = Math.Clamp(i, 0, n), b = Math.Clamp(j, 0, n); m.Add(new(a * s, 0, b * s), new(0, 1, 0), new(1, 0, 0, 1), default, new(a != i || b != j ? 1 : 0, 0, 0, 1)); }
+        int w = n + 3; for (int j = 0; j < w - 1; j++) for (int i = 0; i < w - 1; i++) { int a = j * w + i; m.Tri(a, a + 1, a + w); m.Tri(a + 1, a + w + 1, a + w); } return Gfx.Mesh(m, mat);
+    }
+    public void Update(in View v)
+    {
+        Batch[] all = [_fine, _sub, _near, _mid, _far]; foreach (var b in all) b.Begin(); var e = v.P;
+        void Put(Batch b, float x, float z) { _t[3] = x; _t[11] = z; b.Add(_t, (int)(x * 4) * 8191 + (int)(z * 4)); }
+        foreach (var (x, z, y0, y1) in _tiles)
+        {
+            if (!v.Column(new(x + 8, y0, z + 8), y1 - y0, 11.5f)) continue; float dx = MathF.Max(0, MathF.Abs(x + 8 - e.X) - 8), dz = MathF.Max(0, MathF.Abs(z + 8 - e.Z) - 8), d = MathF.Sqrt(dx * dx + dz * dz);
+            if (d < 7) for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { float sx = x + i * 4, sz = z + j * 4; if (!v.Column(new(sx + 2, y0, sz + 2), y1 - y0, 3)) continue; float ex = MathF.Max(0, MathF.Abs(sx + 2 - e.X) - 2), ez = MathF.Max(0, MathF.Abs(sz + 2 - e.Z) - 2); Put(ex * ex + ez * ez < 49 ? _fine : _sub, sx, sz); }
+            else Put(d < 34 ? _near : d < 120 ? _mid : _far, x, z);
+        }
+        foreach (var b in all) b.End();
+    }
+}

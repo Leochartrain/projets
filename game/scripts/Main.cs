@@ -1,0 +1,64 @@
+using System.Diagnostics;
+using Godot;
+using SousBois.Sim;
+using V2 = System.Numerics.Vector2; using V3 = System.Numerics.Vector3;
+namespace SousBois;
+
+public sealed partial class Main : Node3D
+{
+    public Relief Relief = null!; public Forest Forest = null!; public Cover Cover = null!; public Ground Ground = null!; TreesView _trees = null!; GroundView _ground = null!;
+    Camera3D _cam = null!; DirectionalLight3D _sun = null!; Godot.Environment _env = null!; ShaderMaterial _sky = null!; ImageTexture3D _grid = null!; readonly Dictionary<string, string> _arg = []; float _time;
+    /// <summary>Jour de l'année et heure légale.</summary>
+    public float Day = 125, Hour = 8.35f; public Season Season = Season.Spring; V3 _toSun; float _exposure = 1;
+
+    string Arg(string k, string d = "") => _arg.GetValueOrDefault(k, d); bool Has(string k) => _arg.ContainsKey(k); static float F(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+
+    public override void _Ready()
+    {
+        foreach (var a in OS.GetCmdlineUserArgs()) { var p = a.TrimStart('-').Split('=', 2); _arg[p[0]] = p.Length > 1 ? p[1] : "1"; }
+        var sw = Stopwatch.StartNew(); void Lap(string n) { GD.Print($"CHARGE {n} {sw.ElapsedMilliseconds} ms"); sw.Restart(); }
+        Relief = new(n => Gfx.Bytes("site/" + n)); Lap("relief"); var fo = new Dictionary<Species, Foliage>();
+        Foliage Fo(Species s) => fo.TryGetValue(s, out var f) ? f : fo[s] = Foliage.Read(FileAccess.GetFileAsString($"res://assets/feuilles/{TreesView.Nom(s)}.json"));
+        Forest = new(Relief, Gfx.Bytes("site/arbres.bin"), Fo); Lap("foret"); Ground = new(Relief, Forest); Lap("sol"); Cover = new(Relief, Forest); Lap("couvert");
+        Gfx.Global("g_height", ImageTexture.CreateFromImage(Image.CreateFromData(Relief.NF, Relief.NF, false, Image.Format.Rf, System.Runtime.InteropServices.MemoryMarshal.AsBytes(Relief.H.AsSpan()).ToArray()))); Gfx.Global("g_map_a", Map(Ground.A)); Gfx.Global("g_map_b", Map(Ground.B)); Gfx.Global("g_flecks", Gfx.Tex("taches.png")); Gfx.Global("g_noise", Gfx.Tex("bruit.png")); Lap("cartes");
+        Atmosphere(); if (Has("season")) Season = Enum.Parse<Season>(Arg("season"), true); (Day, Hour) = Seasons.Moment(Season); if (Has("day")) Day = F(Arg("day")); if (Has("hour")) Hour = F(Arg("hour")); Lap("ciel"); SetSeason(Season); Lap("lumiere");
+        _ground = new(this, Relief); Lap("dalles"); _trees = new(this, Forest); Lap("arbres");
+        _cam = new() { Fov = 58, Near = .06f, Far = 700 }; AddChild(_cam); _cam.MakeCurrent(); _walker = new(this); if (Has("capture") || Has("bench")) StartTools(); else Input.MouseMode = Input.MouseModeEnum.Captured;
+        Refresh();
+    }
+    static ImageTexture Map(byte[] b) { var i = Image.CreateFromData(1024, 1024, false, Image.Format.Rgba8, b); i.GenerateMipmaps(); return ImageTexture.CreateFromImage(i); }
+
+    void Atmosphere()
+    {
+        _sky = Gfx.Mat("ciel", ("noise", Gfx.Tex("bruit.png"))); _env = new() { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new() { SkyMaterial = _sky, RadianceSize = Sky.RadianceSizeEnum.Size64, ProcessMode = Sky.ProcessModeEnum.Quality }, AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.Black, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true, GlowIntensity = .55f, GlowBloom = .02f, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.2f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Softlight };
+        AddChild(new WorldEnvironment { Environment = _env }); _sun = new() { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits, DirectionalShadowMaxDistance = 40, DirectionalShadowSplit1 = .22f, DirectionalShadowFadeStart = .85f, DirectionalShadowBlendSplits = true, ShadowBias = .04f, ShadowNormalBias = .9f, ShadowBlur = 1.3f, LightAngularDistance = 0, ShadowOpacity = 1 }; AddChild(_sun);
+    }
+
+    public void SetSeason(Season s) { Season = s; Seasons.Look l = Seasons.Of(s); Gfx.Global("g_season", new Vector4(l.Leaf, l.Autumn, l.Snow, l.Wet)); Cover.SetLeaves(l.Leaf); Cover.ComputeSky(); SetSun(); }
+    public void SetSun()
+    {
+        _toSun = SunPosition.At(Day, Hour); var s = _toSun; if (s.Y < .03f) s = V3.Normalize(new(s.X, .03f, s.Z)); var l = Seasons.Of(Season); Cover.ComputeSun(s); Upload();
+        var x = V3.Normalize(V3.Cross(V3.UnitY, s)); var y = V3.Cross(s, x); Gfx.Global("g_to_sun", s.G()); Gfx.Global("g_sun_x", x.G()); Gfx.Global("g_sun_y", y.G()); float h = MathF.Max(_toSun.Y, 0), air = 1 / (h + .06f); var c = new Vector3(MathF.Exp(-.045f * air), MathF.Exp(-.085f * air), MathF.Exp(-.165f * air)); float power = 5.2f * Relief.Smoothstep(-.02f, .12f, _toSun.Y) * l.Sun; var sun = c * power;
+        _sun.LookAtFromPosition(Vector3.Zero, -s.G()); _sun.LightColor = new Color(c.X, c.Y, c.Z); _sun.LightEnergy = power; Gfx.Global("g_sun", sun); float day = Relief.Smoothstep(-.12f, .30f, _toSun.Y); var sky = new Vector3(.74f, .88f, 1.08f).Lerp(new(1, 1, 1), l.Cloud) * (.10f + 1.05f * day);
+        Gfx.Global("g_sky", sky); Gfx.Global("g_canopy", (l.Leaf * (1 - l.Autumn) * new Vector3(.030f, .046f, .012f) + l.Leaf * l.Autumn * new Vector3(.070f, .042f, .010f)) * (power * (.35f + h) + 1.0f * day)); Gfx.Global("g_floor", (l.Snow > 0 ? new Vector3(.42f, .44f, .48f) : new Vector3(.20f, .15f, .10f)) * (.6f * day)); Gfx.Global("g_fog", new Vector4(sky.X * .30f, sky.Y * .32f, sky.Z * .31f, l.Mist));
+        _sky.SetShaderParameter("to_sun", s.G()); _sky.SetShaderParameter("sun_c", c * power * .5f); _sky.SetShaderParameter("level", .25f + 2.4f * day); _sky.SetShaderParameter("cloud", l.Cloud); _sky.SetShaderParameter("horizon", new Vector3(.80f, .86f, .92f).Lerp(c * 1.1f, .35f * (1 - h))); _exposure = l.Exposure;
+    }
+    void Upload()
+    {
+        var b = Cover.Pack(); var l = new Godot.Collections.Array<Image>(); int n = Cover.Nx * Cover.Ny * 2; for (int k = 0; k < Cover.Nz; k++) l.Add(Image.CreateFromData(Cover.Nx, Cover.Ny, false, Image.Format.Rg8, b.AsSpan(k * n, n).ToArray()));
+        if (_grid == null) { _grid = new(); _grid.Create(Image.Format.Rg8, Cover.Nx, Cover.Ny, Cover.Nz, false, l); Gfx.Global("g_light", _grid); } else _grid.Update(l);
+    }
+
+    Walker _walker = null!; float _eye = 1;
+    public override void _Process(double delta)
+    {
+        float dt = MathF.Min((float)delta, .1f); _time += dt; Gfx.Global("g_wind", new Vector4(.86f, .51f, Seasons.Of(Season).Wind, _time)); if (_tool != null) _tool(dt); else _walker.Step(dt); Refresh();
+    }
+    /// <summary>Met à jour ce qui dépend du regard : niveaux de détail, exposition de l'œil.</summary>
+    void Refresh()
+    {
+        var p = _cam.GlobalPosition; Gfx.Global("g_cam", p); var size = GetViewport().GetVisibleRect().Size; var v = new View(_cam, size.X / size.Y); _ground.Update(v); _trees.Update(v, _toSun.G());
+        float g = 0, s = 0; for (int k = 1; k <= 4; k++) { var q = (p + v.F * k * 4).N(); q.Y = MathF.Max(q.Y, Relief.Height(q.X, q.Z) + 1); g += Cover.SkyAt(q) / 4; s += Cover.SunAt(q) / 4; } float want = _exposure * 1.15f / MathF.Pow(.10f + g * 1.0f + s * .75f, .62f); _eye = _snap ? want : Mathf.Lerp(_eye, want, 1 - MathF.Exp(-(float)GetProcessDeltaTime() * 1.1f)); _env.TonemapExposure = _eye;
+    }
+    bool _snap = true;
+}

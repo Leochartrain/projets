@@ -1,0 +1,198 @@
+using System.Numerics;
+using System.Text.Json;
+namespace SousBois.Sim;
+
+public enum Species { Oak, Beech, Hornbeam, Birch, Pine, Hazel, Holly }
+
+/// <summary>Feuilles et rameaux d'une espèce, décrits par tools/feuillage.py.</summary>
+public sealed class Foliage
+{
+    public float Leaf; public (Vector2 O, Vector2 S, Vector2[] Profile)[] Leaves = []; public (float Size, Vector2[] Hull)[] Sprays = [];
+    public static Foliage Read(string json)
+    {
+        using var d = JsonDocument.Parse(json); var r = d.RootElement; static float F(JsonElement e, string k) => e.GetProperty(k).GetSingle();
+        static Vector2[] V(JsonElement e) => [.. e.EnumerateArray().Select(a => new Vector2(a[0].GetSingle(), a[1].GetSingle()))];
+        return new() { Leaf = F(r, "feuille"), Leaves = [.. r.GetProperty("feuilles").EnumerateArray().Select(a => (new Vector2(F(a, "x"), F(a, "y")), new Vector2(F(a, "w"), F(a, "h")), V(a.GetProperty("profil"))))], Sprays = [.. r.GetProperty("rameaux").EnumerateArray().Select(a => (F(a, "cote"), V(a.GetProperty("contour"))))] };
+    }
+}
+
+/// <summary>Allure d'une espèce. Les angles sont en degrés depuis la verticale.</summary>
+public sealed record Habit(float Bole, float Fork, float LowAngle, float TopAngle, float Wander, float Rise, float Droop, float Flat, float Spacing, float SprayGap, float Flare, float BarkW, float BarkH, float TrunkK)
+{
+    public static readonly Dictionary<Species, Habit> All = new()
+    {   //                        fut  fourche bas haut errance montee pend plat  esp.  rameaux empat. ecorce       tronc
+        [Species.Oak] = new(.50f, .72f, 72, 34, 15, .055f, .10f, .55f, .95f, .40f, .75f, .85f, .85f, 1.12f),
+        [Species.Beech] = new(.44f, .90f, 62, 24, 6, .035f, .12f, .20f, .80f, .36f, 1.05f, 1.1f, 1.1f, 1),
+        [Species.Hornbeam] = new(.34f, .84f, 58, 26, 8, .04f, .14f, .25f, .62f, .34f, .9f, 1f, 1f, .9f),
+        [Species.Birch] = new(.42f, .97f, 48, 22, 7, -.01f, .42f, .6f, .60f, .34f, .5f, .8f, .8f, .72f),
+        [Species.Pine] = new(.62f, .97f, 82, 40, 10, .05f, .05f, .5f, .75f, .36f, .45f, .9f, .9f, .95f),
+        [Species.Hazel] = new(.12f, .9f, 34, 16, 9, .01f, .16f, .3f, .42f, .27f, .1f, .5f, .5f, .5f),
+        [Species.Holly] = new(.10f, .98f, 74, 34, 5, .02f, .10f, .6f, .24f, .2f, .3f, .6f, .6f, .8f),
+    };
+}
+
+/// <summary>Un individu : charpente unique tirée d'une graine, puis maillée à trois niveaux de détail.</summary>
+public sealed class Tree
+{
+    sealed class Branch { public List<Vector3> P = []; public float R0, R1; public int Order; public float Phase, Sway0; }
+    public readonly struct Spray(Vector3 at, Vector3 dir, Vector3 up, float size, float phase, float sway, float shade, int kind) { public readonly Vector3 At = at, Dir = dir, Up = up; public readonly float Size = size, Phase = phase, Sway = sway, Shade = shade; public readonly int Kind = kind; }
+    readonly List<Branch> _b = []; public readonly List<Spray> Sprays = []; readonly Random _r; readonly Habit _h; public readonly Species Kind; public readonly float Height, Crown, Radius, CrownBase; readonly float[] _lobes; readonly Foliage _f;
+    public readonly int Seed;
+
+    public Tree(Species kind, int seed, float height, float crown, Foliage f)
+    {
+        Kind = kind; Seed = seed; Height = height; Crown = crown; _f = f; _h = Habit.All[kind]; _r = new(seed * 7919 + (int)kind * 131);
+        Radius = kind switch { Species.Hazel => .022f + height * .0035f, Species.Holly => .012f + height * .0085f, _ => MathF.Max(.02f, (height * .0085f + crown * .022f - .02f) * _h.TrunkK * U(.88f, 1.14f)) };
+        CrownBase = height * _h.Bole * U(.88f, 1.1f); _lobes = [.. Enumerable.Range(0, 5 + _r.Next(3)).Select(k => U(0, 6.283f))];
+        if (kind == Species.Hazel) Coppice(); else Grow();
+    }
+    float U(float a, float b) => a + (b - a) * (float)_r.NextDouble(); float G() => (U(-1, 1) + U(-1, 1) + U(-1, 1)) / 1.7f;
+    static Vector3 Rot(Vector3 v, Vector3 axis, float deg) => Vector3.Transform(v, Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), deg * MathF.PI / 180));
+    static Vector3 Perp(Vector3 d) => Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .95f ? Vector3.UnitX : Vector3.UnitY));
+
+    /// <summary>Rayon du houppier à une hauteur donnée (0 à la base, 1 à la cime).</summary>
+    float Env(float u) => Kind switch
+    {
+        Species.Birch => MathF.Pow(MathF.Max(0, 1 - u), .62f) * (.45f + .75f * MathF.Min(1, u * 4)), Species.Holly => MathF.Pow(MathF.Max(0, 1 - u), .75f), Species.Pine => MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow((u - .55f) / .58f, 2))),
+        _ => MathF.Sqrt(MathF.Max(.02f, 1 - MathF.Pow((u - .42f) / .62f, 2)))
+    } * Crown;
+
+    void Grow()
+    {
+        float top = Height * _h.Fork; var trunk = new Branch { R0 = Radius, R1 = Kind is Species.Oak or Species.Hornbeam ? Radius * .42f : MathF.Max(.006f, Radius * .10f), Phase = U(0, 1) }; float lx = G() * .022f, lz = G() * .022f, a1 = U(0, 6.28f), a2 = U(0, 6.28f), am = Height * (Kind is Species.Hornbeam or Species.Oak ? .010f : .006f);
+        float step = MathF.Max(.10f, Height * .022f); int n = Math.Max(6, (int)(top / step));
+        for (int i = 0; i <= n; i++) { float y = top * i / n, t = y / Height; float s = MathF.Min(1, y / 3); trunk.P.Add(new((lx * y + am * MathF.Sin(t * 5.2f + a1) * s - am * MathF.Sin(a1) * s) * 1, y, lz * y + am * MathF.Sin(t * 4.1f + a2) * s - am * MathF.Sin(a2) * s)); }
+        _b.Add(trunk);
+        Vector3 At(float y) { float q = Math.Clamp(y / top, 0, .9999f) * n; int i = (int)q; return Vector3.Lerp(trunk.P[i], trunk.P[i + 1], q - i); }
+        float az = U(0, 360), span = Height - CrownBase; int nb = Kind switch { Species.Holly => (int)Math.Clamp(Height / .10f, 9, 40), Species.Pine => 20, Species.Birch => 26, Species.Beech => 22, _ => 18 };
+        if (Height < 7 && Kind != Species.Holly) nb = (int)Math.Clamp(Height * 4.2f, 7, 24);
+        for (int k = 0; k < nb; k++)
+        {
+            float u = (k + U(.1f, .9f)) / nb, y = MathF.Min(CrownBase + (top - CrownBase) * u, top * .985f); az += 137.5f + G() * 26; float ang = _h.LowAngle + (_h.TopAngle - _h.LowAngle) * MathF.Pow(u, .8f) + G() * 7;
+            float ue = Math.Clamp((y - CrownBase) / span + .10f, 0, .96f), len = MathF.Max(.12f, Env(ue) / MathF.Max(.42f, MathF.Sin(ang * MathF.PI / 180)) * U(.78f, 1.14f)); float tr = trunk.R0 + (trunk.R1 - trunk.R0) * y / top;
+            Limb(At(y), Rot(Rot(Vector3.UnitY, Vector3.UnitX, ang), Vector3.UnitY, az), len, MathF.Min(tr * .62f, .008f + len * .0125f), 1, y / Height);
+        }
+        if (Kind is Species.Oak or Species.Hornbeam) for (int k = 0; k < 4; k++) { az += 90 + G() * 20; Limb(trunk.P[^1], Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(14, 36)), Vector3.UnitY, az), (Height - top) * U(.85f, 1.2f), trunk.R1 * .8f, 1, top / Height); }
+        else Leafy(trunk.P[^1], Vector3.Normalize(trunk.P[^1] - trunk.P[^2]), 1, 1, .9f);
+        if (Height > 9 && Kind is Species.Oak or Species.Beech or Species.Hornbeam)   // gourmands et chicots le long du fut
+        {
+            int g = Kind == Species.Oak ? _r.Next(4, 12) : _r.Next(2, 6);
+            for (int k = 0; k < g; k++) { float y = U(2.4f, CrownBase); var d = Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(50, 95)), Vector3.UnitY, U(0, 360)); bool dead = _r.NextDouble() < .4; float r = trunk.R0 + (trunk.R1 - trunk.R0) * y / top; if (dead) { var s = new Branch { R0 = U(.012f, .035f), R1 = .006f, Order = 2, Phase = U(0, 1), Sway0 = y / Height }; var p = At(y); for (int i = 0; i < 4; i++) { s.P.Add(p); p += d * U(.12f, .3f); d = Vector3.Normalize(d + new Vector3(G(), G() - .2f, G()) * .3f); } _b.Add(s); } else Limb(At(y) + d * r * .5f, d, U(.6f, 1.5f), .012f, 2, y / Height); }
+        }
+    }
+
+    /// <summary>Noisetier : cépée de perches arquées partant de la souche.</summary>
+    void Coppice()
+    {
+        int n = _r.Next(7, 13); float az = U(0, 360);
+        for (int k = 0; k < n; k++) { az += 137.5f + G() * 20; float h = Height * U(.55f, 1.05f); Limb(new Vector3(MathF.Cos(az), 0, MathF.Sin(az)) * U(.04f, .22f) - Vector3.UnitY * .08f, Rot(Rot(Vector3.UnitY, Vector3.UnitX, U(6, 26)), Vector3.UnitY, az), h, Radius * U(.7f, 1.2f), 1, .1f, .28f); }
+    }
+
+    void Limb(Vector3 p, Vector3 d, float len, float r, int order, float sway, float bare = .22f)
+    {
+        float seg = Math.Clamp(len / 7, .05f, .75f); int n = Math.Max(3, (int)(len / seg)); seg = len / n; var b = new Branch { R0 = MathF.Max(r, .0035f), R1 = MathF.Max(.0025f, r * .16f), Order = order, Phase = U(0, 1), Sway0 = sway }; var side = Perp(d); float w = _h.Wander * MathF.Min(1, len / 3 + .35f);
+        for (int i = 0; i <= n; i++)
+        {
+            b.P.Add(p); p += d * seg; float t = i / (float)n; d = Rot(d, side, G() * w); d = Rot(d, Vector3.Cross(side, d), G() * w); d = Vector3.Normalize(d + Vector3.UnitY * (_h.Rise * 1.6f * (1 - t) - _h.Droop * t * t * .55f) * MathF.Min(1, seg * 2.2f)); side = Perp(d);
+        }
+        _b.Add(b); int s = _r.Next(2) * 2 - 1; Vector3 At(float q, out Vector3 dir) { q = Math.Clamp(q, 0, .9999f) * n; int i = (int)q; dir = Vector3.Normalize(b.P[i + 1] - b.P[i]); return Vector3.Lerp(b.P[i], b.P[i + 1], q - i); }
+        bool divide = order < 2 && len > 1.5f; float gap = divide ? _h.Spacing * Math.Clamp(len / 5, .5f, 1.15f) : _h.SprayGap * Math.Clamp(len / 1.6f, .45f, 1.1f);
+        for (float q = MathF.Max(bare * len, gap * .6f); q < len * .985f; q += gap * U(.75f, 1.25f))
+        {
+            var o = At(q / len, out var dir); var flat = Vector3.Normalize(Vector3.Lerp(Perp(dir), new Vector3(G(), G(), G()), _h.Flat * .7f)); var e = Vector3.Normalize(dir * MathF.Cos(.85f) + flat * s * MathF.Sin(.85f)); s = -s; float rest = len - q;
+            if (divide && rest > .9f) Limb(o, e, Math.Clamp(rest * U(.38f, .6f) + .25f, .5f, len * .6f), MathF.Max(.005f, (b.R0 + (b.R1 - b.R0) * q / len) * .55f), order + 1, sway + .12f * q / len, .14f);
+            else Leafy(o, e, Math.Clamp(.55f + rest * .35f, .55f, 1.05f), q / len, sway);
+        }
+        At(.999f, out var end); Leafy(b.P[^1], end, 1, 1, sway);
+    }
+
+    void Leafy(Vector3 p, Vector3 d, float size, float along, float sway)
+    {
+        var u = Vector3.Normalize(Vector3.UnitY + new Vector3(G(), G() * .4f, G()) * (.25f + _h.Flat)); u = Vector3.Normalize(u - d * Vector3.Dot(u, d)); if (!float.IsFinite(u.X)) u = Perp(d);
+        float cy = (CrownBase + Height) / 2, dr = new Vector3(p.X / MathF.Max(Crown, .3f), (p.Y - cy) / MathF.Max((Height - CrownBase) / 2, .3f), p.Z / MathF.Max(Crown, .3f)).Length(); float k = Height < 6 ? Math.Clamp(.45f + Height * .09f, .5f, 1) : 1;
+        Sprays.Add(new(p, d, u, size * k * U(.86f, 1.14f), U(0, 1), sway + along * .2f, Math.Clamp(.35f + dr * .7f, .4f, 1), _r.Next(4)));
+    }
+
+    /// <summary>Rayon de l'empattement : contreforts qui se prolongent en racines.</summary>
+    float Flare(float y, float a)
+    {
+        float s = 0; foreach (var l in _lobes) { float d = MathF.Abs(MathF.IEEERemainder(a - l, 2 * MathF.PI)); s = MathF.Max(s, MathF.Exp(-d * d * 9)); }
+        float f = MathF.Exp(-MathF.Max(0, y) / (.16f + Radius * .75f)); return 1 + _h.Flare * f * (.28f + 1.05f * s) + .045f * MathF.Sin(a * 3 + _lobes[0] + y * .35f) + .025f * MathF.Sin(a * 5 - y * .6f);
+    }
+
+    /// <summary>Le bois. Détail : 0 de près, 1 à mi-distance, 2 silhouette pour les ombres.</summary>
+    public MeshData Wood(int lod)
+    {
+        var m = new MeshData(); bool first = true;
+        foreach (var b in _b)
+        {
+            bool trunk = first && Kind != Species.Hazel; first = false; if (lod >= 1 && b.Order >= 2 && b.R0 < .012f) continue; if (lod == 2 && b.Order >= 2) continue;
+            int sides = trunk ? (lod == 0 ? 28 : lod == 1 ? 10 : 6) : b.Order <= 1 ? (lod == 0 ? 8 : lod == 1 ? 5 : 3) : lod == 0 ? 5 : 3; var pts = b.P; int n = pts.Count; float len = 0; var l = new float[n]; for (int i = 1; i < n; i++) l[i] = len += Vector3.Distance(pts[i], pts[i - 1]);
+            if (trunk)
+            {   // anneaux serres pres du sol, et une partie enterree
+                var q = new List<Vector3>(); float y = -.55f; float top = pts[^1].Y; while (y < top) { q.Add(y <= 0 ? new(pts[0].X, y, pts[0].Z) : On(pts, y)); y += lod == 0 ? (y < .8f ? .085f : y < 3 ? .3f : MathF.Max(.5f, Height * .022f)) : lod == 1 ? (y < .8f ? .3f : MathF.Max(1.2f, Height * .06f)) : MathF.Max(1.5f, Height * .1f); } q.Add(pts[^1]); pts = q; n = q.Count;
+                m.Tube(pts, i => Rad(b, MathF.Max(0, pts[i].Y) / top), sides, _h.BarkW, _h.BarkH, i => new(MathF.Pow(MathF.Max(0, pts[i].Y) / Height, 2), b.Phase, 0, 1), (i, a) => Flare(pts[i].Y, a));
+            }
+            else
+            {
+                if (lod >= 1 && n > 4) { int st = lod == 1 ? 2 : 3; var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
+                var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, 0, .8f), null, i => new(L[i] * .35f, b.Phase));
+            }
+        }
+        return m;
+        static Vector3 On(List<Vector3> p, float y) { for (int i = 1; i < p.Count; i++) if (p[i].Y >= y) return Vector3.Lerp(p[i - 1], p[i], (y - p[i - 1].Y) / MathF.Max(1e-4f, p[i].Y - p[i - 1].Y)); return p[^1]; }
+        static float Rad(Branch b, float t) => b.R1 + (b.R0 - b.R1) * MathF.Pow(MathF.Max(0, 1 - t), .82f);
+    }
+
+    /// <summary>Rameaux plats découpés au contour. Chaque carte porte un rang (UV2.y) : en s'éloignant, les derniers rangs rétrécissent
+    /// pendant que les autres grandissent. keep : ne garde que les rangs sous cette valeur.</summary>
+    public MeshData Cards(float keep = 1)
+    {
+        var m = new MeshData(); var centre = new Vector3(0, CrownBase + (Height - CrownBase) * .4f, 0);
+        foreach (var s in Sprays)
+        {
+            if (s.Phase > keep) continue; var (size, hull) = _f.Sprays[s.Kind]; var side = Vector3.Normalize(Vector3.Cross(s.Dir, s.Up)); var nrm = Vector3.Cross(side, s.Dir); var soft = Vector3.Normalize(Vector3.Normalize(s.At - centre) * .45f + nrm * .9f);
+            // un petit rameau est le bout d'un grand : les feuilles gardent leur vraie taille
+            float cut = Math.Clamp(s.Size, .34f, 1), scale = MathF.Max(1, s.Size); var poly = Clip(hull, cut); if (poly.Count < 3) continue; var foot = new Vector2(.5f, cut); float droop = _h.Droop * .28f + .03f;
+            var cell = new Vector2(s.Kind % 2, s.Kind / 2) * .5f; int f = m.P.Count;
+            foreach (var h in poly) { float t = cut - h.Y; var o = side * ((h.X - foot.X) * size * scale) + s.Dir * (t * size * scale) - Vector3.UnitY * (droop * size * t * t); m.Add(s.At + o, soft, new(side, 1), cell + h * .5f, new(MathF.Min(1, s.Sway * s.Sway), s.Phase, t, s.Shade), new(t * size, s.Phase)); m.O.Add(o); }
+            for (int i = 1; i < poly.Count - 1; i++) m.Tri(f, f + i + 1, f + i);
+        }
+        return m;
+        static List<Vector2> Clip(Vector2[] h, float y) { var o = new List<Vector2>(); for (int i = 0; i < h.Length; i++) { var a = h[i]; var b = h[(i + 1) % h.Length]; bool ia = a.Y <= y, ib = b.Y <= y; if (ia) o.Add(a); if (ia != ib) o.Add(Vector2.Lerp(a, b, (y - a.Y) / (b.Y - a.Y))); } return o; }
+    }
+
+    /// <summary>Vraies feuilles en relief, pour les jeunes arbres vus de tout près : chaque feuille suit son contour.</summary>
+    public MeshData Leaves(float density = 1, float maxHeight = 99)
+    {
+        var m = new MeshData(); var r = new Random(Seed + 5); float V(float a, float b) => a + (b - a) * (float)r.NextDouble(); float step = Kind switch { Species.Oak => .046f, Species.Hazel => .046f, Species.Holly => .022f, _ => .026f } / density; var wood = m;
+        foreach (var s in Sprays)
+        {
+            if (s.At.Y > maxHeight) continue; float len = _f.Sprays[s.Kind].Size * s.Size * .8f; var side = Vector3.Normalize(Vector3.Cross(s.Dir, s.Up)); int alt = r.Next(2) * 2 - 1; float gap = .062f;
+            void Twig(Vector3 o, Vector3 d, float l, float t0)
+            {
+                int sg = r.Next(2) * 2 - 1; var sd = Vector3.Normalize(Vector3.Cross(d, s.Up)); for (float q = step; q < l; q += step * V(.8f, 1.25f)) { Leaf(o + d * q - Vector3.UnitY * (_h.Droop * q * q * .5f), Vector3.Normalize(d * .52f + sd * sg * .85f), t0 + q); sg = -sg; } Leaf(o + d * l, d, t0 + l);
+            }
+            void Leaf(Vector3 p, Vector3 d, float t)
+            {
+                float g = _f.Leaf * V(.72f, 1.15f) * (Height < 4 ? .92f : 1); var up = Vector3.Normalize(s.Up + new Vector3(V(-1, 1), V(-.3f, .3f), V(-1, 1)) * (Kind == Species.Holly ? .7f : .38f)); d = Vector3.Normalize(d + new Vector3(0, V(-.45f, .12f), 0)); up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up); var (uo, us, pr) = _f.Leaves[r.Next(4)]; float asp = us.X / us.Y, id = V(0, .96f), fold = V(.10f, .32f), curl = V(-.15f, .5f); int f = m.P.Count;  var col = new Vector4(s.Sway * s.Sway, s.Phase, 1, s.Shade);
+                foreach (int i in stackalloc[] { 0, 1, 3, 5 })
+                {
+                    float y = i == 0 ? .02f : i == 1 ? .22f : i == 3 ? .62f : .985f, c = curl * y * y; var mid = p + d * (y * g) - up * (c * g * .5f);
+                    foreach (int e in stackalloc[] { 0, 1, 2 }) { float x = e == 0 ? pr[i].X : e == 2 ? pr[i].Y : .5f; float w = (x - .5f) * asp * g; var n = Vector3.Normalize(up + d * (c * .9f) - sd * (e - 1) * fold * -1); m.Add(mid + sd * w + up * (MathF.Abs(w) * fold), n, new(sd, 1), uo + new Vector2(x * us.X, (1 - y) * us.Y), new(col.X, id, 1, col.W), new(t + y * g, s.Phase)); }
+                    if (i > 0) { int b = m.P.Count - 3, a = b - 3; m.Tri(a, b, a + 1); m.Tri(a + 1, b, b + 1); m.Tri(a + 1, b + 1, a + 2); m.Tri(a + 2, b + 1, b + 2); }
+                }
+            }
+            for (float q = gap; q < len; q += gap * V(.8f, 1.25f)) { var o = s.At + s.Dir * q - Vector3.UnitY * (_h.Droop * q * q * .3f); Twig(o, Vector3.Normalize(s.Dir * .62f + side * alt * .78f + s.Up * V(-.12f, .12f)), len * .42f * (1 - .78f * q / len) * V(.75f, 1.15f), q); alt = -alt; }
+            Twig(s.At + s.Dir * len * .4f, s.Dir, len * .6f, len * .4f);
+        }
+        return m;
+    }
+
+    /// <summary>Brindilles qui portent les vraies feuilles (elles sont dessinées sur les cartes à distance).</summary>
+    public MeshData Twigs()
+    {
+        var m = new MeshData(); foreach (var s in Sprays) { float len = _f.Sprays[s.Kind].Size * s.Size * .8f; var p = new List<Vector3>(); for (int i = 0; i <= 3; i++) { float q = len * i / 3; p.Add(s.At + s.Dir * q - Vector3.UnitY * (_h.Droop * q * q * .3f)); } m.Tube(p, i => .0026f * (1.25f - i * .3f), 3, .3f, .3f, i => new(s.Sway * s.Sway, s.Phase, i / 3f, .8f), null, i => new(len * i / 3, s.Phase)); }
+        return m;
+    }
+}

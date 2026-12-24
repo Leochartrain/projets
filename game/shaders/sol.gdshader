@@ -1,0 +1,34 @@
+shader_type spatial;
+render_mode cull_back;
+#include "foret.gdshaderinc"
+#include "lumiere.gdshaderinc"
+// Couches : 0 litière, 1 feuilles claires, 2 humus, 3 mousse, 4 sentier, 5 boue, 6 gravier, 7 neige
+uniform sampler2DArray sol_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray sol_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float skirt = 0.15; uniform bool fine = false;
+const float SCALE[8] = float[8](0.52, 0.5, 0.42, 0.45, 0.42, 0.42, 0.6, 0.4);
+varying vec3 v_w; varying vec2 v_cov;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; w.y = ground(w.xz) - COLOR.r * skirt;
+	if (fine) { float d = distance(w, g_cam); vec4 a = textureLod(g_map_a, site_uv(w.xz) + 0.5 / 1024.0, 0.0); float h = mix(textureLod(sol_c, vec3(w.xz * SCALE[0], 0.0), 2.5).a, textureLod(sol_c, vec3(w.xz * SCALE[4], 4.0), 2.5).a, a.r); w.y += (h - 0.55) * 0.035 * smoothstep(8.0, 5.0, d); }
+	v_w = w; v_cov = cover(w + vec3(0.0, 0.7, 0.0), smoothstep(30.0, 40.0, distance(w, g_cam))); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0);
+}
+void pick(vec2 xz, float layer, float mixer, out vec4 c, out vec4 n) {
+	// deux orientations mêlées pour casser la répétition
+	vec2 dx = dFdx(xz), dy = dFdy(xz); float s = SCALE[int(layer)]; vec2 u = xz * s; c = textureGrad(sol_c, vec3(u, layer), dx * s, dy * s); n = textureGrad(sol_n, vec3(u, layer), dx * s, dy * s);
+	if (mixer > 0.02) { mat2 r = mat2(vec2(0.76, 0.65), vec2(-0.65, 0.76)); float s2 = s * 0.83; vec2 v = r * xz * s2 + 0.37; vec4 c2 = textureGrad(sol_c, vec3(v, layer), r * dx * s2, r * dy * s2), n2 = textureGrad(sol_n, vec3(v, layer), r * dx * s2, r * dy * s2); vec2 nn = (n2.rg * 2.0 - 1.0); nn.y = -nn.y; nn = transpose(r) * nn; nn.y = -nn.y; n2.rg = nn * 0.5 + 0.5; float k = smoothstep(0.4, 0.6, mixer + (c2.a - c.a) * 0.5); c = mix(c, c2, k); n = mix(n, n2, k); }
+}
+void fragment() {
+	vec2 xz = v_w.xz; float dist = distance(v_w, g_cam); vec2 su = site_uv(xz) + 0.5 / 1024.0; vec4 a = texture(g_map_a, su), b = texture(g_map_b, su); vec4 q = texture(g_noise, xz / 9.0), q2 = texture(g_noise, xz / 37.0 + 0.31);
+	float w[8]; w[4] = a.r * (0.9 - a.g * 0.9); w[5] = a.g * 1.05; w[6] = b.a * 1.4; w[3] = a.b * 1.05; w[2] = b.b * 0.85; w[1] = smoothstep(0.42, 0.62, q2.r + (q.g - 0.5) * 0.5) * 0.62; w[0] = 0.55; w[7] = 0.0;
+	w[7] = g_season.z * 1.6 * smoothstep(0.02, 0.10, v_cov.g + (q.r - 0.5) * 0.14) * (1.0 - b.a);
+	for (int i = 0; i < 8; i++) w[i] += (q.g - 0.5) * (i < 3 ? 0.25 : 0.12) * float(1 - 2 * (i & 1));
+	int i1 = 0, i2 = 1; float m1 = -1.0, m2 = -1.0; for (int i = 0; i < 8; i++) { if (w[i] > m1) { m2 = m1; i2 = i1; m1 = w[i]; i1 = i; } else if (w[i] > m2) { m2 = w[i]; i2 = i; } }
+	float mixer = smoothstep(0.42, 0.58, texture(g_noise, xz / 23.0 + 0.7).g); vec4 c1, n1; pick(xz, float(i1), mixer, c1, n1); vec4 c = c1, n = n1; float k = m1 - m2; int top = i1; float kk = 1.0;
+	if (k < 0.3) { vec4 c2, n2; pick(xz, float(i2), 0.0, c2, n2); float e = clamp(0.5 + (k * 1.7 + (c1.a - c2.a) * 0.75) * 1.6, 0.0, 1.0); kk = e; c = mix(c2, c1, e); n = mix(n2, n1, e); }
+	vec3 alb = c.rgb; float lit = (i1 <= 2 ? kk : 0.0) + (i2 <= 2 && i1 > 2 ? 1.0 - kk : 0.0); alb *= mix(vec3(1.0), mix(vec3(1.06, 0.90, 0.74), vec3(0.98, 0.98, 0.94), b.r) * mix(1.0, 0.82, smoothstep(0.35, 0.7, q2.g)), lit); alb = mix(alb, alb * vec3(1.45, 1.02, 0.62), lit * g_season.y * 0.8);
+	alb *= 0.80 + 0.4 * q.r; float wet = clamp(g_season.w * 0.7 + b.g * 0.5 + a.g * 0.6, 0.0, 1.0); if (top == 7) wet = 0.0; alb *= mix(1.0, 0.58, wet); float rough = mix(0.62, 1.0, n.b) * mix(1.0, 0.70, wet); rough = mix(rough, 0.24, smoothstep(0.55, 0.9, a.g * wet * 1.5 + (0.45 - c.a) * 0.8) * a.g);
+	vec3 gn = ground_normal(xz, 0.25), t = normalize(vec3(gn.y, -gn.x, 0.0)), bt = cross(gn, t) ; vec2 nn = (n.rg * 2.0 - 1.0) * mix(1.25, 0.9, smoothstep(5.0, 30.0, dist)); vec3 wn = normalize(gn + t * nn.x + bt * nn.y * 1.0);
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz); ALBEDO = alb; ROUGHNESS = clamp(rough, 0.2, 1.0); SPECULAR = 0.38;
+	float ao = n.a * a.a * mix(1.0, 0.45 + 0.75 * c.a, 0.8); v_sun_f = sunlight(v_w, v_cov.r, dist) * mix(1.0, 0.55 + 0.6 * c.a, 0.7); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * ao, 1.0); FOG = mist(v_w, v_cov.g);
+}

@@ -1,0 +1,25 @@
+using Godot;
+using SousBois.Sim;
+using V2 = System.Numerics.Vector2;
+namespace SousBois;
+
+/// <summary>Le promeneur : marche, course, accroupi. Hauteur d'œil réelle, pas de réticule.</summary>
+public sealed class Walker
+{
+    readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc;
+    public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(6); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
+    public void Look(Vector2 d) { Yaw -= d.X * .0022f; Pitch = Math.Clamp(Pitch - d.Y * .0022f, -1.45f, 1.45f); }
+    public void Step(float dt)
+    {
+        static bool K(Key k) => Input.IsPhysicalKeyPressed(k); var i = new Vector2((K(Key.D) || K(Key.Right) ? 1 : 0) - (K(Key.A) || K(Key.Left) ? 1 : 0), (K(Key.S) || K(Key.Down) ? 1 : 0) - (K(Key.W) || K(Key.Up) ? 1 : 0)); bool low = K(Key.Ctrl) || K(Key.C), run = K(Key.Shift) && !low; Move(i, low, run, dt); Place(dt);
+    }
+    public void Move(Vector2 i, bool low, bool run, float dt)
+    {
+        if (i.LengthSquared() > 1) i = i.Normalized(); float max = low ? .55f : run ? 3.6f : 1.35f; float c = MathF.Cos(Yaw), s = MathF.Sin(Yaw); var want = new Vector2(i.X * c + i.Y * s, -i.X * s + i.Y * c) * max;
+        float up = 0; if (want.LengthSquared() > .01f) { var d = want.Normalized(); up = (_m.Relief.Height(P.X + d.X * .5f, P.Y + d.Y * .5f) - _m.Relief.Height(P.X, P.Y)) / .5f; } want *= Math.Clamp(1 - up * .75f, .25f, 1.1f); _v = _v.Lerp(want, 1 - MathF.Exp(-dt * 7)); var n = P + _v * dt; n = _m.Relief.Block(n.X, n.Y, _m.Forest) is var q ? new Vector2(q.X, q.Y) : n; Speed = (n - P).Length() / MathF.Max(dt, 1e-4f); Arc += (n - P).Length(); P = n; Eye = Mathf.Lerp(Eye, low ? .72f : 1.66f, 1 - MathF.Exp(-dt * 6));
+    }
+    public void Place(float dt)
+    {
+        _phase += Speed * dt * 4.1f; float k = MathF.Min(1, Speed / 1.3f), y = _m.Relief.Height(P.X, P.Y); var cam = _m.Camera; cam.Position = new(P.X, y + Eye + MathF.Sin(_phase * 2) * .014f * k, P.Y); cam.Rotation = new(Pitch + MathF.Sin(_phase * 2 + .6f) * .0016f * k, Yaw, MathF.Sin(_phase) * .0024f * k);
+    }
+}

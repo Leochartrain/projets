@@ -1,0 +1,33 @@
+shader_type spatial;
+render_mode cull_back;
+#include "foret.gdshaderinc"
+#include "lumiere.gdshaderinc"
+uniform sampler2D tex_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tint = vec3(1.0); uniform vec3 high = vec3(1.0); uniform float high_from = 99.0; uniform float relief = 1.0; uniform float mossy = 1.0; uniform float gloss = 1.0;
+varying vec3 v_w; varying vec3 v_l; varying flat vec4 v_i; varying vec2 v_cov; varying vec3 v_on;
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_l = VERTEX; v_i = INSTANCE_CUSTOM;
+	w += wind(w, root, COLOR.r, COLOR.g, COLOR.r * 1.2); v_w = w; v_on = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float d = distance(w, g_cam); v_cov = cover(w + v_on * 0.8, smoothstep(30.0, 40.0, d)); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+}
+void fragment() {
+	float dist = distance(v_w, g_cam); vec2 uv = UV + vec2(v_i.x * 7.3, v_i.y * 3.1); vec4 c = texture(tex_c, uv), n = texture(tex_n, uv);
+	vec3 nm = vec3(n.rg * 2.0 - 1.0, 1.0); nm.xy *= relief; float big = texture(g_noise, v_l.xy * vec2(0.11, 0.045) + v_l.zy * 0.05 + v_i.xy).r, mid = texture(g_noise, vec2(v_l.x + v_l.z, v_l.y * 0.7) * 0.45 + v_i.yx).g;
+	vec3 alb = c.rgb * tint * (0.62 + 0.76 * big) * (0.85 + 0.3 * v_i.x); alb = mix(alb, alb * vec3(0.80, 1.02, 0.72), smoothstep(0.45, 0.75, mid) * 0.55 * mossy);
+	float up = smoothstep(high_from, high_from + 5.0, v_l.y + big * 5.0); alb = mix(alb, high * (0.5 + 0.8 * c.a) * (0.8 + 0.4 * mid), up);
+	float rough = mix(0.72, 1.0, n.b) * gloss;
+	// mousse : au pied, face nord et sur le dessus des branches et des racines
+	vec3 wn = normalize(v_on); float foot = exp(-max(0.0, v_l.y) * (1.1 + 1.6 * (1.0 - v_i.y))), side = 0.5 - 0.5 * wn.z * -1.0; side = 0.5 + 0.5 * dot(wn, normalize(vec3(-0.35, 0.55, -0.75)));
+	float m = foot * 1.25 + side * 0.42 + (big - 0.5) * 0.9 + (mid - 0.5) * 0.7 + v_i.y * 0.25 - 0.62 + (c.a - 0.5) * -0.35 + 0.35 * exp(-max(0.0, v_l.y) * 0.22) * side; m = smoothstep(0.18, 0.42, m * mossy);
+	if (m > 0.01) { vec2 mu = vec2(UV.x, UV.y) * 2.6; vec4 mc = texture(moss_c, mu), mn = texture(moss_n, mu); m = smoothstep(0.25, 0.75, m + (mc.a - 0.5) * 0.5); alb = mix(alb, mc.rgb * vec3(0.80, 0.84, 0.62) * (0.7 + 0.6 * mid), m); nm = mix(nm, vec3(mn.rg * 2.0 - 1.0, 1.0) * vec3(1.2, 1.2, 1.0), m); rough = mix(rough, 0.95, m); }
+	// terre et humidité au ras du sol
+	float dirt = smoothstep(0.32, 0.0, v_l.y + (mid - 0.5) * 0.4); alb = mix(alb, vec3(0.055, 0.042, 0.028), dirt * 0.6);
+	float sno = g_season.z * smoothstep(0.35, 0.75, wn.y + nm.y * 0.15 + (mid - 0.5) * 0.4) ; sno = max(sno, g_season.z * smoothstep(0.62, 0.8, mid * 0.5 + 0.5 * dot(wn, vec3(-g_wind.x, 0.2, -g_wind.y))) * 0.9); alb = mix(alb, vec3(0.80, 0.83, 0.88), sno); rough = mix(rough, 0.7, sno);
+	alb *= mix(1.0, 0.72, g_season.w * (1.0 - sno)); rough = mix(rough, rough * 0.72, g_season.w * (1.0 - sno));
+	ALBEDO = alb; ROUGHNESS = clamp(rough, 0.3, 1.0); NORMAL_MAP = vec3(nm.xy * 0.5 + 0.5, 1.0); NORMAL_MAP_DEPTH = 1.0; SPECULAR = 0.35;
+	float ao = mix(1.0, n.a, 0.8) * (0.35 + 0.65 * smoothstep(-0.1, 0.7, v_l.y)) * (0.55 + 0.45 * smoothstep(0.0, 0.7, c.a));
+	v_sun_f = sunlight(v_w, v_cov.r, dist) * (0.6 + 0.4 * c.a); IRRADIANCE = vec4(ambient(wn, v_cov.g) * ao, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g * 0.6) * ao, 1.0); FOG = mist(v_w, v_cov.g);
+}
