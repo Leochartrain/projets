@@ -28,13 +28,19 @@ public sealed class BirdView
 {
     readonly BirdSkin _s; readonly MeshInstance3D _body; readonly MeshInstance3D[] _w = new MeshInstance3D[2]; public readonly Bird B; int _level = -1; static readonly StringName A = "rig_a", Bb = "rig_b", C = "rig_c", D = "rig_d", P = "pose";
     public BirdView(Node parent, Bird b) { B = b; _s = BirdSkin.Get(b.Skin); _body = Mi(_s.Mesh[^1]); for (int i = 0; i < 2; i++) _w[i] = Mi(_s.Wing); MeshInstance3D Mi(ArrayMesh m) { var x = new MeshInstance3D { Mesh = m, GIMode = GeometryInstance3D.GIModeEnum.Disabled, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; parent.AddChild(x); return x; } }
-    public void Free() { _body.QueueFree(); foreach (var w in _w) w.QueueFree(); }
+    MeshInstance3D? _food; public void Hide() { _body.Visible = _w[0].Visible = _w[1].Visible = false; if (_food != null) _food.Visible = false; }
+    public void Free() { _food?.QueueFree(); _body.QueueFree(); foreach (var w in _w) w.QueueFree(); }
     public void Sync(in View v, float zoom, Wind wind, float wet)
     {
-        var b = B; var p = b.Pos.G(); float d = p.DistanceTo(v.P), px = 974 * zoom * _s.Long * b.Size / MathF.Max(d, .2f); bool see = px > 1.2f && v.Column(p - new Vector3(0, _s.Long, 0), _s.Long * 2, _s.Long * 1.5f); _body.Visible = see; if (!see) { _w[0].Visible = _w[1].Visible = false; return; }
+        var b = B; var p = b.Pos.G(); float d = p.DistanceTo(v.P), px = 974 * zoom * _s.Long * b.Size / MathF.Max(d, .2f); bool see = px > 1.2f && v.Column(p - new Vector3(0, _s.Long, 0), _s.Long * 2, _s.Long * 1.5f); _body.Visible = see; if (!see) { Hide(); return; }
         if (b.Air < 1 && b.At.Dir != System.Numerics.Vector3.Zero && MathF.Abs(b.Up.Y) > .5f) p += wind.At(b.At.P, b.At.Root, b.At.Sway, b.At.Phase, b.At.Sway * 1.2f).G() * (1 - b.Air); int l = px > 60 ? 0 : px > 16 ? 1 : 2; if (l != _level) { _level = l; _body.Mesh = _s.Mesh[l]; }
         var up = b.Up.G(); var f = b.Fwd.G(); var right = f.Cross(up).Normalized(); up = right.Cross(f).Normalized(); var basis = new Basis(right, up, -f); if (b.Bank != 0) basis *= new Basis(Vector3.Back, b.Bank); basis = basis.Scaled(Vector3.One * b.Size); var m = _s.Model; if (b.Air > 0) p -= basis * (m.Hip.G() * b.Air); var x = new Transform3D(basis, p); _body.Transform = x; _body.CastShadow = d < 22 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
         float shut = Relief.Smoothstep(.55f, .92f, b.Fold); _body.SetInstanceShaderParameter(A, new Vector4(b.HeadYaw, b.HeadPitch, b.HeadRoll, b.Beak)); _body.SetInstanceShaderParameter(Bb, new Vector4(b.TailPitch, b.TailYaw, b.Fan, b.Droop)); _body.SetInstanceShaderParameter(C, new Vector4(b.Pitch, b.Crouch, b.Puff, shut)); _body.SetInstanceShaderParameter(D, new Vector4(b.Stride, b.Tuck, b.Blink, wet));
+        if (b.Food && d < 30) // la becquée suit le bout du bec : mêmes rotations que dans le shader
+        {
+            if (_food == null) _body.GetParent().AddChild(_food = new() { Mesh = NestView.Worms(), GIMode = GeometryInstance3D.GIModeEnum.Disabled }); var skull = m.Head.G(); var neck = m.Neck.G(); var hp = m.Hip.G(); var q = m.Bill.G(); static Transform3D About(Vector3 c, Basis r) => new(r, c - r * c); var head = About(neck, new Basis(Vector3.Up, b.HeadYaw) * new Basis(Vector3.Right, b.HeadPitch)) * About(skull, new Basis(Vector3.Back, b.HeadRoll)); _food.Transform = x * new Transform3D(Basis.Identity, new(0, -b.Crouch, 0)) * About(hp, new Basis(Vector3.Right, b.Pitch)) * head * new Transform3D(Basis.Identity, q); _food.Visible = true;
+        }
+        else if (_food != null) _food.Visible = false;
         bool open = shut < .97f; for (int i = 0; i < 2; i++) { _w[i].Visible = open; if (!open) continue; float s = i == 0 ? 1 : -1; var hip = m.Hip.G(); hip.X = 0; var pitch = new Transform3D(new Basis(Vector3.Right, b.Pitch), hip - new Vector3(0, b.Crouch, 0)) * new Transform3D(Basis.Identity, -hip); var sh = new Vector3(MathF.Abs(m.Shoulder.X) * s * .8f, m.Shoulder.Y, m.Shoulder.Z); _w[i].Transform = x * pitch * new Transform3D(new Basis(Vector3.Right, .55f) * Basis.FromScale(new(s, 1, 1)), sh); _w[i].SetInstanceShaderParameter(P, new Vector4(b.Flap, b.Hand, b.Fold, -b.Hand * .5f)); _w[i].CastShadow = _body.CastShadow; }
     }
 }

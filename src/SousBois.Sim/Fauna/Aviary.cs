@@ -5,7 +5,7 @@ namespace SousBois.Sim;
 public sealed class Aviary
 {
     public sealed record Bole(Plant T, Tree M, float Low, float Top, float R);
-    public readonly Fauna F; public readonly List<Bird> Birds = []; public readonly VoiceBank Bank; public Owl? Owl; readonly Dictionary<(int, int), List<(Plant P, Tree M)>> _cells = []; readonly Random R; readonly Func<string, BirdModel> _model; const float Cell = 8;
+    public readonly Fauna F; public readonly List<Bird> Birds = []; public readonly VoiceBank Bank; public Owl? Owl; public Nest? Nest; readonly Dictionary<(int, int), List<(Plant P, Tree M)>> _cells = []; readonly Random R; readonly Func<string, BirdModel> _model; const float Cell = 8;
 
     public Aviary(Fauna f, Func<string, BirdModel> model, VoiceBank bank, int seed)
     {
@@ -19,14 +19,15 @@ public sealed class Aviary
         int s = (int)F.Season; bool spring = F.Season == Season.Spring, summer = F.Season == Season.Summer;
         void Add(BirdKind k, int males, int females, int young, float min, float max)
         {
-            if (k.Here[s] <= 0) return; var homes = Territories(males, min, max, k.Territory); for (int i = 0; i < homes.Count; i++)
+            if (k.Here[s] <= 0) return; var homes = Territories(males, min, max, k.Territory); if (k == BirdKind.Blackbird && Nest != null) { homes[^1] = new(Nest.P.X, Nest.P.Z); if (Vector2.Distance(homes[0], homes[^1]) < 30) homes[0] = Territories(12, min, max, k.Territory).MaxBy(h => Vector2.Distance(h, homes[^1])); } for (int i = 0; i < homes.Count; i++)
             {
-                var m = New(k, k.Male, true, false, homes[i]); if (k.Song[s] > .02f) m.Voice = Bank.Take(k.Name, k == BirdKind.Woodpecker ? "tambour" : "chant"); m.Voice ??= Bank.Take(k.Name, "cri"); if (i < females) New(k, k.Female, false, false, homes[i]).Voice = Bank.Take(k.Name, "cri");
+                var m = New(k, k.Male, true, false, homes[i]); int first = Birds.Count - 1; if (k.Song[s] > .02f) m.Voice = Bank.Take(k.Name, k == BirdKind.Woodpecker ? "tambour" : "chant"); m.Voice ??= Bank.Take(k.Name, "cri"); if (i < females) New(k, k.Female, false, false, homes[i]).Voice = Bank.Take(k.Name, "cri");
                 if (k.Young != null && (spring || summer) && i * 2 < young) for (int j = 0; j < 2; j++) { var c = New(k, k.Young, false, true, homes[i]); c.Parent = m; }
+                if (k == BirdKind.Blackbird && spring && Nest != null && i == homes.Count - 1) { for (int j = first; j < Birds.Count; j++) { Birds[j].Brood = Nest; Nest.Parents.Add(Birds[j]); } Nest.Hatch(() => new Bird(this, k, "oisillon", _model("oisillon"), false, true, homes[i], R.Next())); }
             }
         }
         Bird New(BirdKind k, string skin, bool male, bool child, Vector2 home) { var b = new Bird(this, k, skin, _model(skin), male, child, home, R.Next()); Birds.Add(b); return b; }
-        Add(BirdKind.Robin, 4, 3, 2, 3, 14); Add(BirdKind.Blackbird, 2, 2, 2, 5, 18); Add(BirdKind.Thrush, 2, 1, 0, 8, 24); Add(BirdKind.Wren, 3, 1, 0, 3, 12); Add(BirdKind.Chaffinch, 4, 2, 0, 4, 20); Add(BirdKind.Blackcap, 3, 1, 0, 5, 16); Add(BirdKind.Chiffchaff, 3, 1, 0, 5, 20); Add(BirdKind.GreatTit, 3, 3, summer ? 4 : 0, 3, 16); Add(BirdKind.BlueTit, 2, 2, 0, 3, 16); Add(BirdKind.MarshTit, 1, 1, 0, 4, 12); Add(BirdKind.Nuthatch, 2, 1, 0, 3, 14); Add(BirdKind.Woodpecker, 1, 1, 0, 8, 22); Add(BirdKind.Jay, 1, 1, 0, 14, 28); Add(BirdKind.Pigeon, 2, 1, 0, 10, 28); Add(BirdKind.Cuckoo, 1, 0, 0, 30, 36); Add(BirdKind.Hawk, 1, 0, 0, 28, 36);
+        Nest = Nest.Build(this, R.Next()); Add(BirdKind.Robin, 4, 3, 2, 3, 14); Add(BirdKind.Blackbird, 2, 2, 2, 5, 18); Add(BirdKind.Thrush, 2, 1, 0, 8, 24); Add(BirdKind.Wren, 3, 1, 0, 3, 12); Add(BirdKind.Chaffinch, 4, 2, 0, 4, 20); Add(BirdKind.Blackcap, 3, 1, 0, 5, 16); Add(BirdKind.Chiffchaff, 3, 1, 0, 5, 20); Add(BirdKind.GreatTit, 3, 3, summer ? 4 : 0, 3, 16); Add(BirdKind.BlueTit, 2, 2, 0, 3, 16); Add(BirdKind.MarshTit, 1, 1, 0, 4, 12); Add(BirdKind.Nuthatch, 2, 1, 0, 3, 14); Add(BirdKind.Woodpecker, 1, 1, 0, 8, 22); Add(BirdKind.Jay, 1, 1, 0, 14, 28); Add(BirdKind.Pigeon, 2, 1, 0, 10, 28); Add(BirdKind.Cuckoo, 1, 0, 0, 30, 36); Add(BirdKind.Hawk, 1, 0, 0, 28, 36);
         Owl = Owl.Settle(this, R);
     }
     /// <summary>Centres de territoires écartés les uns des autres, le long du sentier.</summary>
@@ -82,7 +83,7 @@ public sealed class Aviary
 
     float _mob = 60; public void Step(float dt)
     {
-        foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 90 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && b.Doing == "chasse" && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
+        Nest?.Step(dt);         foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 90 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && b.Doing == "chasse" && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
         if (Owl != null) { Owl.Step(dt); _mob -= dt; if (_mob < 0) { _mob = 1; foreach (var b in Birds) if (b.K.Mobs && !b.Child && !b.Busy && Vector3.Distance(b.Pos, Owl.Pos) < 7 && R.NextSingle() < .12f) { _mob = Rnd(500, 1000); F.Emit(b, b.K.Name, "houspille", b.Pos, .8f); b.Alarm(); Owl.Mobbed = Rnd(60, 160); break; } } }
     }
 }

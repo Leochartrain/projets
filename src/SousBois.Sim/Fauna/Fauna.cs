@@ -74,6 +74,6 @@ public sealed class Fauna
     public void Step(float dt)
     {
         T += dt; foreach (var m in Mammals) { var p = m.Pos; float d = Vector3.Distance(p, Eye); m.Step(dt, d < 60 || d < 130 && InView(p)); }
-        Birds.Step(dt); if (_cries.Count > 0) { var l = _cries.ToArray(); _cries.Clear(); foreach (var c in l) { Heard?.Invoke(c); foreach (var m in Mammals) m.Listen(c); foreach (var b in Birds.Birds) b.Hear(c); } }
+        Birds.Step(dt); if (_cries.Count > 0) { var l = _cries.ToArray(); _cries.Clear(); foreach (var c in l) { Heard?.Invoke(c); foreach (var m in Mammals) m.Listen(c); foreach (var b in Birds.Birds) b.Hear(c); Birds.Nest?.Hear(c); } }
     }
 }

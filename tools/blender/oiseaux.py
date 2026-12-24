@@ -132,6 +132,32 @@ def aile(f, couleur):
         for q in range(4): a = b + k * 5 + q; F.extend([(a, a + 5, a + 1), (a + 1, a + 5, a + 6)])
     return np.array(V, float), np.array(F, int), np.array(C, float), np.array(D, float), np.array(I, float)
 
+def gosier(l, w, f, libres):
+    """Bouche d'un oisillon : palais et plancher orange vif, commissures jaunes gonflées, et quelques brins de duvet. Points en unités du modèle, avant proportions."""
+    rng = np.random.default_rng(3); P, REG, W, UV, F = [], [], [], [], []; larg = lambda y: np.interp(y, [1.20, 1.28, 1.35, 1.42, 1.49, 1.56, 1.63, 1.67], [.172, .165, .150, .129, .101, .076, .050, .0]); nt, ns = 19, 6; grad, bord, plume = libres
+    def ajoute(p, reg, mach, uv, tete=1.0): P.append(p); REG.append(reg); UV.append(uv); v = np.zeros(8); v[0] = tete; v[1] = mach; v[7] = np.sign(p[0]); W.append(v); return len(P) - 1
+    def tour(t, z): a = abs(t); y = 1.205 + .465 * (1 - a ** 1.35); return np.array([math.copysign(larg(y), t), y, z])
+    for haut in (1, 0):
+        b = len(P); m = 0.0 if haut else 1.0
+        for i in range(nt):
+            t = -1 + 2 * i / (nt - 1); r = tour(t, 2.806 if haut else 2.792)
+            for j in range(ns): s = j / (ns - 1); g = np.array([r[0] * .10, 1.13, 2.80]); p = r + (g - r) * s; p[2] += (.055 if haut else -.022) * math.sin(math.pi * min(1, s * 1.05)) + (0 if haut else .030 * math.exp(-(r[0] / .05) ** 2) * math.sin(math.pi * s)); ajoute(p, 5, m + (.5 - m) * s ** 2, grad(s))
+        for i in range(nt - 1):
+            for j in range(ns - 1): a, c = b + i * ns + j, b + (i + 1) * ns + j; q = [(a, c, a + 1), (c, c + 1, a + 1)]; F += q if haut else [(x, z, y) for x, y, z in q]
+        b = len(P); k = 7
+        for i in range(nt):
+            t = -1 + 2 * i / (nt - 1); r = tour(t, 2.812 if haut else 2.786); a = abs(t); e = .010 + .034 * lisse(.35, .95, a); d = tour(min(1, t + .02), r[2]) - tour(max(-1, t - .02), r[2]); d /= max(np.linalg.norm(d), 1e-6); n = np.array([d[1], -d[0], 0]) * (-1 if n_sens(d, r) else 1)
+            for q in range(k): g = q * 2 * math.pi / k; ajoute(r + n * (math.cos(g) * e + e * .3) + np.array([0, 0, math.sin(g) * e * .8]), 5, m, bord)
+        for i in range(nt - 1):
+            for q in range(k): a, c, a2, c2 = b + i * k + q, b + (i + 1) * k + q, b + i * k + (q + 1) % k, b + (i + 1) * k + (q + 1) % k; F += [(a, a2, c), (a2, c2, c), (a, c, a2), (a2, c, c2)]
+    n = normales(l.P, l.F); cand = np.where((l.REG == 0) & (((l.P[:, 2] > 3.02) & (l.P[:, 1] > .2)) | ((n[:, 2] > .55) & (l.P[:, 1] < .3))))[0]
+    for i in rng.choice(cand, f.get("brins", 190)):
+        p, d = l.P[i], n[i] + rng.normal(0, .45, 3); d /= np.linalg.norm(d); s = np.cross(d, rng.normal(0, 1, 3)); s /= np.linalg.norm(s); L, e = rng.uniform(.22, .62), .010; c = rng.normal(0, .22, 3); b = len(P)
+        for u in (0, .5, 1):
+            for q in (-1, 1): P.append(p + d * L * u + c * L * u * u + s * e * q * (1 - .85 * u)); REG.append(0); UV.append(plume); W.append(w[i].copy())
+        for u in (0, 1): a = b + u * 2; F += [(a, a + 1, a + 2), (a + 1, a + 3, a + 2), (a, a + 2, a + 1), (a + 1, a + 2, a + 3)]
+    return np.array(P), np.array(REG), np.array(W), np.array(UV), np.array(F)
+def n_sens(d, r): return (d[1] * r[0] - d[0] * (r[1] - 1.2)) < 0
 def godot(P): return np.stack([P[..., 0], P[..., 2], -P[..., 1]], -1)
 def ecrire(nom, niveaux, piv, ail):
     with open(OUT / f"{nom}.oiseau", "wb") as h:
@@ -150,7 +176,15 @@ def main(noms):
     for nom in (plumages.ESPECES if noms == ["tous"] else noms):
         e = plumages.ESPECES[nom]; f = e["forme"]; u = U0 * f.get("taille", 1); L = []; zs = .72 * (f.get("patte", (1, 1))[0] - 1)
         for l in niv:
-            P = former(l.P, l.REG, l.IDX, f); S = former(l.S, 0, 0, f); PS = np.zeros_like(l.S); PS[l.som] = P; n = normales(PS, l.FS)[l.som]; w = poids(l.P, l.REG, l.IDX); c = np.zeros((len(P), 4)); c[:, 0] = np.where(l.REG == 6, 1, np.where(l.REG == 5, .5, np.where(l.REG == 7, .4, 0))); c[:, 1] = l.REG / 8; c[:, 3] = 1; L.append(dict(P=P * u, N=n, U=l.UV, C=c, W=w, F=l.F))
+            P = former(l.P, l.REG, l.IDX, f); S = former(l.S, 0, 0, f); PS = np.zeros_like(l.S); PS[l.som] = P; n = normales(PS, l.FS)[l.som]; w = poids(l.P, l.REG, l.IDX); c = np.zeros((len(P), 4)); c[:, 0] = np.where(l.REG == 6, 1, np.where(l.REG == 5, .5, np.where(l.REG == 7, .4, 0))); c[:, 1] = l.REG / 8; c[:, 3] = 1; U_, F_ = l.UV, l.F
+            if f.get("gosier"):
+                libres = []; pris = M.copy()
+                for lx in (56, 18, 18): qs = next((y, x) for y in range(8, T - 24, 8) for x in range(8, T - lx - 8, 8) if not pris[y - 4:y + 20, x - 4:x + lx + 4].any()); pris[qs[0] - 4:qs[0] + 20, qs[1] - 4:qs[1] + lx + 4] = True; libres.append(qs)
+                (y0, x0), (y1, x1), (y2, x2) = libres; b_p, b_r, b_w, b_u, b_f = gosier(l, w, f, (lambda s: ((x0 + 6 + 44 * s) / T, (y0 + 8) / T), ((x1 + 9) / T, (y1 + 8) / T), ((x2 + 9) / T, (y2 + 8) / T))); q = former(b_p, b_r, 0, f); nn = normales(q, b_f); b_c = np.zeros((len(q), 4)); b_c[:, 0] = np.where(b_r == 5, .5, 0); b_c[:, 1] = b_r / 8; b_c[:, 3] = 1; F_ = np.concatenate([F_, b_f + len(P)]); P = np.concatenate([P, q]); n = np.concatenate([n, nn]); U_ = np.concatenate([U_, b_u]); c = np.concatenate([c, b_c]); w = np.concatenate([w, b_w])
+            L.append(dict(P=P * u, N=n, U=U_, C=c, W=w, F=F_))
         piv = [former(p, r, 0, f) * u for p, r in ((NECK, 0), (GAPE, 5), (QUEUE, 0), (HANCHE + [0, 0, 0], 0), (EPAULE, 0), (TETE, 0), (np.array([0, 1.69, 2.79]), 5))]; V, F, A, B_, I2 = aile(f, e["aile"]); ecrire(nom, L, piv, (V * u, F, A, B_, I2))
-        col = np.clip(e["peindre"](K), 0, 1); im = np.zeros((T, T, 4)); im[M, :3] = srgb(col); im[M, 3] = np.clip(K["det"] * .5, 0, 1); im = deborder(im, M.copy(), 8); im[..., 3] = np.where(M, im[..., 3], .5); n = f.get("texture", 1024); image(f"{nom}.png", im if n == T else im.reshape(n, T // n, n, T // n, 4).mean((1, 3))); json.dump(dict(long=round(float(np.linalg.norm(piv[6] - former(np.array([0, -3.4, .64]), 4, 0, f) * u)), 3), haut=round(float(L[0]["P"][:, 2].max()), 3)), open(OUT / f"{nom}.json", "w")); print("FAIT", nom, open(OUT / f"{nom}.json").read(), f"{time.time() - t0:.0f} s", flush=True)
+        col = np.clip(e["peindre"](K), 0, 1); im = np.zeros((T, T, 4)); im[M, :3] = srgb(col); im[M, 3] = np.clip(K["det"] * .5, 0, 1); im = deborder(im, M.copy(), 8); im[..., 3] = np.where(M, im[..., 3], .5)
+        if f.get("gosier"):
+            (y0, x0), (y1, x1), (y2, x2) = libres; s = np.clip((np.arange(56) - 6) / 44, 0, 1)[None, :, None]; im[y0 - 2:y0 + 18, x0:x0 + 56, :3] = srgb(hx("ffa63a") * (1 - s) ** 1.2 + hx("d8571c") * (1 - (1 - s) ** 1.2)); im[y1 - 2:y1 + 18, x1:x1 + 18, :3] = srgb(hx("f6e08a")); im[y2 - 2:y2 + 18, x2:x2 + 18, :3] = srgb(hx("b3a58e"))
+        n = f.get("texture", 1024); image(f"{nom}.png", im if n == T else im.reshape(n, T // n, n, T // n, 4).mean((1, 3))); json.dump(dict(long=round(float(np.linalg.norm(piv[6] - former(np.array([0, -3.4, .64]), 4, 0, f) * u)), 3), haut=round(float(L[0]["P"][:, 2].max()), 3)), open(OUT / f"{nom}.json", "w")); print("FAIT", nom, open(OUT / f"{nom}.json").read(), f"{time.time() - t0:.0f} s", flush=True)
 if __name__ == "__main__": sys.path.insert(0, str(pathlib.Path(__file__).parent)); sys.modules["oiseaux"] = sys.modules["__main__"]; main(sys.argv[sys.argv.index("--") + 1:])
