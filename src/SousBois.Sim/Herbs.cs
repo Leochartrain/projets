@@ -1,0 +1,194 @@
+using System.Numerics;
+namespace SousBois.Sim;
+
+/// <summary>Plantes basses et litière en relief.</summary>
+public enum Herb { Leaves, Bluebell, Anemone, Stitchwort, Lily, Woodruff, Fern, Bramble, Ivy, Sedge, Seedling, Twigs, Sorrel, Mushroom }
+
+/// <summary>Modèles des plantes basses. Couleur de sommet : teinte linéaire et translucidité ; UV2 : hauteur au-dessus du sol, tirage propre à la plante ; O : écart à la racine.</summary>
+public sealed class HerbMesh
+{
+    readonly MeshData _m = new(); readonly Random _r; Vector3 _root; float _id; readonly int _lod; readonly Foliage? _f;
+    HerbMesh(int seed, int lod, Foliage? f) { _r = new(seed * 991 + 17); _lod = lod; _f = f; }
+    float U(float a, float b) => a + (b - a) * (float)_r.NextDouble(); static float Rad(float d) => d * MathF.PI / 180;
+    static Vector3 Dir(float az, float el) => new(MathF.Cos(az) * MathF.Cos(el), MathF.Sin(el), MathF.Sin(az) * MathF.Cos(el));
+    int V(Vector3 p, Vector3 n, Vector4 c, Vector2 uv = default, Vector3? tan = null) { int i = _m.Add(p, n, new(tan ?? Vector3.UnitX, 1), uv, c, new(MathF.Max(0, p.Y), _id)); _m.O.Add(p - _root); return i; }
+    static Vector4 C(float r, float g, float b, float t = .6f) => new(r, g, b, t);
+
+    /// <summary>Feuille en lanière, pliée en gouttière, qui s'arque sous son poids.</summary>
+    void Blade(Vector3 p, float az, float el, float len, float w, float bend, int seg, Vector4 a, Vector4 b, float keel = .3f, float wide = .35f)
+    {
+        var side = new Vector3(-MathF.Sin(az), 0, MathF.Cos(az)); int prev = -1; bool flat = _lod > 0;
+        for (int i = 0; i <= seg; i++)
+        {
+            float t = i / (float)seg, e = el - bend * t * t; var d = Dir(az, e); if (i > 0) p += d * (len / seg); float ww = w * (t < wide ? .6f + .4f * t / wide : MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow((t - wide) / (1.02f - wide), 2)))); var n = Vector3.Normalize(Vector3.Cross(side, d)); if (n.Y < 0 && el < 1.5f) n = -n; var c = Vector4.Lerp(a, b, t);
+            int k = V(p - side * ww, Vector3.Normalize(n + side * keel), c, new(0, t), side); if (!flat) V(p - n * (ww * keel), n, c * new Vector4(.86f, .9f, .86f, 1), new(.5f, t), side); V(p + side * ww, Vector3.Normalize(n - side * keel), c, new(1, t), side); int s = flat ? 1 : 2;
+            if (prev >= 0) for (int j = 0; j < s; j++) { _m.Tri(prev + j, k + j, prev + j + 1); _m.Tri(prev + j + 1, k + j, k + j + 1); } prev = k;
+        }
+    }
+    void Stem(IReadOnlyList<Vector3> p, float r0, float r1, Vector4 c, int sides = 0)
+    {
+        int n = sides > 0 ? sides : _lod == 0 ? 4 : 2; int prev = -1; for (int i = 0; i < p.Count; i++) { var d = Vector3.Normalize(p[Math.Min(p.Count - 1, i + 1)] - p[Math.Max(0, i - 1)]); var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); float r = r0 + (r1 - r0) * i / (p.Count - 1f); int k = _m.P.Count; for (int j = 0; j < n; j++) { float a = j * 2 * MathF.PI / n; var o = s * MathF.Cos(a) + u * MathF.Sin(a); V(p[i] + o * r, o, c); } if (prev >= 0) for (int j = 0; j < (n == 2 ? 1 : n); j++) { int q = (j + 1) % n; _m.Tri(prev + j, k + j, prev + q); _m.Tri(prev + q, k + j, k + q); } prev = k; }
+    }
+    /// <summary>Clochette : corolle étroite aux bords retroussés.</summary>
+    void Bell(Vector3 p, Vector3 d, float len, float r, Vector4 a, Vector4 b, float flare)
+    {
+        var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); int n = _lod == 0 ? 6 : 3; (float t, float r)[] ring = _lod == 0 ? [(0, .35f), (.22f, .85f), (.75f, .92f), (1, 1.12f), (.93f, 1.12f + flare)] : [(0, .5f), (1, 1.25f)]; int prev = -1;
+        foreach (var (t, rr) in ring) { int k = _m.P.Count; for (int j = 0; j < n; j++) { float an = j * 2 * MathF.PI / n; var o = s * MathF.Cos(an) + u * MathF.Sin(an); V(p + d * (t * len) + o * (rr * r), Vector3.Normalize(o + d * (t > .9f ? -.5f : .1f)), Vector4.Lerp(a, b, t)); } if (prev >= 0) for (int j = 0; j < n; j++) { int q = (j + 1) % n; _m.Tri(prev + j, k + j, prev + q); _m.Tri(prev + q, k + j, k + q); } prev = k; }
+    }
+    /// <summary>Fleur en étoile : pétales légèrement creusés, coeur jaune.</summary>
+    void Star(Vector3 p, Vector3 nrm, float r, int petals, float width, float cup, Vector4 c, Vector4 heart, bool split = false)
+    {
+        var s = Vector3.Normalize(Vector3.Cross(nrm, MathF.Abs(nrm.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, nrm); float a0 = U(0, 6.28f);
+        for (int k = 0; k < petals; k++)
+        {
+            float a = a0 + k * 2 * MathF.PI / petals; var d = s * MathF.Cos(a) + u * MathF.Sin(a); var w = Vector3.Cross(nrm, d); var tip = p + d * r + nrm * (cup * r); var mid = p + d * (r * .6f) + nrm * (cup * r * .3f); int o = V(p, nrm, c); int m1 = V(mid - w * (r * width), nrm, c), m2 = V(mid + w * (r * width), nrm, c);
+            if (_lod == 0 && split) { int t1 = V(tip - w * (r * width * .55f), nrm, c), t2 = V(tip + w * (r * width * .55f), nrm, c), n = V(p + d * r * .62f + nrm * (cup * r * .3f), nrm, c); _m.Tri(o, m1, n); _m.Tri(o, n, m2); _m.Tri(m1, t1, n); _m.Tri(n, t2, m2); } else { int t = V(tip, nrm, c); _m.Tri(o, m1, m2); _m.Tri(m1, t, m2); }
+        }
+        if (_lod == 0) { int o = V(p + nrm * (r * .22f), nrm, heart); int[] h = new int[5]; for (int k = 0; k < 5; k++) { float a = k * 1.2566f; h[k] = V(p + (s * MathF.Cos(a) + u * MathF.Sin(a)) * (r * .2f) + nrm * (r * .1f), nrm, heart); } for (int k = 0; k < 5; k++) _m.Tri(o, h[k], h[(k + 1) % 5]); }
+    }
+    /// <summary>Foliole découpée dans la planche de feuilles, pliée sur sa nervure.</summary>
+    void Leaflet(Vector3 p, Vector3 d, Vector3 up, float len, Vector4 tint, int pick = -1, float fold = .22f, float curl = .25f, float widen = 1)
+    {
+        var (uo, us, pr) = _f!.Leaves[pick >= 0 ? pick : _r.Next(_f.Leaves.Length)]; up = Vector3.Normalize(up - d * Vector3.Dot(up, d)); var sd = Vector3.Cross(d, up); float asp = us.X / us.Y * widen; int[] rows = _lod == 0 ? [0, 1, 3, 5] : [0, 2, 5]; int prev = -1;
+        foreach (int i in rows) { float y = i == 0 ? .02f : i == 5 ? .985f : i * .2f + .02f, c = curl * y * y; var mid = p + d * (y * len * (1 - curl * .15f)) - up * (c * len * .5f); var n = Vector3.Normalize(up + d * (c * .9f)); int k = _m.P.Count; for (int e = 0; e < 3; e++) { float x = e == 0 ? pr[i].X : e == 2 ? pr[i].Y : .5f, w = (x - .5f) * asp * len; V(mid + sd * w + up * (MathF.Abs(w) * fold), Vector3.Normalize(n + sd * ((1 - e) * fold)), tint, uo + new Vector2(x * us.X, (1 - y) * us.Y), sd); } if (prev >= 0) { _m.Tri(prev, k, prev + 1); _m.Tri(prev + 1, k, k + 1); _m.Tri(prev + 1, k + 1, prev + 2); _m.Tri(prev + 2, k + 1, k + 2); } prev = k; }
+    }
+    List<Vector3> Arc(Vector3 p, float az, float el, float len, float bend, int seg) { var l = new List<Vector3> { p }; for (int i = 1; i <= seg; i++) { float t = i / (float)seg; p += Dir(az, el - bend * t * t) * (len / seg); l.Add(p); } return l; }
+    void Begin(float x, float z) { _root = new(x, 0, z); _id = U(0, 1); }
+
+    public static MeshData Make(Herb kind, int variant, int lod, Func<string, Foliage> leaf)
+    {
+        var h = new HerbMesh(variant * 7 + (int)kind * 101, lod, kind switch { Herb.Leaves => leaf("morte"), Herb.Bramble => leaf("noisetier"), Herb.Ivy => leaf("lierre"), Herb.Seedling => leaf(variant % 3 == 2 ? "charme" : "hetre"), Herb.Fern => leaf("fougere"), _ => null });
+        switch (kind) { case Herb.Leaves: h.Litter(); break; case Herb.Bluebell: h.Bluebells(); break; case Herb.Anemone: h.Anemones(); break; case Herb.Stitchwort: h.Stitchworts(); break; case Herb.Lily: h.Lilies(); break; case Herb.Woodruff: h.Woodruffs(); break; case Herb.Fern: h.Ferns(); break; case Herb.Bramble: h.Brambles(); break; case Herb.Ivy: h.IvyMat(); break; case Herb.Sedge: h.Sedges(); break; case Herb.Seedling: h.Seedlings(); break; case Herb.Twigs: h.TwigPile(); break; case Herb.Sorrel: h.Sorrels(); break; case Herb.Mushroom: h.Mushrooms(); break; }
+        return h._m;
+    }
+
+    /// <summary>Un mètre carré de feuilles mortes, posées, relevées ou recroquevillées.</summary>
+    void Litter()
+    {
+        int n = _lod == 0 ? 150 : 46; for (int k = 0; k < n; k++)
+        {
+            Begin(U(-.62f, .62f), U(-.62f, .62f)); float g = _lod == 0 ? U(.045f, .095f) : U(.075f, .115f); int pick = _r.Next(_f!.Leaves.Length); float az = U(0, 6.28f), tilt = MathF.Pow(U(0, 1), 2.2f) * 1.0f * (_r.Next(2) * 2 - 1); var d = Dir(az, tilt); var up = Vector3.Normalize(new Vector3(U(-.5f, .5f), 1, U(-.5f, .5f))); float v = U(.55f, 1.15f), warm = U(0, 1);
+            Leaflet(_root + new Vector3(0, .004f + MathF.Abs(tilt) * g * .35f + U(0, .012f), 0) - d * g * .5f, d, up, g, new(v * (1 + .10f * warm), v, v * (1 - .18f * warm), .25f), pick, U(-.5f, .6f), U(-.5f, .9f));
+        }
+    }
+    void Bluebells()
+    {
+        int n = _lod == 0 ? 7 : _lod == 1 ? 7 : 6; for (int q = 0; q < n; q++)
+        {
+            Begin(U(-.36f, .36f), U(-.36f, .36f)); var g0 = C(.075f, .17f, .035f, .55f); var g1 = C(.11f, .24f, .05f, .8f); int lv = _lod == 0 ? _r.Next(4, 7) : _lod == 1 ? 4 : 2; float a0 = U(0, 6.28f);
+            for (int k = 0; k < lv; k++) Blade(_root, a0 + k * 2.4f, U(.75f, 1.2f), U(.18f, .30f), (_lod == 0 ? .0055f : _lod == 1 ? .008f : .014f) * U(.8f, 1.2f), U(.7f, 1.5f), _lod == 0 ? 5 : _lod == 1 ? 3 : 2, g0, g1);
+            if (_r.NextDouble() < .22) continue; float az = U(0, 6.28f), hgt = U(.22f, .36f); var st = Arc(_root, az, 1.52f, hgt, 1.25f, _lod == 0 ? 8 : 4); Stem(st, .0024f, .0014f, C(.10f, .17f, .07f, .3f)); int nb = _lod == 0 ? _r.Next(6, 12) : _lod == 1 ? 6 : 2; var ba = C(.12f, .10f, .46f, .75f); var bb = C(.20f, .19f, .66f, .9f); float shade = U(.8f, 1.15f); ba *= new Vector4(shade, shade, shade, 1);
+            for (int k = 0; k < nb; k++) { float t = .55f + .45f * k / nb; int i = Math.Min(st.Count - 2, (int)(t * (st.Count - 1))); var p = Vector3.Lerp(st[i], st[i + 1], t * (st.Count - 1) - i); var o = Dir(az + U(-1.1f, 1.1f), U(-.2f, .5f)); float s = _lod == 0 ? 1 : _lod == 1 ? 1.25f : 2.4f; var bp = p + o * .009f; if (_lod == 0) Stem([p, bp], .0008f, .0008f, C(.10f, .10f, .22f, .3f), 3); Bell(bp, Vector3.Normalize(new Vector3(o.X * .45f, -1, o.Z * .45f)), .016f * s * U(.85f, 1.1f), .0042f * s, ba, bb, .55f); }
+        }
+    }
+    void Anemones()
+    {
+        for (int q = 0; q < 9; q++)
+        {
+            Begin(U(-.3f, .3f), U(-.3f, .3f)); float h = U(.09f, .16f), az = U(0, 6.28f); var st = Arc(_root, az, 1.45f, h, .3f, 3); Stem(st, .0013f, .0010f, C(.16f, .12f, .08f, .3f)); var g = C(.07f, .18f, .045f, .7f);
+            for (int k = 0; k < 3; k++) { float a = az + k * 2.09f; var c = st[^1]; for (int j = -1; j <= 1; j++) Blade(c, a + j * .62f, .42f, U(.028f, .040f), .0085f, .5f, _lod == 0 ? 3 : 2, g, g * new Vector4(1.2f, 1.15f, 1.1f, 1), .15f, .5f); }
+            if (_r.NextDouble() < .55) { var f = Arc(st[^1], az + 2, 1.35f, .055f, .5f, 2); Stem(f, .0009f, .0009f, C(.16f, .16f, .10f, .3f)); Star(f[^1], Vector3.Normalize(new Vector3(U(-.4f, .4f), 1, U(-.4f, .4f))), U(.014f, .019f), 6, .42f, .22f, C(.80f, .80f, .82f, .8f), C(.62f, .60f, .10f, .3f)); }
+        }
+    }
+    void Stitchworts()
+    {
+        for (int q = 0; q < 10; q++)
+        {
+            Begin(U(-.28f, .28f), U(-.28f, .28f)); float h = U(.20f, .36f), az = U(0, 6.28f); var st = Arc(_root, az, U(1.1f, 1.45f), h, .35f, 5); Stem(st, .0012f, .0008f, C(.13f, .22f, .08f, .4f)); var g = C(.09f, .20f, .06f, .7f);
+            if (_lod < 2) for (int i = 1; i < 5; i++) { float a = az + i * 1.57f; Blade(st[i], a, .5f, U(.03f, .05f), .0028f, .5f, 2, g, g, .2f, .2f); Blade(st[i], a + 3.14f, .5f, U(.03f, .05f), .0028f, .5f, 2, g, g, .2f, .2f); }
+            int nf = _r.Next(1, 4); for (int k = 0; k < nf; k++) { var f = Arc(st[^1], az + k * 2.1f, 1.1f, .035f, .2f, 2); Stem(f, .0007f, .0007f, g); Star(f[^1], Vector3.Normalize(new Vector3(U(-.6f, .6f), 1, U(-.6f, .6f))), U(.011f, .014f) * (_lod > 0 ? 1.3f : 1), 5, .36f, .12f, C(.84f, .84f, .84f, .8f), C(.55f, .58f, .18f, .3f), true); }
+        }
+    }
+    void Lilies()
+    {
+        for (int q = 0; q < 6; q++)
+        {
+            Begin(U(-.3f, .3f), U(-.3f, .3f)); float az = U(0, 6.28f); var a = C(.055f, .15f, .035f, .6f); var b = C(.09f, .23f, .05f, .8f); for (int k = 0; k < 2; k++) Blade(_root, az + k * 2.7f, U(1.1f, 1.35f), U(.15f, .22f), U(.022f, .034f), U(.7f, 1.1f), _lod == 0 ? 6 : 3, a, b, .25f, .5f);
+            if (_r.NextDouble() < .6) { var st = Arc(_root, az + 1.2f, 1.4f, U(.13f, .19f), .7f, 6); Stem(st, .0013f, .0008f, C(.14f, .25f, .09f, .4f)); for (int k = 0; k < (_lod == 0 ? 8 : 4); k++) { float t = .5f + .5f * k / 8f; int i = Math.Min(5, (int)(t * 6)); var p = Vector3.Lerp(st[i], st[i + 1], t * 6 - i); var o = Dir(az + 1.2f + (k % 2 * 2 - 1) * .9f, -.1f); Bell(p + o * .009f, Vector3.Normalize(new Vector3(o.X * .3f, -1, o.Z * .3f)), .0068f, .0040f, C(.82f, .84f, .78f, .8f), C(.86f, .87f, .84f, .8f), .35f); } }
+        }
+    }
+    void Woodruffs()
+    {
+        for (int q = 0; q < 12; q++)
+        {
+            Begin(U(-.26f, .26f), U(-.26f, .26f)); float h = U(.10f, .18f), az = U(0, 6.28f); var st = Arc(_root, az, 1.45f, h, .2f, 4); Stem(st, .0010f, .0008f, C(.10f, .20f, .06f, .4f)); var g = C(.06f, .18f, .04f, .7f);
+            for (int i = 1; i <= 4; i++) { int nl = _lod == 0 ? 7 : 5; for (int k = 0; k < nl; k++) Blade(st[i], k * 6.2832f / nl + i, .15f, .012f + .005f * i, .0030f, .3f, 2, g, g * new Vector4(1.3f, 1.2f, 1.2f, 1), .1f, .6f); } for (int k = 0; k < 6; k++) Star(st[^1] + new Vector3(U(-.012f, .012f), U(.006f, .016f), U(-.012f, .012f)), Vector3.UnitY, .0042f, 4, .4f, .2f, C(.85f, .85f, .82f, .7f), C(.7f, .7f, .5f, .3f));
+        }
+    }
+    /// <summary>Touffe de fougère : frondes étalées, et crosses encore enroulées au centre.</summary>
+    void Ferns()
+    {
+        Begin(0, 0); int n = _r.Next(6, 9); float size = U(.55f, .95f), a0 = U(0, 6.28f); var ra = C(.16f, .14f, .06f, .2f);
+        for (int k = 0; k < n; k++)
+        {
+            float az = a0 + k * 6.2832f / n + U(-.25f, .25f), len = size * U(.75f, 1.1f); int seg = _lod == 0 ? 24 : _lod == 1 ? 8 : 4; var st = Arc(_root + Dir(az, 0) * .03f, az, U(1.0f, 1.3f), len, U(1.0f, 1.45f), seg);
+            if (_lod == 0) Stem(st, .0040f, .0010f, ra, 4); var side = new Vector3(-MathF.Sin(az), 0, MathF.Cos(az)); float tint = U(.85f, 1.1f); var col = new Vector4(tint * 1.0f, tint, tint * .95f, .85f);
+            if (_lod == 0) for (int i = 4; i < seg; i++) { float t = i / (float)seg; var d = Vector3.Normalize(st[Math.Min(seg, i + 1)] - st[i - 1]); var up = Vector3.Normalize(Vector3.Cross(side, d)); if (up.Y < 0) up = -up; float l = len * .27f * MathF.Pow(MathF.Sin(MathF.Pow((t - .12f) / .88f, .62f) * MathF.PI), .8f) * U(.93f, 1.05f); if (l < .008f) continue; for (int s = -1; s <= 1; s += 2) Leaflet(st[i] + d * (s * .004f), Vector3.Normalize(side * s + d * .28f - up * .10f), up, l, col, 0, .06f, .18f, l > .06f ? 1 : 1.3f); }
+            else { int prev = -1; var (uo, us, _) = _f!.Leaves[1]; for (int i = 0; i <= seg; i++) { float t = i / (float)seg; var d = Vector3.Normalize(st[Math.Min(seg, i + 1)] - st[Math.Max(0, i - 1)]); var up = Vector3.Normalize(Vector3.Cross(side, d)); if (up.Y < 0) up = -up; float w = len * .30f; int q = V(st[i] - side * w, up, col, uo + new Vector2(0, (1 - t) * us.Y), side); V(st[i] + side * w, up, col, uo + new Vector2(us.X, (1 - t) * us.Y), side); if (prev >= 0) { _m.Tri(prev, q, prev + 1); _m.Tri(prev + 1, q, q + 1); } prev = q; } }
+        }
+        for (int k = 0; k < (_lod == 0 ? 4 : _lod == 1 ? 2 : 0); k++)   // crosses
+        {
+            float az = U(0, 6.28f), h = U(.10f, .30f); var p = _root + Dir(az, 0) * U(.01f, .05f); var l = Arc(p, az, 1.5f, h, .15f, 5); float r = U(.016f, .026f), a = MathF.PI / 2; var c = l[^1]; var f = Dir(az, 0); int seg = _lod == 0 ? 22 : 8; for (int i = 1; i <= seg; i++) { float t = i / (float)seg, rr = r * (1 - .78f * t); a -= 9.5f / seg; c += (f * MathF.Cos(a) + Vector3.UnitY * MathF.Sin(a)) * (9.5f / seg * rr); l.Add(c); } Stem(l, .0052f, .0022f, C(.17f, .18f, .055f, .3f), 5);
+        }
+    }
+    void Brambles()
+    {
+        int n = _lod == 0 ? 6 : 4; for (int q = 0; q < n; q++)
+        {
+            Begin(U(-.35f, .35f), U(-.35f, .35f)); float az = U(0, 6.28f), len = U(.7f, 1.7f); int seg = 9; var st = Arc(_root, az, U(.8f, 1.3f), len, U(1.4f, 2.1f), seg); for (int i = 1; i < st.Count; i++) if (st[i].Y < .03f) st[i] = new(st[i].X, .03f, st[i].Z); Stem(st, .0040f, .0016f, C(.12f, .055f, .040f, .1f), _lod == 0 ? 5 : 3);
+            for (int i = 1; i <= seg; i++) { float a = az + (i % 2 * 2 - 1) * U(.8f, 1.5f); var pt = Arc(st[i], a, U(.3f, .8f), U(.04f, .08f), .5f, 2); if (_lod == 0) Stem(pt, .0012f, .0010f, C(.14f, .13f, .05f, .2f), 3); float v = U(.5f, .85f), y = U(0, 1); var t = new Vector4(v * (.75f + .35f * y), v * .92f, v * .72f, .55f); float g = U(.05f, .085f); int lf = _lod == 0 ? 3 : 1; for (int k = 0; k < lf; k++) { float o = lf == 1 ? 0 : (k - 1) * 1.25f; Leaflet(pt[^1], Dir(a + o, U(-.25f, .2f)), new(U(-.3f, .3f), 1, U(-.3f, .3f)), g * (k == 1 || lf == 1 ? lf == 1 ? 1.9f : 1.15f : .92f), t); } }
+        }
+    }
+    void IvyMat()
+    {
+        int n = _lod == 0 ? 7 : 5; for (int q = 0; q < n; q++) { Begin(U(-.4f, .4f), U(-.4f, .4f)); float az = U(0, 6.28f); var p = _root + new Vector3(0, .012f, 0); int m = _lod == 0 ? 9 : 5; for (int i = 0; i < m; i++) { az += U(-.6f, .6f); p += Dir(az, 0) * (_lod == 0 ? .05f : .09f); p.Y = .012f; _root = new(p.X, 0, p.Z); float a = az + (i % 2 * 2 - 1) * 1.2f, h = U(.02f, .07f); var tip = p + Dir(a, 0) * .02f + Vector3.UnitY * h; if (_lod == 0) Stem([p, tip], .0008f, .0008f, C(.10f, .12f, .04f, .2f), 3); float v = U(.45f, .85f); Leaflet(tip, Dir(a, U(-.2f, .15f)), new(U(-.35f, .35f), 1, U(-.35f, .35f)), U(.035f, .062f) * (_lod == 0 ? 1 : 1.5f), new(v * .9f, v, v * .85f, .35f)); } }
+    }
+    void Sedges() { int n = _lod == 0 ? 34 : _lod == 1 ? 15 : 7; Begin(0, 0); float tone = U(.8f, 1.15f); for (int k = 0; k < n; k++) { var c = C(.085f * tone, .16f * tone, .035f * tone, .6f) * U(.8f, 1.2f); if (_r.NextDouble() < .18) c = C(.26f, .20f, .10f, .5f); Blade(new(U(-.03f, .03f), 0, U(-.03f, .03f)), U(0, 6.28f), U(.75f, 1.35f), U(.16f, .36f), (_lod == 0 ? .0022f : _lod == 1 ? .0040f : .008f), U(1.0f, 2.1f), _lod == 0 ? 5 : 3, c * new Vector4(.8f, .8f, .8f, 1), c, .3f, .15f); } }
+    /// <summary>Semis de l'année ou de l'an passé : quelques vraies feuilles sur une tige fine.</summary>
+    void Seedlings()
+    {
+        for (int q = 0; q < 3; q++) { Begin(U(-.5f, .5f), U(-.5f, .5f)); float h = U(.07f, .24f), az = U(0, 6.28f); var st = Arc(_root, az, 1.45f, h, .3f, 4); Stem(st, .0016f, .0010f, C(.13f, .09f, .06f, .1f)); int n = _r.Next(3, 8); for (int k = 0; k < n; k++) { float t = .45f + .55f * k / n; int i = Math.Min(3, (int)(t * 4)); float a = az + k * 2.6f, v = U(.85f, 1.2f); Leaflet(Vector3.Lerp(st[i], st[i + 1], t * 4 - i), Dir(a, U(-.15f, .3f)), new(U(-.25f, .25f), 1, U(-.25f, .25f)), U(.035f, .062f), new(v * 1.05f, v * 1.05f, v * .8f, 1)); } }
+    }
+    void Sorrels() { for (int q = 0; q < 14; q++) { Begin(U(-.25f, .25f), U(-.25f, .25f)); float az = U(0, 6.28f); var st = Arc(_root, az, 1.4f, U(.035f, .08f), .3f, 2); var g = C(.10f, .26f, .055f, .9f); Stem(st, .0007f, .0006f, C(.16f, .12f, .07f, .3f), 3); for (int k = 0; k < 3; k++) Blade(st[^1], az + k * 2.09f, .12f, .016f, .0085f, .7f, 2, g, g, .35f, .7f); } }
+    void TwigPile()
+    {
+        int n = _r.Next(5, 10); for (int q = 0; q < n; q++) { Begin(U(-.5f, .5f), U(-.5f, .5f)); float az = U(0, 6.28f), l = U(.08f, .45f), r = U(.0015f, .005f); var p = _root + new Vector3(0, r + U(0, .012f), 0); var pts = new List<Vector3> { p }; for (int i = 0; i < 5; i++) { az += U(-.35f, .35f); p += Dir(az, U(-.06f, .09f)) * (l / 5); p.Y = MathF.Max(r, p.Y); pts.Add(p); if (i is 1 or 3 && l > .2f) Stem([p, p + Dir(az + (i == 1 ? .9f : -.8f), U(0, .35f)) * (l * .25f)], r * .6f, r * .3f, C(.10f, .085f, .065f, 0), 3); } float v = U(.5f, 1.3f); Stem(pts, r, r * .5f, C(.115f * v, .095f * v, .072f * v, 0), 4); }
+    }
+    /// <summary>Champignons d'automne : pied, chapeau bombé, lames sombres dessous.</summary>
+    void Mushrooms()
+    {
+        int kind = _r.Next(3); int n = kind == 2 ? 11 : _r.Next(2, 5); var cap = kind switch { 0 => C(.17f, .075f, .030f, .1f), 1 => C(.36f, .20f, .075f, .15f), _ => C(.30f, .17f, .07f, .2f) }; var foot = kind == 0 ? C(.42f, .32f, .19f, .1f) : C(.46f, .40f, .28f, .15f);
+        for (int q = 0; q < n; q++)
+        {
+            Begin(U(-.13f, .13f), U(-.13f, .13f)); float s = kind == 0 ? U(.7f, 1.3f) : kind == 1 ? U(.5f, 1) : U(.25f, .5f), h = .062f * s, r = .043f * s; var st = Arc(_root - Vector3.UnitY * .01f, U(0, 6.28f), U(1.35f, 1.56f), h + .01f, .1f, 3); Stem(st, (kind == 0 ? .015f : .006f) * s, (kind == 0 ? .010f : .0045f) * s, foot, 8); var c = st[^1]; int sides = _lod == 0 ? 16 : 8, prev = -1; (float a, float y)[] prof = [(.18f, -.10f), (.98f, -.05f), (1f, .08f), (.86f, .30f), (.58f, .47f), (.25f, .56f), (.02f, .58f)];
+            for (int i = 0; i < prof.Length; i++) { int k = _m.P.Count; for (int j = 0; j < sides; j++) { float a = j * 6.2832f / sides; var o = Dir(a, 0); float wob = 1 + .05f * MathF.Sin(a * 3 + q); V(c + o * (prof[i].a * r * wob) + Vector3.UnitY * (prof[i].y * r), Vector3.Normalize(i < 2 ? -Vector3.UnitY : o * prof[i].a + Vector3.UnitY * (.35f + prof[i].y)), i < 2 ? foot * new Vector4(.7f, .62f, .5f, 1) : cap * (.85f + .3f * i / 6f)); } if (prev >= 0) for (int j = 0; j < sides; j++) { int w = (j + 1) % sides; _m.Tri(prev + j, k + j, prev + w); _m.Tri(prev + w, k + j, k + w); } prev = k; }
+        }
+    }
+}
+
+/// <summary>Densité de chaque plante selon la lumière, l'eau, la pente et le sol. Aucun placement au hasard pur.</summary>
+public sealed class HerbMap(Relief r, Ground g, Cover c, Forest f)
+{
+    public const float Cell = 4; public float Height(float x, float z) => r.Height(x, z);
+    /// <summary>Exemplaires par mètre carré.</summary>
+    public float Density(Herb k, float x, float z)
+    {
+        float tr = r.TrailAt(x, z), bed = g.Bed(x, z); if (bed > .45f) return 0; float wet = g.Wet(x, z), mud = g.Mud(x, z), path = g.Path(x, z), sky = c.SkyAt(new(x, r.Height(x, z) + 1, z)), n = Noise.Fbm(x * .06f, z * .06f, 3, 51), n2 = Noise.Fbm(x * .11f + 40, z * .11f, 3, 87), n3 = Noise.Fbm(x * .3f, z * .3f, 2, 13), sl = r.Slope(x, z), oak = g.Oak(x, z); float S(float a, float b, float v) => Relief.Smoothstep(a, b, v); float off = S(.35f, 1.0f, tr);
+        return k switch
+        {
+            Herb.Leaves => 1.05f * (1 - mud * .8f) * (1 - path * .55f) * (1 - S(.5f, .9f, g.Moss(x, z)) * .6f) * (.55f + .9f * n3), Herb.Bluebell => 5.2f * S(.50f, .62f, n) * S(.32f, .55f, n3 + .12f) * off * (1 - mud) * (1 - S(.6f, .95f, wet)) * S(.03f, .09f, sky), Herb.Anemone => 2.0f * S(.52f, .64f, n2) * S(.15f, .45f, wet) * off * (1 - mud * .7f), Herb.Stitchwort => 2.6f * S(.50f, .60f, n2) * S(.45f, .8f, tr) * S(4.2f, 1.6f, tr) * S(.08f, .18f, sky) * (1 - mud),
+            Herb.Lily => 3.0f * S(.60f, .68f, Noise.Fbm(x * .09f - 20, z * .09f, 3, 29)) * S(.4f, .65f, oak) * (1 - S(.1f, .4f, wet)) * off, Herb.Woodruff => 2.4f * S(.62f, .70f, Noise.Fbm(x * .12f + 9, z * .12f, 3, 61)) * S(.6f, .35f, oak) * off, Herb.Fern => (.85f * S(.50f, .66f, n2 * .7f + wet * .22f + sl * .16f) + .05f) * S(.8f, 1.5f, tr) * S(1.0f, 2.2f, r.StreamAt(x, z)) * S(.02f, .07f, sky) * (.4f + n3), Herb.Bramble => (.75f * S(.55f, .68f, n) * S(.10f, .22f, sky) + 1.7f * Edge(x, z)) * S(1.1f, 2.0f, tr),
+            Herb.Ivy => 2.4f * S(.55f, .66f, Noise.Fbm(x * .10f + 70, z * .10f, 3, 19)) * off * (1 - mud) * (.4f + g.Shade(x, z)), Herb.Sedge => (1.2f * S(.52f, .66f, n3 * .5f + n * .5f) * S(.05f, .14f, sky) + 1.6f * S(.35f, .7f, wet) * S(.42f, .6f, n3)) * S(.4f, .9f, tr), Herb.Seedling => .45f * S(.35f, .7f, n3) * off * (1 - mud), Herb.Twigs => .30f * (1 - path * .5f), Herb.Sorrel => 1.9f * S(.55f, .68f, Noise.Fbm(x * .14f - 33, z * .14f, 3, 71)) * off * (g.Moss(x, z) * .7f + .4f), _ => .10f * S(.45f, .7f, n3) * off,
+        };
+    }
+    /// <summary>Lisières impénétrables : roncier au-delà des limites naturelles de la promenade.</summary>
+    public float Edge(float x, float z) { float t = r.TrailAt(x, z); return Relief.Smoothstep(13, 18, t) * Relief.Smoothstep(34, 24, t) * Relief.Smoothstep(.34f, .5f, Noise.Fbm(x * .13f, z * .13f, 2, 44)); }
+
+    /// <summary>Plantes d'une case de 4 m : position, taille, rotation, variante.</summary>
+    public List<(float X, float Z, float Yaw, float Scale, int Variant)> Fill(Herb k, int i, int j, int variants)
+    {
+        var l = new List<(float, float, float, float, int)>(); var rnd = new Random((int)Noise.Hash(i, j, 7 + (int)k)); float R() => (float)rnd.NextDouble(); float max = k switch { Herb.Bluebell => 5.2f, Herb.Lily => 3, Herb.Stitchwort => 2.6f, Herb.Ivy => 2.8f, Herb.Woodruff => 2.4f, Herb.Sorrel => 2.1f, Herb.Anemone => 2, Herb.Sedge => 2.8f, Herb.Bramble => 2.4f, Herb.Leaves => 1.6f, Herb.Fern => 1.1f, _ => .5f }; int n = (int)(max * Cell * Cell);
+        int side = Math.Max(1, (int)MathF.Ceiling(MathF.Sqrt(n))); float s = Cell / side; for (int a = 0; a < side; a++) for (int b = 0; b < side; b++) { float x = i * Cell + (a + R()) * s, z = j * Cell + (b + R()) * s, q = R(), yaw = R() * 6.2832f, sc = .82f + R() * .36f; int v = rnd.Next(variants); if (!Relief.Inside(x, z, 4) || q * max > Density(k, x, z)) continue; bool hit = false; if (k is not Herb.Leaves and not Herb.Twigs) foreach (var t in f.TreesNear(x, z)) if (MathF.Pow(t.X - x, 2) + MathF.Pow(t.Z - z, 2) < t.R * t.R * 2.2f) { hit = true; break; } if (!hit) l.Add((x, z, yaw, sc, v)); }
+        return l;
+    }
+}

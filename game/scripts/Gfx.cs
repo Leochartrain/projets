@@ -37,6 +37,7 @@ public sealed class Batch
     }
     public void Begin() { _n = 0; _hash = 1469598103934665603; }
     public void Add(ReadOnlySpan<float> t, int id) { if ((_n + 1) * 16 > _buf.Length) Array.Resize(ref _buf, _buf.Length * 2); t.CopyTo(_buf.AsSpan(_n * 16)); _n++; _hash = (_hash ^ id) * 1099511628211; }
+    public void AddMany(ReadOnlySpan<float> t, int id) { int n = t.Length / 16; while ((_n + n) * 16 > _buf.Length) Array.Resize(ref _buf, _buf.Length * 2); t.CopyTo(_buf.AsSpan(_n * 16)); _n += n; _hash = (_hash ^ id) * 1099511628211; }
     public void End()
     {
         if (_n == _last && _hash == _old) return; _last = _n; _old = _hash; Node.Visible = _n > 0; if (_n == 0) { Mm.VisibleInstanceCount = 0; return; }

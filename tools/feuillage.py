@@ -79,6 +79,27 @@ def aiguilles(n=4):
         c += rng.normal(0, 4, (H, W, 1)); r.append((Image.fromarray(np.dstack([np.clip(c, 0, 255), a]).astype("u1"), "RGBA"), Image.fromarray(np.dstack([np.full((H, W), 128), np.full((H, W), 128), np.full((H, W), 255), a]).astype("u1"), "RGBA")))
     return r
 
+def fougere():
+    """Penne de fougere male, puis fronde entiere pour les vues lointaines."""
+    rng = np.random.default_rng(11)
+    def penne(H=1000, W=300, n=19):
+        c = np.zeros((H, W, 3), "f4"); a = np.zeros((H, W), "f4"); h = np.zeros((H, W), "f4"); yy, xx = np.mgrid[0:H, 0:W].astype("f4"); cx = W / 2
+        for i in range(n):
+            t = (i + .6) / n; y0 = H - 12 - t * (H - 40); L = 128 * (1 - t) ** .62 * min(1, .55 + t * 5) + 6; w = (H / n) * .47
+            for s in (-1, 1):
+                an = math.radians(24 + 16 * t); dx, dy = math.cos(an) * s, -math.sin(an); u = (xx - cx) * dx + (yy - (y0 + s * 6)) * dy; v = -(xx - cx) * dy * s + (yy - (y0 + s * 6)) * dx * s; q = np.clip(u / L, 0, 1.2)
+                lar = w * np.sqrt(np.clip(1 - (np.clip(q - .15, 0, 2) / .86) ** 2.6, 0, 1)) * (1 + .13 * np.sin(u * .42)); m = (u > -4) & (np.abs(v) < lar) & (q < 1.02); g = rng.uniform(.9, 1.1); ner = np.exp(-(v / 2.4) ** 2) + .45 * np.exp(-(((np.abs(v) * .8 - u) / 11 % 1 - .5) / .16) ** 2)
+                base = np.dstack([86 + 26 * ner, 126 + 30 * ner, 44 + 14 * ner]) * g * (1 - .16 * (np.abs(v) / np.maximum(lar, 1)))[..., None]; c[m] = base[m]; a[m] = 255; h[m] = (-(np.abs(v) / np.maximum(lar, 1)) ** 2 * 5 - ner * 2)[m]
+        tige = np.abs(xx - cx) < 4.5 * (1 - (H - yy) / H * .8); m = tige & (yy > 26); c[m] = (128, 132, 66); a[m] = 255; h[m] = 4; a = nd.gaussian_filter(a, .8); h = nd.gaussian_filter(h, 1.2); gy, gx = np.gradient(h); nz = np.dstack([-gx * 1.1, gy * 1.1, np.ones_like(h)]); nz /= np.linalg.norm(nz, axis=2, keepdims=True)
+        return Image.fromarray(np.dstack([np.clip(c, 0, 255), a]).astype("u1"), "RGBA"), Image.fromarray(np.dstack([(nz + 1) * 127.5, a]).astype("u1"), "RGBA")
+    p = penne(); H, W = 1400, 840; F = Image.new("RGBA", (W, H)); N = Image.new("RGBA", (W, H), (128, 128, 255, 0)); n = 24
+    for i in range(3, n):
+        t = i / n; y = H - 10 - t * (H - 30); l = int(405 * math.sin(((t - .10) / .90) ** .62 * math.pi) ** .8)
+        if l < 8: continue
+        for s in (-1, 1):
+            w = max(6, int(l * .30)); an = 74 * -s; cad = Image.new("RGBA", (2 * l + 4, 2 * l + 4)); cad2 = cad.copy(); cad.paste(p[0].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); cad2.paste(p[1].resize((w, l), Image.LANCZOS), (l + 2 - w // 2, 2)); F.alpha_composite(cad.rotate(an, resample=Image.BICUBIC), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2))); N.alpha_composite(tourner_normale(cad2.rotate(an, resample=Image.BICUBIC), an), (max(0, W // 2 - l - 2), max(0, int(y) - l - 2)))
+    ImageDraw.Draw(F).line([(W // 2, H - 4), (W // 2, 30)], fill=(120, 112, 58, 255), width=9); return [p, (F, N), penne(n=16), penne(n=22)]
+
 # espece : feuilles, longueur reelle (m), et architecture du rameau
 ESP = {
  "hetre":     dict(f=lambda: extraire("LeafSet024", garde=[0,1,2,3,4,5,6,8]), l=.072, axe=1.0, pas=.058, ang=52, cadet=.50, pasf=.024, af=58, plat=.22, bois=(92,80,70), ep=.0034),
@@ -176,7 +197,10 @@ def enveloppe(m, k=8):
     return [[round(float(x) / m.shape[1], 4), round(float(y) / m.shape[0], 4)] for x, y in h]
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True); choix = [a for a in sys.argv[1:] if a in ESP] or list(ESP)
+    OUT.mkdir(parents=True, exist_ok=True)
+    choix = [a for a in sys.argv[1:] if a in ESP] or ([] if len(sys.argv) > 1 else list(ESP))
+    for nom, f in dict(morte=lambda: [extraire("LeafSet011")[0], extraire("LeafSet012", tour=-90)[0], extraire("LeafSet011")[2], extraire("LeafSet012", tour=-90)[2]], fougere=fougere).items():
+        if len(sys.argv) == 1 or nom in sys.argv: (OUT / f"{nom}.json").write_text(json.dumps(dict(feuille=.07, feuilles=planche_feuilles(nom, f()), rameaux=[]))); print(nom)
     for nom in choix:
         p = ESP[nom]; fs = p["f"](); meta = dict(feuille=p["l"], feuilles=planche_feuilles(nom, fs), rameaux=[]); G = 1024
         PC = np.zeros((2*G, 2*G, 4), "u1"); PN = np.zeros((2*G, 2*G, 4), "u1")
