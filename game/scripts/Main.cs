@@ -24,7 +24,7 @@ public sealed partial class Main : Node3D
         { var im = Gfx.Tex("bruit.png").GetImage(); if (im.IsCompressed()) im.Decompress(); im.ClearMipmaps(); im.Convert(Image.Format.R8); Wind = new(im.GetData(), im.GetWidth()); }
         Fauna = Animals(); Fauna.Dig(); Lap("faune"); Gfx.Global("g_height", ImageTexture.CreateFromImage(Image.CreateFromData(Relief.NF, Relief.NF, false, Image.Format.Rf, System.Runtime.InteropServices.MemoryMarshal.AsBytes(Relief.H.AsSpan()).ToArray()))); Gfx.Global("g_map_a", Map(Ground.A)); Gfx.Global("g_map_b", Map(Ground.B)); Gfx.Global("g_flecks", Gfx.Tex("taches.png")); Gfx.Global("g_noise", Gfx.Tex("bruit.png")); Lap("cartes");
         _ground = new(Group("sol"), Relief); Lap("dalles"); _trees = new(Group("arbres"), Forest); Lap("arbres"); var hm = new HerbMap(Relief, Ground, Cover, Forest, Fauna.Clearings); Gfx.Global("g_map_c", Map(hm.FarMap(512), 512)); _herbs = new(Group("herbes"), hm); _herbs.SetSeason(Season); Lap("herbes"); Props = new(Relief, Ground, Cover, Forest); _props = new(Group("objets"), Props); _props.SetSeason(Season); AddChild(PropsView.Stream(Relief)); Lap("objets"); _beasts = Group("faune"); _fauna = new(_beasts, Fauna, Wind); Lap("betes");
-        _cam = new() { Fov = 58, Near = .06f, Far = 700 }; AddChild(_cam); _cam.MakeCurrent(); _walker = new(this); if (Has("capture") || Has("bench")) StartTools(); else Input.MouseMode = Input.MouseModeEnum.Captured;
+        _cam = new() { Fov = 58, Near = .06f, Far = 700 }; AddChild(_cam); _cam.MakeCurrent(); _walker = new(this); if (!Has("capture") && !Has("bench") && !Has("muet")) StartEar(false); if (Has("capture") || Has("bench")) StartTools(); else Input.MouseMode = Input.MouseModeEnum.Captured;
         Refresh();
     }
     /// <summary>Un groupe par famille, pour mesurer ce que chacune coûte (--sans=herbes,ombres...).</summary>
@@ -57,9 +57,11 @@ public sealed partial class Main : Node3D
     Walker _walker = null!; float _eye = 1;
     public override void _Process(double delta)
     {
-        float dt = MathF.Min((float)delta, .1f); _time += dt; Wind.Force = Seasons.Of(Season).Wind; Wind.T = _time; Gfx.Global("g_wind", new Vector4(Wind.Dir.X, Wind.Dir.Y, Wind.Force, _time)); if (_tool != null) _tool(dt); else { _walker.Step(dt); _still = _walker.Speed < .1f ? _still + dt : 0; _fauna.Step(dt, _walker, _still); } Refresh();
+        float dt = MathF.Min((float)delta, .1f); _time += dt; Wind.Force = Seasons.Of(Season).Wind; Wind.T = _time; Gfx.Global("g_wind", new Vector4(Wind.Dir.X, Wind.Dir.Y, Wind.Force, _time)); if (_tool != null) _tool(dt); else { _walker.Step(dt); _still = _walker.Speed < .1f ? _still + dt : 0; _fauna.Step(dt, _walker, _still); { var b = _cam.GlobalBasis; Ear?.Step(dt, _cam.GlobalPosition, b.X, -b.Z); } } Refresh();
     }
-    public Wind Wind = null!; float _still; Fauna Animals() => new(Relief, Forest, Ground, Cover, Season, n => BeastSkin.Get(n).Model, n => BirdSkin.Get(n).Model, VoiceBank.Read(FileAccess.FileExists("res://assets/voix/voix.json") ? FileAccess.GetFileAsString("res://assets/voix/voix.json") : ""), Has("graine") ? (int)F(Arg("graine")) : (int)(Time.GetUnixTimeFromSystem() / 3600));
+    public Ear? Ear; public Wind Wind = null!; float _still; Fauna Animals() => new(Relief, Forest, Ground, Cover, Season, n => BeastSkin.Get(n).Model, n => BirdSkin.Get(n).Model, VoiceBank.Read(FileAccess.FileExists("res://assets/voix/voix.json") ? FileAccess.GetFileAsString("res://assets/voix/voix.json") : ""), Has("graine") ? (int)F(Arg("graine")) : (int)(Time.GetUnixTimeFromSystem() / 3600));
+    void StartEar(bool offline) { var l = Seasons.Of(Season); Ear = new(this, Fauna, Wind, l.Leaf * (Season == Season.Winter ? 0 : 1), l.Wet, offline); _walker.Foot = side => { float c = MathF.Cos(_walker.Yaw), s = MathF.Sin(_walker.Yaw); Ear.Foot(new(_walker.P.X, _walker.P.Y), _walker.Speed, _walker.Eye < 1.2f, side, new(c, -s)); }; }
+    public override void _ExitTree() => Ear?.Close();
     /// <summary>Met à jour ce qui dépend du regard : niveaux de détail, exposition de l'œil.</summary>
     void Refresh()
     {

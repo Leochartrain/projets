@@ -6,7 +6,7 @@ namespace SousBois;
 /// <summary>Le promeneur : marche, course, accroupi. Hauteur d'œil réelle, pas de réticule.</summary>
 public sealed class Walker
 {
-    readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc;
+    readonly Main _m; public Vector2 P; public float Yaw, Pitch, Eye = 1.66f, Speed; Vector2 _v; float _phase; public float Arc; public int Side = 1; public Action<int>? Foot;
     public Walker(Main m) { _m = m; var (p, d) = m.Relief.OnTrail(6); P = new(p.X, p.Y); Yaw = MathF.Atan2(-d.X, -d.Y); Place(0); }
     public void Look(Vector2 d) { Yaw -= d.X * .0022f; Pitch = Math.Clamp(Pitch - d.Y * .0022f, -1.45f, 1.45f); }
     public void Step(float dt)
@@ -20,6 +20,6 @@ public sealed class Walker
     }
     public void Place(float dt)
     {
-        _phase += Speed * dt * 4.1f; float k = MathF.Min(1, Speed / 1.3f), y = _m.Relief.Height(P.X, P.Y); var cam = _m.Camera; cam.Position = new(P.X, y + Eye + MathF.Sin(_phase * 2) * .014f * k, P.Y); cam.Rotation = new(Pitch + MathF.Sin(_phase * 2 + .6f) * .0016f * k, Yaw, MathF.Sin(_phase) * .0024f * k);
+        float b = _phase; _phase += Speed * dt * Mathf.Lerp(4.1f, 2.5f, Relief.Smoothstep(1.6f, 3.3f, Speed)); { float a0 = MathF.Floor((b * 2 - 4.71f) / Mathf.Tau), a1 = MathF.Floor((_phase * 2 - 4.71f) / Mathf.Tau); if (a1 > a0 && Speed > .12f) { Side = -Side; Foot?.Invoke(Side); } } float k = MathF.Min(1, Speed / 1.3f), y = _m.Relief.Height(P.X, P.Y); var cam = _m.Camera; cam.Position = new(P.X, y + Eye + MathF.Sin(_phase * 2) * .014f * k, P.Y); cam.Rotation = new(Pitch + MathF.Sin(_phase * 2 + .6f) * .0016f * k, Yaw, MathF.Sin(_phase) * .0024f * k);
     }
 }

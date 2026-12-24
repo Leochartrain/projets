@@ -12,3 +12,4 @@
 docs/images/* !filter !diff !merge -text
 *.bete filter=lfs diff=lfs merge=lfs -text
 *.oiseau filter=lfs diff=lfs merge=lfs -text
+*.oga filter=lfs diff=lfs merge=lfs -text

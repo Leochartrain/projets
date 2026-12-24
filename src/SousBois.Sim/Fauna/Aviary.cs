@@ -9,7 +9,7 @@ public sealed class Aviary
 
     public Aviary(Fauna f, Func<string, BirdModel> model, VoiceBank bank, int seed)
     {
-        F = f; Bank = bank; _model = model; R = new(seed); void Put(Plant p, Tree m) { var k = Key(p.X, p.Z); if (!_cells.TryGetValue(k, out var l)) _cells[k] = l = []; l.Add((p, m)); }
+        F = f; Bank = bank; bank.Late = f.Season >= Season.Autumn; _model = model; R = new(seed); void Put(Plant p, Tree m) { var k = Key(p.X, p.Z); if (!_cells.TryGetValue(k, out var l)) _cells[k] = l = []; l.Add((p, m)); }
         foreach (var p in f.Forest.Trees) if (f.Relief.TrailAt(p.X, p.Z) < 39) Put(p, f.Forest.TreeModels[p.Variant]); foreach (var p in f.Forest.Shrubs) if (p.H > 1.2f && f.Relief.TrailAt(p.X, p.Z) < 39) Put(p, f.Forest.ShrubModels[p.Variant]); Populate();
     }
     static (int, int) Key(float x, float z) => ((int)MathF.Floor(x / Cell), (int)MathF.Floor(z / Cell)); float Rnd(float a, float b) => a + (b - a) * R.NextSingle();
@@ -26,7 +26,7 @@ public sealed class Aviary
             }
         }
         Bird New(BirdKind k, string skin, bool male, bool child, Vector2 home) { var b = new Bird(this, k, skin, _model(skin), male, child, home, R.Next()); Birds.Add(b); return b; }
-        Add(BirdKind.Robin, 4, 3, 2, 3, 14); Add(BirdKind.Blackbird, 2, 2, 2, 5, 18); Add(BirdKind.Thrush, 2, 1, 0, 8, 24); Add(BirdKind.Wren, 3, 1, 0, 3, 12); Add(BirdKind.Chaffinch, 4, 2, 0, 4, 20); Add(BirdKind.Blackcap, 3, 1, 0, 5, 16); Add(BirdKind.Chiffchaff, 3, 1, 0, 5, 20); Add(BirdKind.GreatTit, 3, 3, 2, 3, 16); Add(BirdKind.BlueTit, 2, 2, 0, 3, 16); Add(BirdKind.MarshTit, 1, 1, 0, 4, 12); Add(BirdKind.Nuthatch, 2, 1, 0, 3, 14); Add(BirdKind.Woodpecker, 1, 1, 0, 8, 22); Add(BirdKind.Jay, 1, 1, 0, 14, 28); Add(BirdKind.Pigeon, 2, 1, 0, 10, 28); Add(BirdKind.Cuckoo, 1, 0, 0, 30, 36); Add(BirdKind.Hawk, 1, 0, 0, 28, 36);
+        Add(BirdKind.Robin, 4, 3, 2, 3, 14); Add(BirdKind.Blackbird, 2, 2, 2, 5, 18); Add(BirdKind.Thrush, 2, 1, 0, 8, 24); Add(BirdKind.Wren, 3, 1, 0, 3, 12); Add(BirdKind.Chaffinch, 4, 2, 0, 4, 20); Add(BirdKind.Blackcap, 3, 1, 0, 5, 16); Add(BirdKind.Chiffchaff, 3, 1, 0, 5, 20); Add(BirdKind.GreatTit, 3, 3, summer ? 4 : 0, 3, 16); Add(BirdKind.BlueTit, 2, 2, 0, 3, 16); Add(BirdKind.MarshTit, 1, 1, 0, 4, 12); Add(BirdKind.Nuthatch, 2, 1, 0, 3, 14); Add(BirdKind.Woodpecker, 1, 1, 0, 8, 22); Add(BirdKind.Jay, 1, 1, 0, 14, 28); Add(BirdKind.Pigeon, 2, 1, 0, 10, 28); Add(BirdKind.Cuckoo, 1, 0, 0, 30, 36); Add(BirdKind.Hawk, 1, 0, 0, 28, 36);
         Owl = Owl.Settle(this, R);
     }
     /// <summary>Centres de territoires écartés les uns des autres, le long du sentier.</summary>
@@ -50,7 +50,13 @@ public sealed class Aviary
         return best;
     }
     public Spot OnGround(Vector2 p, float yaw) { for (int k = 0; k < 8 && F.Clear(p.X, p.Y, .1f) > 0; k++) p += new Vector2(Rnd(-1, 1), Rnd(-1, 1)); return new(new(p.X, F.Relief.Height(p.X, p.Y) + .004f, p.Y), Vector3.UnitY, Vector3.Zero); }
-    public Vector2 Feeding(Bird b) { var c = new Vector2(b.Pos.X, b.Pos.Z); var best = c; float top = -9; for (int k = 0; k < 10; k++) { float a = Rnd(0, MathF.Tau); var p = Vector2.Lerp(c, b.Home, .3f) + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Rnd(1, 9); if (F.Clear(p.X, p.Y, .15f) > 0 || F.Relief.StreamAt(p.X, p.Y) < 1.2f || !Relief.Inside(p.X, p.Y, 12)) continue; float s = Rnd(0, 1) + F.Ground.Wet(p.X, p.Y) * .4f + F.Ground.Path(p.X, p.Y) * .3f; if (F.Walker.Present) s -= MathF.Max(0, 1 - Vector2.Distance(p, new(F.Walker.P.X, F.Walker.P.Z)) / (b.K.Flight * 1.5f)) * 4; if (s > top) { top = s; best = p; } } return best; }
+    /// <summary>Le rouge-gorge suit ce qui remue la terre : un sanglier qui vermille, ou un promeneur devenu immobile. Il se pose à quelques mètres.</summary>
+    public Vector2? Follow(Bird b)
+    {
+        if (b.K != BirdKind.Robin || b.Child || b.Mind.Arousal > .35f || R.NextSingle() < .35f) return null; Vector2? to = null; float reach = 30; if (F.Walker.Present && F.Walker.Still > 75) { var w = new Vector2(F.Walker.P.X, F.Walker.P.Z); float d = Vector2.Distance(w, b.Home); if (d < reach) { reach = d; to = w; } }
+        foreach (var m in F.Mammals) if (m is Sow && !m.Gone && m.Doing == "vermille" && Vector2.Distance(m.P, b.Home) < reach) { reach = Vector2.Distance(m.P, b.Home); to = m.P; } if (to is not { } t) return null; for (int k = 0; k < 12; k++) { float a = Rnd(0, MathF.Tau); var p = t + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Rnd(2.6f, 5.5f); if (F.Clear(p.X, p.Y, .15f) <= 0 && F.Relief.StreamAt(p.X, p.Y) > 1.2f) return p; } return null;
+    }
+    public Vector2 Feeding(Bird b) { if (Follow(b) is { } near) return near; var c = new Vector2(b.Pos.X, b.Pos.Z); var best = c; float top = -9; for (int k = 0; k < 10; k++) { float a = Rnd(0, MathF.Tau); var p = Vector2.Lerp(c, b.Home, .3f) + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Rnd(1, 9); if (F.Clear(p.X, p.Y, .15f) > 0 || F.Relief.StreamAt(p.X, p.Y) < 1.2f || !Relief.Inside(p.X, p.Y, 12)) continue; float s = Rnd(0, 1) + F.Ground.Wet(p.X, p.Y) * .4f + F.Ground.Path(p.X, p.Y) * .3f; if (F.Walker.Present) s -= MathF.Max(0, 1 - Vector2.Distance(p, new(F.Walker.P.X, F.Walker.P.Z)) / (b.K.Flight * 1.5f)) * 4; if (s > top) { top = s; best = p; } } return best; }
     public (Bole B, float Y, float Az)? Trunk(Bird b)
     {
         var c = Vector2.Lerp(new(b.Pos.X, b.Pos.Z), b.Home, .4f); for (int k = 0; k < 30; k++) { if (Near(c, b.K.Territory * .5f) is not { } q || q.P.R < .11f) continue; float top = MathF.Min(b.K.High, q.M.CrownBase * q.P.Scale + 5), low = MathF.Max(1.2f, b.K.Low * .4f); if (top < low + 2) continue; return (new(q.P, q.M, low, top, q.P.R), Rnd(MathF.Max(low, b.K.Low), top), Rnd(0, MathF.Tau)); } return null;
@@ -76,7 +82,7 @@ public sealed class Aviary
 
     float _mob = 60; public void Step(float dt)
     {
-        foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 90 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
+        foreach (var b in Birds) { float d = Vector3.Distance(b.Pos, F.Eye); b.Late += dt; if (d < 55 || b.Flying && d < 90 || b.Late > .11f) { b.Step(MathF.Min(b.Late, .15f)); b.Late = 0; if (b.K == BirdKind.Hawk && b.Flying && b.Doing == "chasse" && (b.Watch -= dt) < 0) { b.Watch = .5f; F.Emit(b, "epervier", "epervier", b.Pos, 0); } } }
         if (Owl != null) { Owl.Step(dt); _mob -= dt; if (_mob < 0) { _mob = 1; foreach (var b in Birds) if (b.K.Mobs && !b.Child && !b.Busy && Vector3.Distance(b.Pos, Owl.Pos) < 7 && R.NextSingle() < .12f) { _mob = Rnd(500, 1000); F.Emit(b, b.K.Name, "houspille", b.Pos, .8f); b.Alarm(); Owl.Mobbed = Rnd(60, 160); break; } } }
     }
 }
