@@ -12,6 +12,8 @@ public sealed class Wind(byte[] noise, int n)
     }
     /// <summary>Force locale du vent, rafale comprise (0 à 1,75 fois la force moyenne).</summary>
     public float Local(float x, float z) => Force * (.25f + 1.5f * Relief.Smoothstep(.42f, .75f, Gust(x, z)));
+    /// <summary>Balancement d'une herbe ou d'une fleur, identique à herbe.gdshaderinc. h : hauteur au-dessus de sa racine.</summary>
+    public Vector3 Herb(Vector3 root, float h, float id) { float f = Force * (.35f + 1.4f * Relief.Smoothstep(.42f, .75f, Gust(root.X, root.Z))), k = h * h * f * (.9f + .9f * MathF.Sin(T * 2.6f + root.X * 1.3f + id * 6)) * .55f; return new(Dir.X * k + MathF.Sin(T * 4.3f + id * 40) * h * f * .035f, 0, Dir.Y * k + MathF.Cos(T * 3.7f + id * 31) * h * f * .035f); }
     public Vector3 At(Vector3 w, Vector3 root, float sway, float phase, float flutter)
     {
         float f = Local(root.X, root.Z), t = T, h = root.X * .13f + root.Z * .17f, slow = .55f + .45f * MathF.Sin(t * 1.25f + h) + .2f * MathF.Sin(t * 2.3f + h * 1.7f + phase * 2); var o = new Vector3(Dir.X, 0, Dir.Y) * (sway * .62f * f * slow) + new Vector3(-Dir.Y, 0, Dir.X) * (sway * .16f * f * MathF.Sin(t * 1.7f + h * 2));

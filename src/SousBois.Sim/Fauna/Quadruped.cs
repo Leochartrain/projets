@@ -27,7 +27,7 @@ public sealed class Quadruped
     readonly Vector3[] _foot = new Vector3[4], _from = new Vector3[4]; readonly float[] _swing = new float[4], _dur = new float[4]; readonly bool[] _air = new bool[4]; float _phase, _yaw0, _turn, _graze, _lie, _curl, _alert, _crouch, _speed, _pitch, _roll, _y, _breath, _chew, _t, _blinkAt, _height; Vector2 _look, _lookV; readonly Vector2[] _ear = new Vector2[2]; readonly float[] _flick = new float[2]; readonly Vector2[] _tail = new Vector2[3]; Vector2 _at0; bool _started; readonly Random _r;
     readonly Vector3[] _home = new Vector3[4]; readonly float[,] _len = new float[4, 3]; readonly float[] _fold0 = new float[4], _reach0 = new float[4]; readonly Vector3[] _toe = new Vector3[4]; readonly float _keel, _hip;
     /// <summary>Vitesse d'appui de chaque pied au dernier pas de calcul (m/s) : doit rester nulle au sol.</summary>
-    public readonly float[] Slip = new float[4]; public bool Grounded(int k) => !_air[k];
+    public readonly float[] Slip = new float[4]; public bool Grounded(int k) => !_air[k]; public Vector3 Foot(int k) => _foot[k];
     /// <summary>Pied qui vient de se poser (pour le bruit des pas).</summary>
     public int Step = -1;
 

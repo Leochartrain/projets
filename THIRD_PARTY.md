@@ -28,6 +28,17 @@ Trouvés dans l'index Objaverse, licence relevée sur la page Sketchfab de chaqu
 | Tous les petits oiseaux, les pics, le geai, le ramier, le coucou, l'épervier et les oisillons | [High-Per Realistic Europen Robin](https://sketchfab.com/3d-models/high-per-realistic-europen-robin-49bf02ce59e04bfa858b56502b8a05a1) | SDPM Esare | CC BY 4.0 |
 | Chouette hulotte et ses jeunes | [Неясыть · Strix](https://sketchfab.com/3d-models/strix-9ce8ef954e754473b984387e8f3a97fd) | darwinmuseum.ru | CC BY-NC 4.0 |
 
+Ailes des papillons : photos de spécimens (Wikimedia Commons), détourées ; les taches du tircis sont recolorées en crème, comme dans la sous-espèce de l'ouest de la France.
+
+| Papillon | Photo | Auteur | Licence |
+|---|---|---|---|
+| Tircis, face | [Pararge aegeria MHNT dos](https://commons.wikimedia.org/wiki/File:Pararge_aegeria_MHNT_dos.jpg) | Didier Descouens | CC BY-SA 4.0 |
+| Tircis, revers | [MZLU-00150042 ventral (51111644552)](https://commons.wikimedia.org/wiki/File:MZLU-00150042_ventral_%2851111644552%29.jpg) | NSG group from Lund, Sweden | CC0 |
+| Aurore, face | [(MHNT) Anthocharis cardamines - Foret de Bouconne, France - male dorsal](https://commons.wikimedia.org/wiki/File:%28MHNT%29_Anthocharis_cardamines_-_Foret_de_Bouconne,_France_-_male_dorsal.jpg) | Didier Descouens | CC BY-SA 4.0 |
+| Aurore, revers | [(MHNT) Anthocharis cardamines - Foret de Bouconne, France - male ventral](https://commons.wikimedia.org/wiki/File:%28MHNT%29_Anthocharis_cardamines_-_Foret_de_Bouconne,_France_-_male_ventral.jpg) | Didier Descouens | CC BY-SA 4.0 |
+| Tabac d’Espagne, face | [Argynnis paphia MHNT CUT 2013 3 24 PONT GERENDOINE Male Dorsal](https://commons.wikimedia.org/wiki/File:Argynnis_paphia_MHNT_CUT_2013_3_24_PONT_GERENDOINE_Male_Dorsal.jpg) | Didier Descouens | CC BY-SA 4.0 |
+| Tabac d’Espagne, revers | [Argynnis paphia MHNT CUT 2013 3 24 PONT GERENDOINE Male Ventral](https://commons.wikimedia.org/wiki/File:Argynnis_paphia_MHNT_CUT_2013_3_24_PONT_GERENDOINE_Male_Ventral.jpg) | Didier Descouens | CC BY-SA 4.0 |
+
 À vérifier : le modèle « High-Per Realistic Europen Robin » est publié sous CC BY par son auteur ; je n'ai pas de preuve indépendante de son origine.
 
 ## Voix des animaux

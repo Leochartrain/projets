@@ -32,13 +32,13 @@ public sealed class HerbMesh
     /// <summary>Clochette : corolle étroite aux bords retroussés.</summary>
     void Bell(Vector3 p, Vector3 d, float len, float r, Vector4 a, Vector4 b, float flare)
     {
-        var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); int n = _lod == 0 ? 5 : 3; (float t, float r)[] ring = _lod == 0 ? [(0, .4f), (.3f, .92f), (1, 1.1f), (.92f, 1.12f + flare)] : [(0, .5f), (1, 1.25f)]; int prev = -1;
+        _spots.Add((_root, p + d * len, d, _id));         var s = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, d); int n = _lod == 0 ? 5 : 3; (float t, float r)[] ring = _lod == 0 ? [(0, .4f), (.3f, .92f), (1, 1.1f), (.92f, 1.12f + flare)] : [(0, .5f), (1, 1.25f)]; int prev = -1;
         foreach (var (t, rr) in ring) { int k = _m.P.Count; for (int j = 0; j < n; j++) { float an = j * 2 * MathF.PI / n; var o = s * MathF.Cos(an) + u * MathF.Sin(an); V(p + d * (t * len) + o * (rr * r), Vector3.Normalize(o + d * (t > .9f ? -.5f : .1f)), Vector4.Lerp(a, b, t)); } if (prev >= 0) for (int j = 0; j < n; j++) { int q = (j + 1) % n; _m.Tri(prev + j, k + j, prev + q); _m.Tri(prev + q, k + j, k + q); } prev = k; }
     }
     /// <summary>Fleur en étoile : pétales légèrement creusés, coeur jaune.</summary>
     void Star(Vector3 p, Vector3 nrm, float r, int petals, float width, float cup, Vector4 c, Vector4 heart, bool split = false)
     {
-        var s = Vector3.Normalize(Vector3.Cross(nrm, MathF.Abs(nrm.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, nrm); float a0 = U(0, 6.28f);
+        _spots.Add((_root, p, nrm, _id));         var s = Vector3.Normalize(Vector3.Cross(nrm, MathF.Abs(nrm.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var u = Vector3.Cross(s, nrm); float a0 = U(0, 6.28f);
         for (int k = 0; k < petals; k++)
         {
             float a = a0 + k * 2 * MathF.PI / petals; var d = s * MathF.Cos(a) + u * MathF.Sin(a); var w = Vector3.Cross(nrm, d); var tip = p + d * r + nrm * (cup * r); var mid = p + d * (r * .6f) + nrm * (cup * r * .3f); int o = V(p, nrm, c); int m1 = V(mid - w * (r * width), nrm, c), m2 = V(mid + w * (r * width), nrm, c);
@@ -61,6 +61,12 @@ public sealed class HerbMesh
         switch (kind) { case Herb.Leaves: h.Litter(); break; case Herb.Bluebell: h.Bluebells(); break; case Herb.Anemone: h.Anemones(); break; case Herb.Stitchwort: h.Stitchworts(); break; case Herb.Lily: h.Lilies(); break; case Herb.Woodruff: h.Woodruffs(); break; case Herb.Fern: h.Ferns(); break; case Herb.Bramble: h.Brambles(); break; case Herb.Ivy: h.IvyMat(); break; case Herb.Sedge: h.Sedges(); break; case Herb.Seedling: h.Seedlings(); break; case Herb.Twigs: h.TwigPile(); break; case Herb.Sorrel: h.Sorrels(); break; case Herb.Mushroom: h.Mushrooms(); break; }
         return h._m;
     }
+
+    /// <summary>Fleurs d'une touffe : place et sens de chaque corolle, pour que les insectes visitent celles que l'on voit.</summary>
+    readonly List<(Vector3 Root, Vector3 P, Vector3 D, float Id)> _spots = []; static readonly System.Collections.Concurrent.ConcurrentDictionary<(Herb, int), List<(Vector3 Root, Vector3 P, Vector3 D, float Id)>> Known = [];
+    public static IReadOnlyList<(Vector3 Root, Vector3 P, Vector3 D, float Id)> Spots(Herb k, int variant) => Known.GetOrAdd((k, variant), q => { var h = new HerbMesh(q.Item2 * 7 + (int)q.Item1 * 101, 0, null); switch (q.Item1) { case Herb.Bluebell: h.Bluebells(); break; case Herb.Stitchwort: h.Stitchworts(); break; case Herb.Anemone: h.Anemones(); break; } return h._spots; });
+    /// <summary>Nombre de touffes différentes par plante, le même pour l'affichage et pour la simulation.</summary>
+    public static int Variants(Herb k) => k switch { Herb.Bluebell => 5, Herb.Stitchwort => 4, Herb.Anemone => 4, _ => 4 };
 
     /// <summary>Un mètre carré de feuilles mortes, posées, relevées ou recroquevillées.</summary>
     void Litter()
