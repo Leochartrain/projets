@@ -6,10 +6,12 @@ public sealed class Fauna
 {
     public readonly Relief Relief; public readonly Forest Forest; public readonly Ground Ground; public readonly Cover Cover; public readonly Season Season; public readonly Random Rnd; public float T; public Vector2 Wind = Vector2.Normalize(new(.86f, .51f)); public Walker Walker; /* où se trouve l'objectif */ public Vector3 Eye; /* hauteur du soleil, sinus : règle les heures des bêtes de nuit */ public float Sun = .25f;
     public readonly VoiceBank Bank; public readonly List<Mammal> Mammals = []; public readonly Aviary Birds; public readonly Den Den; public readonly List<Vector2> Rooted = []; /* places piétinées, presque sans plantes : centre et rayon */ public readonly List<(Vector2 P, float R)> Clearings = []; public event Action<Cry>? Heard; public event Action<object>? Hushed; public void Hush(object who) => Hushed?.Invoke(who); readonly List<Cry> _cries = []; readonly Func<string, BeastModel> _model;
+    /// <summary>Bosses du tapis de feuilles que l'image ajoute près de l'œil : les pattes s'y posent. Sans image, rien.</summary>
+    public Func<float, float, float>? Bumps; public float Soil(float x, float z) => Relief.Height(x, z) + (Bumps?.Invoke(x, z) ?? 0);
     /// <summary>Ce que voit l'objectif : une bête n'apparaît ni ne disparaît jamais devant lui.</summary>
     public Func<Vector3, bool> InView = _ => false;
-    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, Func<string, BirdModel> bird, VoiceBank bank, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; Bank = bank; _model = model; Rnd = new(411); Den = MakeDen(); Vista = new(this); Rnd = new(seed); Settle(); Birds = new(this, bird, bank, seed + 5); }
-    float R(float a, float b) => a + (b - a) * Rnd.NextSingle(); public readonly Vista Vista;
+    public Fauna(Relief r, Forest f, Ground g, Cover c, Season s, Func<string, BeastModel> model, Func<string, BirdModel> bird, VoiceBank bank, int seed) { Relief = r; Forest = f; Ground = g; Cover = c; Season = s; Bank = bank; _model = model; Rnd = new(411); Den = MakeDen(); Vista = new(this); Canopy = new(this); Rnd = new(seed); Settle(); Squirrels(new(seed + 77)); Birds = new(this, bird, bank, seed + 5); }
+    float R(float a, float b) => a + (b - a) * Rnd.NextSingle(); public readonly Vista Vista; public readonly Canopy Canopy; /* nid et portée d'écureuils, au printemps */ public Litter? Litter { get; private set; }
 
     /// <summary>Installe les familles selon la saison, chacune là où elle vivrait.</summary>
     void Settle()
@@ -35,6 +37,27 @@ public sealed class Fauna
         for (int i = 0; i < 3; i++) Mammals.Add(new Roe(this, new(_model("biche"), R(.93f, 1.03f)), false, place + new Vector2(MathF.Cos(i * 2.1f + 1), MathF.Sin(i * 2.1f + 1)) * R(4, 8), ++k, lead, true));
         if (Season == Season.Autumn) { var stag = new Stag(this, _model("cerf"), place + new Vector2(5, -3), ++k); stag.Hinds.AddRange(Mammals.OfType<Roe>().Where(r => r.Red)); Mammals.Add(stag); }
     }
+    /// <summary>Écureuils : une mère et ses trois petits au printemps, un adulte l'été, deux solitaires l'automne, une femelle et ses prétendants en janvier.</summary>
+    void Squirrels(Random r)
+    {
+        float U(float a, float b) => a + (b - a) * r.NextSingle(); var kept = new List<Vector2>(); string coat = Season is Season.Autumn or Season.Winter ? "ecureuil_hiver" : "ecureuil";
+        Vector2 Home(float apart) { var best = Vector2.Zero; float top = -9; for (int i = 0; i < 260; i++) { var (p, d) = Relief.OnTrail(U(0, Relief.TrailLength)); p += new Vector2(-d.Y, d.X) * (U(11, 24) * (r.Next(2) * 2 - 1)); if (!Relief.Inside(p.X, p.Y, 24) || Relief.TrailAt(p.X, p.Y) < 10 || Relief.StreamAt(p.X, p.Y) < 4 || kept.Any(k => Vector2.Distance(k, p) < apart)) continue; int trees = Canopy.Around(p, 9).Count(); float s = 1.6f * Vista.Around(p, 6) + .12f * MathF.Min(trees, 5) + U(0, .5f) - (Vector2.Distance(p, Den.P) < 30 ? 1 : 0); if (s > top) { top = s; best = p; } } kept.Add(best); return best; }
+        Squirrel Adult(Vector2 at) { var s = new Squirrel(this, coat, new(_model(coat), U(.96f, 1.05f)), at, r.Next()); Mammals.Add(s); return s; }
+        if (Season == Season.Spring)
+        {
+            Bough? nest = null; float top = -1; foreach (var p in Forest.Trees.Where(t => t.R > .16f && t.Kind is Species.Oak or Species.Beech or Species.Hornbeam && Relief.Inside(t.X, t.Z, 26) && Relief.TrailAt(t.X, t.Z) is > 9 and < 15).OrderBy(_ => r.Next()).Take(80))
+            {
+                var t = Canopy.Of(p); var g = t.Boughs.Where(b => b.H is > 5.5f and < 11 && b.R0 > .02f).OrderBy(b => MathF.Abs(b.H - 6.5f)).FirstOrDefault(); if (g == null || t.Boughs.Length < 3) continue; float see = Watched(t, 3) + Watched(t, 5) + .7f * Watched(t, g.H); see *= 1 - .09f * MathF.Abs(g.H - 6.5f); if (see > top) { top = see; nest = g; }
+            }
+            if (nest == null) return; var n = new Drey(nest); Litter = new(n); for (int i = 0; i < 3; i++) { var k = new Squirrel(this, "ecureuillon", new(_model("ecureuillon"), U(.95f, 1.06f)), n.T.At, r.Next(), true) { Nest = n, Litter = Litter }; Litter.Kits.Add(k); Mammals.Add(k); if (r.Next(3) == 0) k.Inside(U(20, 160)); else k.Settle(n.T, n.H - U(.8f, 3.5f), n.Az + U(-1.5f, 1.5f), r.Next(2) * MathF.PI); }
+            var ma = Adult(n.T.At); ma.Nest = n; ma.Litter = Litter; var seat = n.T.Boughs.Where(b => b != nest && b.Length > 1.4f && b.H < 14).OrderBy(b => MathF.Abs(b.H - nest.H)).First(); ma.Settle(seat, U(.7f, MathF.Max(.8f, seat.Firm))); return;
+        }
+        if (Season == Season.Summer) { Adult(Home(0)); return; }
+        if (Season == Season.Autumn) { Adult(Home(0)); Adult(Home(70)); return; }
+        var she = Adult(Home(0)); for (int i = 1; i <= 2; i++) { var m = Adult(she.Home + new Vector2(U(-3, 3), U(-3, 3))); m.Lead = she; m.Rank = i; }
+    }
+    /// <summary>Part du sentier voisin d'où l'on voit ce tronc à la hauteur h.</summary>
+    float Watched(Stem t, float h) { float s = 0; for (int i = 0; i < Relief.TrailLine.Length; i += 5) { var q = Relief.TrailLine[i]; float d = Vector2.Distance(q, t.At); if (d > 27) continue; var to = Vector2.Normalize(q - t.At); var a = t.Axis(h); float r = t.Radius(h) + .12f; s += Relief.Smoothstep(.05f, .5f, Vista.Clear(new(a.X + to.X * r, a.Y, a.Z + to.Y * r), new(q.X, Relief.Height(q.X, q.Y) + 1.62f, q.Y))); } return s; }
     float Sky(Vector2 p) => Cover.SkyAt(new(p.X, Relief.Height(p.X, p.Y) + 1, p.Y));
     /// <summary>Meilleure vue sur ce point depuis le sentier.</summary>
     float Seen(Vector2 p, float reach) { float b = 0; var a = new Vector3(p.X, Relief.Height(p.X, p.Y) + .5f, p.Y); for (int i = 0; i < Relief.TrailLine.Length; i += 6) { var t = Relief.TrailLine[i]; if (Vector2.Distance(t, p) < reach) b = MathF.Max(b, Cover.Through(a, new(t.X, Relief.Height(t.X, t.Y) + 1.6f, t.Y))); } return b; }

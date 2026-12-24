@@ -57,6 +57,12 @@ public sealed class Ear
         var g = _f.Ground; var q = p + right * (side * .11f); string s = "feuilles"; if (_f.Relief.StreamAt(q.X, q.Y) < .55f) s = "eau"; else if (_s == Season.Winter) s = "neige"; else if (g.Mud(q.X, q.Y) > .45f) s = "boue"; else if (_f.Clear(q.X, q.Y, .45f) > 0) s = "racine"; else if (g.Moss(q.X, q.Y) > .5f) s = "mousse"; else if (g.Path(q.X, q.Y) > .5f) s = R.NextSingle() < .12f ? "pierre" : "terre"; bool run = speed > 2; float vol = (low ? .018f : run ? .10f : .040f) * (s is "mousse" ? .7f : 1); var at = new V3(q.X, _f.Relief.Height(q.X, q.Y), q.Y); One(run ? s + "+" : s, at, vol, null, 0, true);
         if (s is "terre" && R.NextSingle() < .55f) One("feuilles", at, vol * .35f, null, 0, true); if (s == "feuilles" && !low && R.NextSingle() < (run ? .09f : .035f)) One("brindille", at, vol * 1.1f, null, 0, true);
     }
+    /// <summary>Bonds d'un écureuil : un froissement léger à chaque réception dans les feuilles, un grattage serré quand il creuse. Rien sur l'écorce, faute d'un vrai enregistrement de griffes.</summary>
+    void Hops(Squirrel m, float d, float dt)
+    {
+        var w = _walk.GetValueOrDefault(m, (m.P, 0)); float go = V2.Distance(w.Item1, m.P), total = w.Item2 + go; if (m.On != Squirrel.Where.Ground || d > 34 || go > 1) { _walk[m] = (m.P, .2f); return; } bool fast = m.Speed > 2.6f; string g = _s == Season.Winter ? "neige" : "feuilles"; float k = m.Kit ? .5f : 1;
+        if (m.Q.Dig > .5f) { total += dt * 2.2f; if (total > .34f) { total = 0; One(g, m.Pos, .0030f * k, null, 1.75f); } } else if (total > (fast ? .62f : .34f)) { total = 0; One(g, m.Pos, (fast ? .0095f : .0050f) * k, null, 1.55f); } _walk[m] = (m.P, total);
+    }
     public void Step(float dt, Vector3 cam, Vector3 right, Vector3 fwd)
     {
         var eye = cam.N(); Mix.Listen(eye, right.N(), fwd.N()); for (int i = _live.Count - 1; i >= 0; i--) { var (e, b, t) = _live[i]; if (e.Done) { _live.RemoveAt(i); continue; } if (b != null) e.P = b.EyeAt; t -= dt; if (t < 0) { t = .3f; e.Clear = Clear(e.P); } _live[i] = (e, b, t); }
@@ -69,7 +75,7 @@ public sealed class Ear
         if ((_drop -= dt) < 0) { float rate = _s switch { Season.Spring => .9f, Season.Autumn => 1.1f, Season.Winter => .12f, _ => .12f }; _drop = -MathF.Log(1 - R.NextSingle() * .999f) / rate; float a = R.NextSingle() * Mathf.Tau, r = 1.5f + 9 * R.NextSingle(); var p = new V2(eye.X + MathF.Cos(a) * r, eye.Z + MathF.Sin(a) * r); One("goutte", new(p.X, _f.Relief.Height(p.X, p.Y) + .1f, p.Y), .012f + .035f * MathF.Pow(R.NextSingle(), 3), null, .8f + .5f * R.NextSingle()); }
         foreach (var m in _f.Mammals)
         {
-            if (m.Gone) { _walk.Remove(m); continue; } float d = V3.Distance(m.Pos, eye); if (d > 60) continue; var w = _walk.GetValueOrDefault(m, (m.P, 0)); float go = V2.Distance(w.Item1, m.P), sp = go / MathF.Max(dt, .001f), total = w.Item2 + go, leg = m.Q.Leg; float stride = leg * (sp > 3 ? 1.5f : .62f); if (go < 2 && total > stride) { total = 0; float mass = leg * leg; One(_s == Season.Winter ? "neige" : sp > 3 ? "feuilles+" : "feuilles", m.Pos with { Y = _f.Relief.Height(m.P.X, m.P.Y) }, .055f * mass * (sp > 3 ? 4.5f : 1), null, 1.35f - .4f * leg); } _walk[m] = (m.P, total);
+            if (m.Gone) { _walk.Remove(m); continue; } float d = V3.Distance(m.Pos, eye); if (d > 60) continue; if (m is Squirrel sq) { Hops(sq, d, dt); continue; } var w = _walk.GetValueOrDefault(m, (m.P, 0)); float go = V2.Distance(w.Item1, m.P), sp = go / MathF.Max(dt, .001f), total = w.Item2 + go, leg = m.Q.Leg; float stride = leg * (sp > 3 ? 1.5f : .62f); if (go < 2 && total > stride) { total = 0; float mass = leg * leg; One(_s == Season.Winter ? "neige" : sp > 3 ? "feuilles+" : "feuilles", m.Pos with { Y = _f.Relief.Height(m.P.X, m.P.Y) }, .055f * mass * (sp > 3 ? 4.5f : 1), null, 1.35f - .4f * leg); } _walk[m] = (m.P, total);
             if (m.Doing is "vermille" or "fouille" && R.NextSingle() < dt * 1.7f) One("feuilles", m.EyeAt, .05f * leg, null, 1.1f);
         }
         foreach (var b in _f.Birds.Birds) if (b.Landed && !b.Flying && b.Up.Y > .9f && b.At.Dir == V3.Zero && V3.Distance(b.Pos, eye) is < 26 and > .1f) One(_s == Season.Winter ? "neige" : "feuilles", b.Pos, b.K == BirdKind.Blackbird || b.K == BirdKind.Thrush ? .020f * (.4f + R.NextSingle()) : .005f, null, 1.5f + .3f * R.NextSingle());

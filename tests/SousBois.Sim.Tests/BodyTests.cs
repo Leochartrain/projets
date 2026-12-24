@@ -6,7 +6,7 @@ using Xunit;
 public class BodyTests
 {
     static BeastModel Model(string n) => new(File.ReadAllBytes(Path.Combine(Site.Root, "game/assets/betes", n + ".bete")));
-    static Gait GaitOf(string n) => n switch { "faon" or "faon_biche" => Species4.Fawn, "cerf" => Species4.Stag, "biche" => Species4.Hind, "renarde" => Species4.Fox, "renardeau" => Species4.Cub, "laie" => Species4.Boar, "marcassin" => Species4.Piglet, _ => Species4.Roe };
+    static Gait GaitOf(string n) => n switch { "faon" or "faon_biche" => Species4.Fawn, "cerf" => Species4.Stag, "biche" => Species4.Hind, "renarde" => Species4.Fox, "renardeau" => Species4.Cub, "laie" => Species4.Boar, "marcassin" => Species4.Piglet, "ecureuil" or "ecureuil_hiver" or "ecureuillon" => Species4.Squirrel, _ => Species4.Roe };
     public static TheoryData<string, float> Cases() { var d = new TheoryData<string, float>(); foreach (var n in Directory.GetFiles(Path.Combine(Site.Root, "game/assets/betes"), "*.bete").Select(f => Path.GetFileNameWithoutExtension(f)!)) foreach (var u in new[] { .35f, 1.0f, 2.2f }) d.Add(n, u); return d; }
 
     [Theory, MemberData(nameof(Cases))]
@@ -26,5 +26,10 @@ public class BodyTests
         Assert.True(steps > 12, $"{steps} pas seulement"); Assert.True(down > 200); Assert.True(worst < .03f, $"glissement de {worst:0.000} m/s"); Assert.True(stretch < .05f, $"{bone} étiré de {stretch * 100:0} %");
     }
 
+    /// <summary>Quand l'image tombe à 12 par seconde, une tête qui change sans cesse de cible doit rester en place : une rotation invalide casserait la bête pour de bon.</summary>
+    [Theory, InlineData("ecureuil"), InlineData("renardeau"), InlineData("chevrette")] public void Le_corps_tient_quand_l_image_ralentit(string name)
+    {
+        var r = Site.Of(Season.Spring).Relief; var q = new Quadruped(Model(name), GaitOf(name), r.Height, 5); var (p, d) = r.OnTrail(150); q.Teleport(p, 1); for (int i = 0; i < 400; i++) { q.Alert = i / 30 % 2; q.Sit = i / 40 % 2; q.Jerk = i / 25 % 2; q.Look = new(p.X + (i / 7 % 2 == 0 ? 9 : -9), 2, p.Y - 3); q.Update(i % 3 == 0 ? .08f : .05f); foreach (var x in q.Pos) Assert.True(Site.Finite(x), $"image {i}"); foreach (var x in q.Rot) Assert.True(MathF.Abs(x.Length() - 1) < .01f, $"rotation invalide à l'image {i}"); }
+    }
     [Fact] public void Une_bete_arretee_ne_bouge_plus_les_pieds() { var r = Site.Of(Season.Spring).Relief; var q = new Quadruped(Model("chevrette"), Species4.Roe, r.Height, 3); var (p, d) = r.OnTrail(200); q.Teleport(p, 1); for (int i = 0; i < 120; i++) q.Update(1 / 60f); var f = Enumerable.Range(0, 4).Select(q.Foot).ToArray(); for (int i = 0; i < 240; i++) { q.Look = new(p.X + MathF.Sin(i * .02f) * 9, 2, p.Y - 9); q.Update(1 / 60f); } for (int k = 0; k < 4; k++) Assert.True(Vector3.Distance(f[k], q.Foot(k)) < .001f); }
 }

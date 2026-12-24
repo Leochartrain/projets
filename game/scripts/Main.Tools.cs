@@ -34,11 +34,13 @@ public sealed partial class Main
     /// <summary>Va voir une bête : distance, angle autour d'elle, hauteur d'œil et champ (--chez="renardeau:5,30;faon:2.5"). Choisit l'angle le plus dégagé si aucun n'est donné.</summary>
     void Visit(Mammal m, float dist, float angle, float eye, float fov)
     {
-        Fauna.Eye = m.Pos; for (int i = 0; i < 90; i++) Fauna.Step(1 / 60f); float best = -1; var at = m.P; for (int k = 0; k < 24; k++) { if (angle != 0 && k > 0) break; float a = m.Yaw + (angle != 0 ? Mathf.DegToRad(angle) : k * Mathf.Tau / 24); var p = m.P + Quadruped.Dir(a) * dist; float h = Relief.Height(p.X, p.Y) + eye, s = Fauna.Free(new(p.X, h, p.Y), m.EyeAt) * (Fauna.Clear(p.X, p.Y, .5f) > 0 ? .2f : 1) * (1 + .25f * MathF.Cos(a - m.Yaw - .9f)) * (.4f + Cover.SkyAt(new(m.P.X, m.Pos.Y + 1, m.P.Y))); if (s > best) { best = s; at = p; } }
+        if (Has("quand")) { var w = Arg("quand").Split(';'); var what = w[Math.Min(_visit++, w.Length - 1)]; for (int i = 0; i < 40000 && !m.Doing.Contains(what); i++) { Fauna.Eye = m.Pos; Fauna.Step(1 / 30f); } for (int i = 0; i < (int)(30 * F(Arg("puis", "1"))); i++) Fauna.Step(1 / 30f); }
+        Fauna.Eye = m.Pos; for (int i = 0; i < (Has("quand") ? 1 : 90); i++) Fauna.Step(1 / 60f); if (m is Squirrel sq && dist > 0) { var (fw, up) = sq.Axes; VisitAt(sq.Pos, sq.EyeAt, fw, up, $"{sq.Skin} : {sq.Doing}, {sq.On}", dist, angle, eye, fov); return; } float best = -1; var at = m.P; for (int k = 0; k < 24; k++) { if (angle != 0 && k > 0) break; float a = m.Yaw + (angle != 0 ? Mathf.DegToRad(angle) : k * Mathf.Tau / 24); var p = m.P + Quadruped.Dir(a) * dist; float h = Relief.Height(p.X, p.Y) + eye, s = Fauna.Free(new(p.X, h, p.Y), m.EyeAt) * (Fauna.Clear(p.X, p.Y, .5f) > 0 ? .2f : 1) * (1 + .25f * MathF.Cos(a - m.Yaw - .9f)) * (.4f + Cover.SkyAt(new(m.P.X, m.Pos.Y + 1, m.P.Y))); if (s > best) { best = s; at = p; } }
         if (dist <= 0) { best = -1; foreach (var t in Relief.TrailLine) { float l = System.Numerics.Vector2.Distance(t, m.P), s = Fauna.Vista.Clear(m.Pos + new System.Numerics.Vector3(0, m.Q.Leg * (m.Q.Lie > .5f ? .4f : .9f), 0), new(t.X, Relief.Height(t.X, t.Y) + 1.62f, t.Y)) / (30 + l); if (l > (m.Q.Leg < .3f ? 14 : 24) && s > best) { best = s; at = t; } } GD.Print($"DEPUIS LE SENTIER {m.Skin} a {System.Numerics.Vector2.Distance(at, m.P):0} m"); }
         _walker.P = new(at.X, at.Y); _walker.Eye = eye; _walker.Speed = 0; var o = new Vector3(at.X, Relief.Height(at.X, at.Y) + eye, at.Y); var d = m.EyeAt.G() - o; _walker.Yaw = MathF.Atan2(-d.X, -d.Z); _walker.Pitch = MathF.Atan2(d.Y, new Vector2(d.X, d.Z).Length()); _cam.Fov = fov; _walker.Place(0); _snap = true; GD.Print($"CHEZ {m.Skin} : {m.Doing}");
     }
 
+    int _visit;
     /// <summary>Même chose pour un oiseau ; la hauteur d'œil est comptée depuis l'oiseau.</summary>
     void VisitBird(Bird b, float dist, float angle, float eye, float fov)
     {

@@ -121,6 +121,9 @@ public sealed class Tree
         var l = new List<Roost>(); for (int k = 0; k < _b.Count; k++) { var b = _b[k]; if (k == 0 && Kind != Species.Hazel) continue; float len = 0, next = .25f; for (int i = 1; i < b.P.Count; i++) len += Vector3.Distance(b.P[i], b.P[i - 1]); float at = 0; for (int i = 1; i < b.P.Count; i++) { var d = b.P[i] - b.P[i - 1]; float s = d.Length(); if (s < 1e-4f) continue; d /= s; at += s; if (at < next || MathF.Abs(d.Y) > .72f) continue; float r = b.R0 + (b.R1 - b.R0) * MathF.Pow(at / len, .8f); if (r < .0022f) continue; next = at + .45f; var up = Vector3.Normalize(Vector3.UnitY - d * d.Y); l.Add(new(b.P[i] + up * r * .92f, d, r, b.Sway0 * b.Sway0, b.Phase)); } }
         return [.. l];
     }
+    /// <summary>Charpentières assez grosses pour qu'une bête y coure : points du modèle, rayons, hauteur relative et phase du balancement.</summary>
+    public sealed record Limbs(Vector3[] P, float R0, float R1, float Sway, float Phase);
+    Limbs[]? _limbs; public Limbs[] Boughs => _limbs ??= [.. _b.Where((b, i) => (i > 0 || Kind == Species.Hazel) && b.Order == 1 && b.P.Count > 2).Select(b => new Limbs([.. b.P], b.R0, b.R1, b.Sway0, b.Phase))]; public float TrunkTop => _b[0].P[^1].Y;
     /// <summary>Rayon de l'écorce à une hauteur et dans une direction du modèle.</summary>
     public float Bark(float y, float a) => Bole(y).R * Flare(y, a);
     /// <summary>Axe et rayon du tronc à une hauteur donnée.</summary>
