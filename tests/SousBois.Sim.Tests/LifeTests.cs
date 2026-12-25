@@ -56,5 +56,10 @@ public class LifeTests
     }
     [Fact] public void Les_cerfs_suivent_les_saisons() { int N(Season s, string k) => Site.Of(s).Morning(5).Mammals.Count(m => m.Skin == k); Assert.Equal((0, 0), (N(Season.Spring, "cerf"), N(Season.Spring, "biche"))); Assert.Equal((1, 1), (N(Season.Summer, "biche"), N(Season.Summer, "faon_biche"))); Assert.Equal((1, 4), (N(Season.Autumn, "cerf"), N(Season.Autumn, "biche"))); Assert.Equal((0, 4), (N(Season.Winter, "cerf"), N(Season.Winter, "biche"))); }
     [Fact] public void Le_renard_aboie_en_janvier() { var f = Site.Of(Season.Winter).Morning(21); int n = 0; f.Heard += c => { if (c is { Kind: "renard", Call: "aboiement" }) { n++; Assert.NotNull(c.Say); } }; Site.Live(f, 900); Assert.True(n >= 3, $"{n} aboiements en un quart d'heure"); }
+    [Fact] public void Les_jeunes_hulottes_dorment_le_jour_et_s_eveillent_a_notre_approche()
+    {
+        var f = Site.Of(Season.Spring).Morning(5); var o = f.Birds.Owl!; int asleep = 0, n = 0; for (int i = 0; i < 1500 * 10; i++) { o.Step(.1f); foreach (var y in o.Young) { n++; if (y.Doing == "somnole") asleep++; } }
+        Assert.InRange(asleep / (float)n, .5f, .95f); f.Walker = new() { Present = true, P = o.Pos + new Vector3(8, -3, 0) }; for (int i = 0; i < 70; i++) o.Step(.1f); /* un jeune éveillé garde sa pose jusqu'à 6 s */ Assert.All(o.Young, y => Assert.Equal("observe", y.Doing));
+    }
     [Fact] public void Des_petits_au_printemps_et_pas_en_hiver() { var s = Site.Of(Season.Spring).Morning(5); Assert.Contains(s.Mammals, m => m.Skin == "faon"); Assert.Contains(s.Mammals, m => m.Skin == "marcassin"); Assert.Contains(s.Mammals, m => m.Skin == "renardeau"); Assert.NotEmpty(s.Birds.Nest!.Chicks); Assert.NotEmpty(s.Birds.Owl!.Young); var w = Site.Of(Season.Winter).Morning(5); Assert.DoesNotContain(w.Mammals, m => m.Skin is "faon" or "renardeau"); Assert.Empty(w.Birds.Nest?.Chicks ?? []); }
 }

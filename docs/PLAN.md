@@ -78,7 +78,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 ## Ensuite
 
 1. Écarts à la photo (voir `ART_BIBLE.md`) : feuillage entre les troncs. Animaux : ailes ouvertes des oiseaux et paupière de la hulotte.
-2. Éthologie : 200 matinées comparées aux fiches.
+2. Éthologie : 200 matinées de 20 min comparées aux fiches le 25 décembre (50 par saison, sans promeneur). Corrigés : jeunes hulottes jamais endormies, épervier bavard, tambourinage trop fréquent en janvier. À vérifier : les aboiements du renard en plein jour l'hiver (19 par heure). À refaire avec un promeneur.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).
 5. Plus tard : lapins et lapereaux, neige qui tombe des branches, buse, pic cendré.

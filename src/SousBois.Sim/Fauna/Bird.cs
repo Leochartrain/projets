@@ -48,7 +48,7 @@ public sealed partial class Bird
     }
     public void Alarm() => Say("alarme", .8f);
     /* cris que son propre enregistrement n'a pas : pris à un oiseau enregistré que personne d'autre ne porte, et seulement là où quelqu'un peut l'entendre */ readonly List<Voice> _also = []; Voice? Has(string call) => Voice is { } v && v.Has(call) ? v : _also.FirstOrDefault(v => v.Has(call)); bool Can(string call) => Has(call) != null || A.Bank.Free(K.Name, call);
-    bool Say(string call, float loud) { var v = Has(call); if (v == null && call is not ("chant" or "tambour") && (!A.F.Walker.Present || Walk < 70) && A.Bank.Lend(K.Name, call) is { } more) _also.Add(v = more); var p = v?.Next(call, R); if (p == null) { if (call != "chant") A.F.Emit(this, K.Name, call, EyeAt, loud * .5f); return false; } _say = p; _sayT = -Lag; A.F.Emit(this, K.Name, call, EyeAt, loud, p); return true; }
+    bool Say(string call, float loud) { if (K == BirdKind.Hawk && call == "cri" && (A.F.Season >= Season.Autumn || R.NextSingle() > .08f)) return false; /* muet loin du nid */ var v = Has(call); if (v == null && call is not ("chant" or "tambour") && (!A.F.Walker.Present || Walk < 70) && A.Bank.Lend(K.Name, call) is { } more) _also.Add(v = more); var p = v?.Next(call, R); if (p == null) { if (call != "chant") A.F.Emit(this, K.Name, call, EyeAt, loud * .5f); return false; } _say = p; _sayT = -Lag; A.F.Emit(this, K.Name, call, EyeAt, loud, p); return true; }
     void StopSong() { if (_say != null) { A.F.Hush(this); _say = null; } }
 
     // ---- vie
