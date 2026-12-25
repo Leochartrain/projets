@@ -10,7 +10,8 @@ L = ["# Ressources tierces", "", "Fichier produit par `tools/credits.py`. Tout l
      "## Textures et objets", "", "Domaine public (CC0 1.0), aucune mention obligatoire.", "",
      "- **Poly Haven**, textures : " + ", ".join(f"[{x}](https://polyhaven.com/a/{x})" for x in utile("TEXTURES")) + ".",
      "- **Poly Haven**, objets : " + ", ".join(f"[{x}](https://polyhaven.com/a/{x})" for x in utile("MODELES")) + ".",
-     "- **ambientCG** : " + ", ".join(f"[{x}](https://ambientcg.com/view?id={x})" for x in utile("AMBIENT")) + ".", "",
+     "- **ambientCG** : " + ", ".join(f"[{x}](https://ambientcg.com/view?id={x})" for x in utile("AMBIENT")) + ".",
+     "- **Wikimedia Commons**, écorce du hêtre : quatre photos d'AnRo0002, CC0 1.0, " + ", ".join(f"[Fagus sylvatica {k}](https://commons.wikimedia.org/wiki/File:20140212Fagus_sylvatica{k}.jpg)" for k in (5, 6, 7, 8)) + ".", "",
      "## Modèles d'animaux", "", "Trouvés dans l'index Objaverse, licence relevée sur la page Sketchfab de chaque auteur. Seule la forme de départ est reprise : proportions, squelette, pelage ou plumage et animations sont refaits par `tools/blender/`.", "",
      "| Dans la forêt | Modèle d'origine | Auteur | Licence |", "|---|---|---|---|"]
 A = json.loads((R / "donnees/animaux/licences.json").read_text(encoding="utf8")); NOM = {"CC Attribution": "CC BY 4.0", "CC0 Public Domain": "CC0 1.0", "CC Attribution-NonCommercial": "CC BY-NC 4.0"}

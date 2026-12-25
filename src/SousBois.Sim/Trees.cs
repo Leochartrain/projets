@@ -21,8 +21,8 @@ public sealed record Habit(float Bole, float Fork, float LowAngle, float TopAngl
 {
     public static readonly Dictionary<Species, Habit> All = new()
     {   //                        fut  fourche bas haut errance montee pend plat  esp.  rameaux empat. ecorce       tronc
-        [Species.Oak] = new(.50f, .72f, 72, 34, 15, .055f, .10f, .55f, .95f, .40f, .75f, .85f, .85f, 1.12f),
-        [Species.Beech] = new(.44f, .90f, 62, 24, 6, .035f, .12f, .20f, .80f, .36f, 1.05f, 1.1f, 1.1f, 1),
+        [Species.Oak] = new(.50f, .72f, 72, 34, 15, .055f, .10f, .55f, .95f, .40f, .75f, 1.02f, 2.05f, 1.12f),
+        [Species.Beech] = new(.44f, .90f, 62, 24, 6, .035f, .12f, .20f, .80f, .36f, 1.05f, 1.23f, 2.46f, 1),
         [Species.Hornbeam] = new(.34f, .84f, 58, 26, 8, .04f, .14f, .25f, .62f, .34f, .9f, 1f, 1f, .9f),
         [Species.Birch] = new(.42f, .97f, 48, 22, 7, -.01f, .42f, .6f, .60f, .34f, .5f, .8f, .8f, .72f),
         [Species.Pine] = new(.62f, .97f, 82, 40, 10, .05f, .05f, .5f, .75f, .36f, .45f, .9f, .9f, .95f),
@@ -237,7 +237,7 @@ public sealed class Tree
             else
             {
                 if (lod >= 1 && n > 4) { int st = (lod == 1 ? 2 : lod == 2 ? 3 : 6) * (b.Order == 1 && !_shaded && Kind != Species.Hazel ? 2 : 1); var q = new List<Vector3>(); var ll = new List<float>(); for (int i = 0; i < n - 1; i += st) { q.Add(pts[i]); ll.Add(l[i]); } q.Add(pts[^1]); ll.Add(l[^1]); pts = q; l = [.. ll]; n = q.Count; }
-                if (lod == 0 && Fork(m, b, sides)) continue; var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) : 0, Thick(b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f))), null, i => new(L[i] * .35f, b.Phase));
+                if (lod == 0 && Fork(m, b, sides)) continue; var L = l; m.Tube(pts, i => b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkW, .5f) * _h.BarkH / _h.BarkW, i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) : 0, Thick(b.R0 + (b.R1 - b.R0) * MathF.Pow(L[i] / len, .8f))), null, i => new(L[i] * .35f, b.Phase));
             }
         }
         return m;
@@ -266,7 +266,7 @@ public sealed class Tree
         }
         at.Add(s1); line.Add(At(s1)); for (int i = 0; i < n; i++) if (l[i] > s1 + .012f && l[i] < len - (b.Dead ? b.R1 * 1.6f + .01f : .001f)) { at.Add(l[i]); line.Add(p[i]); } if (b.Dead) { at.Add(len - b.R1 * 1.3f); line.Add(At(at[^1])); } at.Add(len); line.Add(p[^1]); int last = line.Count - 1; var end = Vector3.Normalize(p[^1] - p[^2]);
         Vector3 On(Vector3 o, float r) => h + o * r + d * Math.Clamp(-r * Vector3.Dot(o, side) / dn, -2.2f * r, 2.2f * r); float Rag(int k) => Noise.Rnd(k * 31 + (int)(b.Phase * 9999), 5);
-        m.Tube(line, i => R(at[i]), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkH, .5f), i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) * MathF.Min(1, i / 4f + (weld == 0 ? 1 : 0)) : 0, Thick(R(at[i]))), (i, a) => Bump(at[i], a), i => new(at[i] * .35f, b.Phase), 0, (i, k, o, q) =>
+        m.Tube(line, i => R(at[i]), sides, MathF.Min(_h.BarkW, .5f), MathF.Min(_h.BarkW, .5f) * _h.BarkH / _h.BarkW, i => new(MathF.Pow(b.Sway0, 2), b.Phase, b.Dead ? Bare(b) * MathF.Min(1, i / 4f + (weld == 0 ? 1 : 0)) : 0, Thick(R(at[i]))), (i, a) => Bump(at[i], a), i => new(at[i] * .35f, b.Phase), 0, (i, k, o, q) =>
         {
             if (i < weld) { float t = ts[i]; var foot = Snap(On(o, wide)); var knee = Snap(On(o, r0)); var arm = line[weld] + o * (R(s1) * Bump(s1, k * MathF.Tau / sides)); return foot * ((1 - t) * (1 - t)) + knee * (2 * t * (1 - t)) + arm * (t * t); }
             if (!b.Dead || i < last - 1) return q; float g = Rag(k); return i == last ? q + end * (b.R1 * (-1.0f + 3.6f * g * g)) - o * (b.R1 * .45f * g) : q + end * (b.R1 * .5f * (Rag(k + 50) - .5f));

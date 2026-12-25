@@ -24,7 +24,8 @@ L'exposition et le contraste se règlent saison par saison dans `game/scripts/Se
 On reste entre les deux : matin humide, brume légère, pas de carte postale.
 
 ## Matières
-- Tronc de hêtre : gris clair, lisse, taches de lichen, coulures sombres. Chêne : crevasses profondes. Pin : orangé en haut.
+- Tronc de hêtre : gris, lisse, yeux et moustaches des anciennes branches, coulures de pluie, voile d'algues vertes. Chêne : crevasses profondes. Pin : orangé en haut.
+- Clarté d'un tronc à l'ombre : à peu près celle du sol à côté (rapport 0,3 à 2,2 sur huit photos, médiane 1,1), et plutôt chaude que verte.
 - Pied des arbres : jamais une coupe nette. Racines, mousse, feuilles amassées, terre humide.
 - Sol : feuilles de l'an passé ternes et brunes, jamais orange vif au printemps.
 - Mousse : vert sourd, seulement où il fait humide et à l'ombre.
@@ -38,9 +39,9 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 ## Méthode
 Douze points de vue fixes, comparés à des photos. On note les trois écarts les plus visibles, on corrige le premier, on recommence.
 
-Écarts connus au 24 décembre au soir :
-1. Gros troncs : taches noires et claires trop contrastées, les mêmes lichens reviennent.
-2. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
-3. Entre les troncs, moins de feuillage que sur les photos.
+Écarts connus au 25 décembre :
+1. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
+2. Entre les troncs, moins de feuillage que sur les photos.
+3. Animaux vus de près : pelage, plumage et œil.
 
-Corrigés depuis la première version : jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.
+Corrigés depuis la première version : gros troncs (vraies écorces cousues par `tools/ecorces.py`), jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.

@@ -76,7 +76,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : taches des gros troncs, feuilles en rubans plats de très près, feuillage entre les troncs.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : feuilles en rubans plats de très près, feuillage entre les troncs, puis rendu des animaux.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).

@@ -50,7 +50,8 @@ def bruit(n=512):
     for x, y in p: dx = np.abs(xx - x); dy = np.abs(yy - y); d = np.minimum(d, np.minimum(dx, n - dx) ** 2 + np.minimum(dy, n - dy) ** 2)
     L.append(np.clip(np.sqrt(d) / 40, 0, 1)); Image.fromarray((np.dstack(L) * 255).astype("u1"), "RGBA").save(OUT / "bruit.png")
 SOLS = dict(litiere=("dry_decay_leaves", dict(sat=.58, gain=1.02)), feuilles=("forest_leaves_02", dict(sat=.62, gain=.80)), humus=("mud_forest", dict(sat=.85, gain=1.35)), mousse=("forrest_ground_01", dict(sat=.80, gain=.80)), sentier=("park_dirt", dict(sat=.55, gain=.80, teinte=(1.04, 1, .93))), boue=("brown_mud_03", dict(gain=.95, teinte=(1.12, 1, .82))), gravier=("river_small_rocks", dict(gain=.85)), neige=("snow_02", dict(gain=1.35, creux=.55)), vieille=("winter_leaves", dict(sat=1.1, gain=1.12, teinte=(1.06, 1, .80), lisse=3)))
-ECORCES = dict(chene=("jolcham_oak_bark_01", {}), hetre=("chinese_hackberry_bark", {}), charme=("Bark005", {}), bouleau=("Bark009", {}), pin=("pine_bark", {}), noisetier=("tree_bark_03", {}), mousse=("Moss002", dict(creux=.45, norme=True)))
+# le chêne et le hêtre viennent de tools/ecorces.py
+ECORCES = dict(charme=("Bark005", {}), bouleau=("Bark009", {}), pin=("pine_bark", {}), noisetier=("tree_bark_03", {}), mousse=("Moss002", dict(creux=.45, norme=True)))
 MASSIFS = "dead_tree_trunk dead_tree_trunk_02 tree_stump_01 tree_stump_02 dry_branches_medium_01 root_cluster_01 root_cluster_02 single_root rock_moss_set_01 rock_moss_set_02 stone_01 bark_debris_01 boulder_01 rock_07 rock_09 pine_roots".split()
 def objet(nom, taille=1024):
     """Textures d'un modele Poly Haven : couleur, puis normale xy + rugosite + occlusion."""

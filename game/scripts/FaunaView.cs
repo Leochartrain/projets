@@ -30,11 +30,11 @@ public sealed class FaunaView
     {
         var m = new MeshData(); const int n = 30, k = 16; for (int j = 0; j <= n; j++)
         {
-            float s = -.10f + (l.Length + .10f) * j / n; var c = l.Axis(s); var d = V3.Normalize(l.Axis(s + .01f) - l.Axis(s - .01f)); var x = V3.Normalize(V3.Cross(V3.UnitY, d)); var y = V3.Cross(d, x); float r = l.Radius(s); for (int i = 0; i <= k; i++) { float a = i * MathF.Tau / k; var o = x * MathF.Cos(a) + y * MathF.Sin(a); float knot = 1 + .10f * (Noise.Fbm(MathF.Cos(a) * 1.3f + s * 5, MathF.Sin(a) * 1.3f + 9, 3, 41) - .5f) * 2, end = j == n ? (Noise.Rnd(i % k, 7) - .35f) * .16f : j == n - 1 ? (Noise.Rnd(i % k, 8) - .5f) * .04f : 0; m.Add(c + o * (r * knot * (j == n ? .55f : 1)) + d * end, o, new(d, 1), new(i / (float)k, s * .9f), new(0, 0, 1, 1)); }
+            float s = -.10f + (l.Length + .10f) * j / n; var c = l.Axis(s); var d = V3.Normalize(l.Axis(s + .01f) - l.Axis(s - .01f)); var x = V3.Normalize(V3.Cross(V3.UnitY, d)); var y = V3.Cross(d, x); float r = l.Radius(s); for (int i = 0; i <= k; i++) { float a = i * MathF.Tau / k; var o = x * MathF.Cos(a) + y * MathF.Sin(a); float knot = 1 + .10f * (Noise.Fbm(MathF.Cos(a) * 1.3f + s * 5, MathF.Sin(a) * 1.3f + 9, 3, 41) - .5f) * 2, end = j == n ? (Noise.Rnd(i % k, 7) - .35f) * .16f : j == n - 1 ? (Noise.Rnd(i % k, 8) - .5f) * .04f : 0; m.Add(c + o * (r * knot * (j == n ? .55f : 1)) + d * end, o, new(d, 1), new(i / (float)k, s * -.45f), new(0, 0, 1, 1)); }
             if (j > 0) for (int i = 0; i < k; i++) { int q = j * (k + 1) + i, o = q - k - 1; m.Tri(o, q, o + 1); m.Tri(o + 1, q, q + 1); }
         }
         int t = m.P.Count; { var c = l.Axis(l.Length - .05f); var d = l.Dir; for (int i = 0; i <= k; i++) m.Add(m.P[n * (k + 1) + i], d, new(0, 1, 0, 1), new(.5f + .1f * i / k, .3f), new(0, 0, 1, 1)); int z = m.Add(c, d, new(0, 1, 0, 1), new(.5f, .5f), new(0, 0, 1, 1)); for (int i = 0; i < k; i++) m.Tri(t + i, z, t + i + 1); }
-        string b = l.Kind == Species.Oak ? "chene" : "hetre"; return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("objet", ("tex_c", Gfx.Tex($"ecorces/{b}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{b}_n.webp")), ("moss_c", Gfx.Tex("ecorces/mousse_c.webp")), ("mossy", .95f), ("hollows", .5f), ("tint", new Vector3(.80f, .78f, .74f)))) };
+        string b = l.Kind == Species.Oak ? "chene" : "hetre"; return new() { Mesh = Gfx.Mesh(m, Gfx.Mat("objet", ("tex_c", Gfx.Tex($"ecorces/{b}_c.webp")), ("tex_n", Gfx.Tex($"ecorces/{b}_n.webp")), ("moss_c", Gfx.Tex("ecorces/mousse_c.webp")), ("mossy", .95f), ("hollows", .5f), ("tint", new Vector3(.84f, .76f, .64f)))) };
     }
 
     /// <summary>Gueule du terrier : un conduit sombre qui s'enfonce dans le talus, bordé de terre fraîche et de racines.</summary>
