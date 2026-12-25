@@ -1,6 +1,6 @@
 """Renard et sanglier (adultes et petits). Chargé par betes.py."""
 import bpy, bmesh, math, numpy as np
-from betes import NOM, lisse, melange, fbm, pelage, srgb, tableau, importer, articulations, famille
+from betes import NOM, lisse, melange, fbm, pelage, srgb, tableau, poser, appliquer, importer, articulations, famille
 
 def morceaux(L, mini):
     """Réunit les objets et ne garde que les morceaux d'au moins `mini` sommets."""
@@ -47,24 +47,37 @@ def renard():
         dict(nom="renardeau", spec=jeune, echelle=.60, peindre=lambda P, N, W: peindre_renard(P, N, W, True), poil=lambda V, w: poil(V, w) * .75, ras=ras, oeil=dict(oe, r=.0078, iris=(.20, .17, .12), fente=(.42, .60)))], None, flux_tete=(0, -1, .1))
 
 # ------------------------------------------------------------------ sanglier : laie et marcassins (modèle de Polynudj, CC BY)
+def disque(y, z):
+    """Distance au plan du groin, positive devant : le disque est penché, le bord du haut avance."""
+    return (y - 1.21) * .775 - (z - .408) * .63
+def gueule(o, V):
+    """Le modèle a la gueule ouverte et des défenses : on les efface, et la mâchoire se resserre pour rentrer sous le museau une fois fermée."""
+    x, y, z = V.T.copy(); bas = (y > .955) & (y < 1.08) & (z < .395 - .64 * (y - .985)); dent = bas & (y > 1.008) & (z > .330 - 1.4 * (y - 1.01)) & (np.abs(x) > .035); vois = [[] for _ in V]
+    for e in o.data.edges: a, b = e.vertices; vois[a].append(b); vois[b].append(a)
+    print("  defenses", int(dent.sum()), "machoire", int(bas.sum())); V = V.copy()
+    for _ in range(200):
+        for i in np.where(dent)[0]: V[i] = V[vois[i]].mean(0)
+    V[bas, 0] *= 1 - .52 * lisse(.955, 1.02, V[bas, 1]); return V
 def peindre_sanglier(P, N, W, petit=False):
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; tete, jambe, oreille = W[:, 0], W[:, 1], W[:, 2]; n = fbm(P * 8, 4, 3); q = fbm(P * 40, 3, 7); h = z + (n - .5) * .06; T = lisse(.45, .8, tete + W[:, 4]); bas = lisse(.26, .14, z)
     if not petit:
         C = np.tile(np.array((.052, .040, .031)), (len(P), 1)); C = melange(C, (.092, .070, .050), lisse(.60, .42, h) * .55 * (.5 + n)); C = melange(C, (.026, .021, .018), lisse(.62, .74, h) * .85); C = melange(C, (.115, .092, .070), T * lisse(.60, .42, z) * .55); C = melange(C, (.030, .024, .021), bas * .85); C = melange(C, (.026, .020, .018), oreille * .75)
         grizzle = lisse(.58, .80, fbm(P * np.array([420, 60, 300]), 2, 21)); C = melange(C, (.24, .195, .145), grizzle * .30 * (1 - bas) * (1 - oreille))
     else:   # livrée : bandes crème le long du corps, rompues à l'épaule et à la cuisse
-        C = np.tile(np.array((.135, .078, .043)), (len(P), 1)); ang = np.degrees(np.arctan2(z - .47, x)) + (fbm(P * 6, 3, 31) - .5) * 14; larg = np.zeros(len(P))
+        C = np.tile(np.array((.175, .112, .066)), (len(P), 1)); ang = np.degrees(np.arctan2(z - .47, x)) + (fbm(P * 6, 3, 31) - .5) * 14; larg = np.zeros(len(P))
         for a, e in ((76, 6.0), (50, 6.5), (24, 6.8), (-3, 6.2), (-28, 5.0)): larg = np.maximum(larg, lisse(e, e * .45, np.abs(ang - a) + (q - .5) * 5))
-        corps = (1 - jambe * lisse(.40, .30, z)) * (1 - T) * lisse(-.12, -.02, y + .11) * lisse(.90, .78, y) * lisse(.27, .33, z); coupe = lisse(.30, .46, fbm(P * np.array([4, 11, 4]), 3, 41) + .16 * np.cos((y - .33) * 6)); C = melange(C, (.40, .295, .175), larg * corps * coupe); sombre = np.maximum(lisse(5, 2, np.abs(ang - 63)), lisse(5, 2, np.abs(ang - 37))) * corps; C = melange(C, (.045, .028, .019), np.maximum(sombre * .75, lisse(84, 88, ang) * (1 - T))); C = melange(C, (.30, .185, .10), bas * .6); C = melange(C, (.19, .115, .065), T * .6); C = melange(C, (.12, .07, .04), oreille * .6)
-    groin = lisse(1.186, 1.200, y); C = melange(C, (.075, .050, .044) if not petit else (.16, .085, .070), groin); sabot = lisse(.055, .045, z); C = melange(C, (.020, .016, .014), sabot); m = pelage(P, N, W, 210 if not petit else 300); fin = fbm(P * 600, 2, 11); C = C * (.55 + .72 * m + .20 * fin)[:, None] * (.80 + .4 * n)[:, None]; ras = np.maximum(groin, sabot)
+        corps = (1 - jambe * lisse(.40, .30, z)) * (1 - T) * lisse(-.12, -.02, y + .11) * lisse(.90, .78, y) * lisse(.27, .33, z); coupe = lisse(.30, .46, fbm(P * np.array([4, 11, 4]), 3, 41) + .16 * np.cos((y - .33) * 6)); C = melange(C, (.43, .335, .225), larg * corps * coupe); sombre = np.maximum(lisse(5, 2, np.abs(ang - 63)), lisse(5, 2, np.abs(ang - 37))) * corps; C = melange(C, (.070, .044, .029), np.maximum(sombre * .60, lisse(84, 88, ang) * (1 - T))); C = melange(C, (.30, .185, .10), bas * .6); C = melange(C, (.225, .155, .095), T * .65); C = melange(C, (.34, .27, .185), T * lisse(.50, .40, z) * lisse(1.12, 1.0, y) * .55); C = melange(C, (.10, .066, .042), T * lisse(.052, .030, np.hypot(y - .945, z - .575)) * .6); C = melange(C, (.12, .07, .04), oreille * .6)
+    levre = lisse(.955, .985, y) * lisse(1.09, 1.075, y) * lisse(.0, -.02, z - (.40 - .64 * (y - .985))); C = melange(C, (.034, .026, .021) if not petit else (.135, .088, .052), levre * .9)
+    d = disque(y, z); groin = lisse(-.020, -.008, d + (q - .5) * .006) * (z < .45) * (y > 1.08); C = melange(C, (.060, .042, .038) if not petit else (.13, .075, .064), groin); narine = lisse(1.25, .70, np.hypot((x - .036) / .0125, (z - .366) / .0165)) * lisse(-.03, -.018, d) * (y > 1.1); C = melange(C, (.006, .004, .004), narine)
+    dedans = (y > .985) * (y < 1.13) * lisse(.0, -.012, z - (.408 - .64 * (y - .985))) * lisse(.012, .024, z - (.316 - 1.4 * (y - 1.01))); C = melange(C, (.018, .011, .010), dedans * .9); sabot = lisse(.055, .045, z); C = melange(C, (.020, .016, .014), sabot); m = pelage(P, N, W, 210 if not petit else 300); fin = fbm(P * 600, 2, 11); C = C * (.55 + .72 * m + .20 * fin)[:, None] * (.80 + .4 * n)[:, None]; ras = np.maximum(groin, sabot)
     return np.concatenate([srgb(C), np.where(ras > .5, 0, m * .8 + fin * .2)[:, None]], 1)
 def sanglier():
-    o = morceaux(importer("sanglier"), 900); s = .295; f = lambda p: np.stack([-np.asarray(p, float)[..., 0] * s, -np.asarray(p, float)[..., 1] * s, (np.asarray(p, float)[..., 2] + 1.35) * s], -1); V = f(tableau(o)); g = lambda p: f(p) * (-1, 1, 1)
+    o = morceaux(importer("sanglier"), 900); s = .295; f = lambda p: np.stack([-np.asarray(p, float)[..., 0] * s, -np.asarray(p, float)[..., 1] * s, (np.asarray(p, float)[..., 2] + 1.35) * s], -1); poser(o, gueule(o, f(tableau(o)))); appliquer(o, "SUBSURF", levels=1); V = tableau(o); g = lambda p: f(p) * (-1, 1, 1)
     J = articulations(dict(bassin=(0, -.15, .55), rein=(0, -.9, .6), poitrail=(0, -1.75, .5), cou1=(0, -2.25, .55), cou2=(0, -2.55, .6), tete=(0, -2.85, .65), machoire=(0, -3.05, .15), oreilleG=(.30, -2.68, .92), queue1=(0, .3, .38), queue2=(0, .45, .12), queue3=(0, .47, -.2), A_epaule=(.34, -1.7, .85), A_bras=(.5, -2.12, .12), A_avant=(.58, -1.76, -.2), A_canon=(.6, -1.93, -.68), A_pied=(.6, -2.2, -1.06), P_hanche=(.3, -.05, .5), P_cuisse=(.48, -.1, .22), P_jambe=(.58, -.55, -.12), P_canon=(.6, .08, -.52), P_pied=(.6, -.36, -1.03)), g)
     B = articulations(dict(tete=(0, -4.1, -.03), machoire=(0, -3.55, -.42), oreilleG=(.5, -2.65, 1.33), queue3=(0, .47, -.52), A_pied=(.6, -2.56, -1.33), P_pied=(.6, -.8, -1.33)), g)
     def poil(V, w): t = w[:, NOM["tete"]] + w[:, NOM["machoire"]]; return .030 * (1 + .8 * lisse(.62, .74, V[:, 2]) * (1 - t)) * (1 - .55 * t) * (1 - .6 * lisse(.34, .16, V[:, 2]))
-    ras = lambda V, w: (V[:, 2] < .05) | (V[:, 1] > 1.192); oe = dict(c=(.105, .945, .575), dehors=(.85, .48, .15), r=.0135, iris=(.05, .028, .015), fente=(.7, .7), enfonce=.62)
+    ras = lambda V, w: (V[:, 2] < .05) | ((disque(V[:, 1], V[:, 2]) > -.014) & (V[:, 1] > 1.08) & (V[:, 2] < .45)); oe = dict(c=(.105, .945, .575), dehors=(.85, .48, .15), r=.0135, iris=(.05, .028, .015), fente=(.7, .7), enfonce=.62)
     debout = dict(machoire=27, AG_canon=-30, AD_canon=-30, AG_pied=16, AD_pied=16, PG_canon=-24, PD_canon=-24, PG_pied=12, PD_pied=12); jeune = dict(tete=(.86, 1.12), machoire=(.86, 1.05), oreille=(.95, 1.0), cou1=(.8, .74), cou2=(.8, .82), poitrail=(.86, .76), rein=(.84, .78), bassin=(.84, .84), queue1=(.9, .7), queue2=(.9, .6), queue3=(.8, .6)); jeune.update({p + k: v for p in ("AG", "AD", "PG", "PD") for k, v in (("_epaule", (.9, .8)), ("_hanche", (.9, .85)), ("_bras", (.95, .8)), ("_cuisse", (.95, .8)), ("_avant", (1.05, .78)), ("_jambe", (1.05, .78)), ("_canon", (1.0, .80)), ("_pied", (.7, .85)))}); laie = {p + "_pied": (.66, .92) for p in ("AG", "AD", "PG", "PD")}; laie.update({p + k: (1.06, .82) for p in ("AG", "AD", "PG", "PD") for k in ("_canon", "_avant", "_jambe")}); laie["queue"] = (.85, .7)
     famille("sanglier", o, V, J, B, [
         dict(nom="laie", spec=laie, tourne=debout, peindre=lambda P, N, W: peindre_sanglier(P, N, W), poil=poil, ras=ras, oeil=oe),
-        dict(nom="marcassin", spec=jeune, tourne=debout, echelle=.36, peindre=lambda P, N, W: peindre_sanglier(P, N, W, True), poil=lambda V, w: poil(V, w) * .55, ras=ras, oeil=dict(oe, r=.0064))], None, niveaux=(9000, 2800, 800), flux_tete=(0, -1, .1))
+        dict(nom="marcassin", spec=jeune, tourne=debout, echelle=.36, peindre=lambda P, N, W: peindre_sanglier(P, N, W, True), poil=lambda V, w: poil(V, w) * .55, ras=ras, oeil=dict(oe, r=.0064))], None, niveaux=(13000, 2800, 800), flux_tete=(0, -1, .1))

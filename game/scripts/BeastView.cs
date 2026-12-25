@@ -7,12 +7,11 @@ namespace SousBois;
 public sealed class BeastSkin
 {
     static readonly Dictionary<string, BeastSkin> All = []; public readonly BeastModel Model; public readonly ArrayMesh[] Mesh; public readonly Skin Skin = new(); public readonly ShaderMaterial[] Mat; static ImageTexture? _lock, _coatLock; /* longs poils de la queue et des oreilles, pour les écureuils */ public readonly ArrayMesh? Plume; public readonly ArrayMesh Coat; public readonly ShaderMaterial CoatMat;
-    const float FurMax = .06f;
     public static BeastSkin Get(string n) => All.TryGetValue(n, out var s) ? s : All[n] = new(n);
     BeastSkin(string n)
     {
         Model = Grove.Beast(n); for (int i = 0; i < Bone.Count; i++) Skin.AddBind(i, new Transform3D(Basis.Identity, -Model.Joint[i].G())); Mat = new ShaderMaterial[Model.Levels.Length]; Mesh = new ArrayMesh[Mat.Length];
-        for (int k = 0; k < Mat.Length; k++) { var t = Gfx.Tex($"betes/{n}_{Math.Min(k, 2)}.png"); Mat[k] = Gfx.Mat("bete", ("tex_c", t), ("fur_max", FurMax)); Mesh[k] = Build(Model.Levels[k], Mat[k]); }
+        for (int k = 0; k < Mat.Length; k++) { var t = Gfx.Tex($"betes/{n}_{Math.Min(k, 2)}.png"); Mat[k] = Gfx.Mat("bete", ("tex_c", t), ("lids", Lids(n).Shape), ("lid_c", Lids(n).Skin), ("iris_c", Iris(n).C), ("slit", Iris(n).Slit)); Mesh[k] = Build(Model.Levels[k], Mat[k]); }
         if (n.StartsWith("ecureuil")) Plume = Locks(n);
         CoatMat = Gfx.Mat("bete_toison", ("tex_c", Gfx.Tex($"betes/{n}_0.png")), ("tex_hair", _coatLock ??= Lock(62, 1.15f)), ("bristle", n switch { "laie" => .55f, "marcassin" => .40f, "cerf" => .45f, _ => .28f }), ("sheen", n switch { "laie" => .55f, "marcassin" => .30f, _ => .8f })); Coat = Tufts(Model, CoatMat, n);
     }
@@ -66,9 +65,17 @@ public sealed class BeastSkin
         var a0 = new Godot.Collections.Array(); a0.Resize((int)Godot.Mesh.ArrayType.Max); a0[(int)Godot.Mesh.ArrayType.Vertex] = P.ToArray(); a0[(int)Godot.Mesh.ArrayType.Normal] = N.ToArray(); a0[(int)Godot.Mesh.ArrayType.TexUV] = U.ToArray(); a0[(int)Godot.Mesh.ArrayType.Color] = C.ToArray(); a0[(int)Godot.Mesh.ArrayType.Bones] = B.ToArray(); a0[(int)Godot.Mesh.ArrayType.Weights] = W.ToArray(); a0[(int)Godot.Mesh.ArrayType.Index] = I.ToArray();
         var (root, tip) = cold ? (new Vector3(.060f, .026f, .015f), new Vector3(.175f, .064f, .030f)) : kit ? (new(.130f, .050f, .026f), new(.280f, .112f, .050f)) : (new Vector3(.125f, .044f, .020f), new Vector3(.300f, .112f, .048f)); var m = new ArrayMesh(); Gfx.Surface(m, a0); m.SurfaceSetMaterial(0, Gfx.Mat("bete_panache", ("tex_hair", _lock ??= Lock()), ("root_c", root), ("tip_c", tip))); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
     }
+    /// <summary>Paupières : demi-largeur, haut, bas (en rayons d'œil), pente vers le museau, et couleur de la peau autour.</summary>
+    static (Vector4 Shape, Vector3 Skin) Lids(string n) => n switch
+    {
+        "renarde" => (new(.92f, .50f, .40f, .42f), new(.20f, .080f, .028f)), "renardeau" => (new(.92f, .60f, .52f, .25f), new(.09f, .055f, .035f)), "laie" => (new(.90f, .52f, .42f, .22f), new(.030f, .024f, .019f)), "marcassin" => (new(.90f, .60f, .50f, .15f), new(.085f, .050f, .030f)),
+        _ when n.StartsWith("ecureuil") => (new(.94f, .76f, .70f, .12f), new(.30f, .20f, .13f)), _ => (new(.92f, .64f, .48f, .20f), new(.060f, .040f, .028f))
+    };
+    /// <summary>Couleur de l'iris et demi-axes de la pupille : fendue debout chez le renard, couchée chez les cervidés, ronde et noyée de noir ailleurs.</summary>
+    static (Vector3 C, Vector2 Slit) Iris(string n) => n switch { "renarde" => (new(.36f, .185f, .035f), new(.17f, .56f)), "renardeau" => (new(.17f, .15f, .12f), new(.36f, .56f)), "laie" or "marcassin" => (new(.045f, .025f, .013f), new(.55f, .55f)), _ when n.StartsWith("ecureuil") => (new(.020f, .011f, .007f), new(.7f, .7f)), _ => (new(.040f, .021f, .011f), new(.72f, .40f)) };
     static ArrayMesh Build(BeastModel.Level l, ShaderMaterial mat)
     {
-        int n = l.P.Length; var T = new float[n * 4]; var C = new Color[n]; for (int i = 0; i < n; i++) { var f = l.Flow[i]; T[i * 4] = f.X; T[i * 4 + 1] = f.Y; T[i * 4 + 2] = f.Z; T[i * 4 + 3] = 1; C[i] = new(l.Gloss[i], 0, MathF.Min(1, f.W / FurMax)); }
+        int n = l.P.Length; var T = new float[n * 4]; var C = new Color[n]; for (int i = 0; i < n; i++) { var f = l.Flow[i]; T[i * 4] = f.X; T[i * 4 + 1] = f.Y; T[i * 4 + 2] = f.Z; T[i * 4 + 3] = 1; C[i] = new(l.Gloss[i], l.P[i].X > 0 ? 1 : 0, MathF.Min(1, f.W / .06f)); }
         var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = l.P.Select(p => p.G()).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = l.N.Select(p => p.G()).ToArray(); a[(int)Godot.Mesh.ArrayType.Tangent] = T; a[(int)Godot.Mesh.ArrayType.TexUV] = l.U.Select(u => new Vector2(u.X, u.Y)).ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = C; a[(int)Godot.Mesh.ArrayType.Bones] = l.B; a[(int)Godot.Mesh.ArrayType.Weights] = l.W; a[(int)Godot.Mesh.ArrayType.Index] = l.I; var m = new ArrayMesh(); Gfx.Surface(m, a); m.SurfaceSetMaterial(0, mat); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
     }
 }

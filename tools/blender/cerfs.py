@@ -3,14 +3,14 @@ Même sculpture de base que le chevreuil (Huargenn, CC BY), autres proportions :
 Bois construits d'après l'anatomie de l'espèce : meule perlée, merrain, andouiller d'œil, surandouiller, chevillure, empaumure."""
 import math, numpy as np
 from mathutils import Vector
-from betes import NOM, lisse, melange, fbm, pelage, srgb, tableau, cerf, forme, famille
+from betes import NOM, lisse, melange, fbm, pelage, srgb, tableau, cerf, forme, famille, MUSEAU
 
 CERF = dict(dos=(.092, .056, .034), flanc=(.170, .108, .064), ventre=(.070, .046, .032), cou=(.074, .044, .027), crin=(.150, .088, .048), patte=(.105, .068, .045), cimier=(.52, .345, .165), face=(.128, .084, .055), front=(.066, .043, .030), gorge=(.105, .068, .045))
 BICHE = dict(dos=(.128, .080, .049), flanc=(.222, .142, .086), ventre=(.36, .285, .20), cou=(.178, .116, .075), crin=(.178, .116, .075), patte=(.150, .098, .062), cimier=(.56, .39, .20), face=(.178, .122, .083), front=(.112, .073, .050), gorge=(.30, .235, .165))
 
 def peindre(P, N, W, pal, male, petit=False):
     """P, N : position et normale au repos, chez l'adulte de base. W : tête, jambe, oreilles, cou, mâchoire."""
-    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; tete, jambe, oreille, cou = W[:, 0], W[:, 1], W[:, 2], W[:, 3]; n = fbm(P * 7, 4, 3); q = fbm(P * 30, 3, 7); C = np.tile(np.array(pal["flanc"]), (len(P), 1))
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; y = np.where((y > .515) & (z > .72), .515 + (y - .515) / MUSEAU, y); tete, jambe, oreille, cou = W[:, 0], W[:, 1], W[:, 2], W[:, 3]; n = fbm(P * 7, 4, 3); q = fbm(P * 30, 3, 7); C = np.tile(np.array(pal["flanc"]), (len(P), 1))
     h = z + (n - .5) * .07; C = melange(C, pal["dos"], lisse(.57, .73, h) * lisse(-.35, .55, N[:, 2])); C = melange(C, np.array(pal["flanc"]) * 1.22, lisse(.60, .50, h) * lisse(.40, .47, h) * (1 - jambe) * .5)
     C = melange(C, pal["ventre"], lisse(.50, .40, h) * lisse(.25, -.55, N[:, 2]) * (1 - jambe)); C = melange(C, pal["cou"], cou * .92)
     if male:   # crinière de rut : mèches rousses et sombres, jusqu'au poitrail ; bas du corps noirci par la souille
@@ -22,7 +22,7 @@ def peindre(P, N, W, pal, male, petit=False):
     # tête : chanfrein brun gris, front sombre, tour de l'œil et lèvres plus clairs, truffe noire
     T = lisse(.45, .8, tete + W[:, 4] * .9); C = melange(C, pal["face"], T); haut = z - (.905 + (y - .52) * -.12); C = melange(C, pal["front"], T * lisse(.03, .07, haut) * lisse(.60, .47, y) * .85); C = melange(C, np.array(pal["front"]) * .85, T * lisse(.012, .04, haut) * lisse(.030, .010, x) * lisse(.50, .60, y) * .6)
     C = melange(C, np.array(pal["gorge"]) * 1.2, T * lisse(.0, -.035, haut + .008) * lisse(.62, .44, y) * .5); tour = np.sqrt(((y - .521) / .030) ** 2 + ((z - .948) / .021) ** 2); C = melange(C, np.array(pal["face"]) * 1.9, T * lisse(1.5, 1.0, tour) * .55); larmier = np.exp(-((z - .930 + (y - .535) * .55) / .0045) ** 2) * lisse(.528, .540, y) * lisse(.572, .556, y); C = melange(C, (.018, .013, .011), T * larmier * .45)
-    nez = np.maximum(lisse(.606, .614, y + (q - .5) * .004) * lisse(-.016, -.009, haut) * lisse(.028, .021, x), lisse(.600, .610, y) * lisse(.0035, .0015, np.abs(haut + .021)) * .8); C = melange(C, (.36, .30, .24), T * lisse(.578, .604, y) * lisse(-.008, -.024, haut) * .75); C = melange(C, np.array(pal["front"]) * .6, T * lisse(.560, .600, y) * lisse(-.012, .0, haut) * .7); C = melange(C, (.012, .010, .010), nez * T)
+    nez = np.maximum(lisse(.604, .611, y + (q - .5) * .004) * lisse(-.014, -.008, haut) * lisse(.0225, .017, x), lisse(.600, .610, y) * lisse(.0035, .0015, np.abs(haut + .021)) * .8); C = melange(C, (.36, .30, .24), T * lisse(.578, .604, y) * lisse(-.008, -.024, haut) * .75); C = melange(C, np.array(pal["front"]) * .6, T * lisse(.560, .600, y) * lisse(-.012, .0, haut) * .7); C = melange(C, (.016, .014, .013), nez * T); C = melange(C, (.003, .002, .002), T * lisse(1.2, .7, np.hypot((x - .0105 - .25 * np.maximum(haut, 0)) / .0036, (haut - .001) / .0052)) * lisse(.603, .609, y))
     C = melange(C, pal["gorge"], lisse(.11, .0, np.sqrt((x / .8) ** 2 + ((y - .475) * 1.3) ** 2 + (z - .80) ** 2)) * lisse(.1, .8, N[:, 1]) * cou * .7)
     dedans = oreille * lisse(-.05, .45, N[:, 1]); C = melange(C, np.array(pal["dos"]) * 1.15, oreille); C = melange(C, (.40, .33, .25), dedans * (.45 + .45 * q))
     if petit:   # six semaines : robe rousse, rangées de taches crème, bourre claire dessous

@@ -15,9 +15,9 @@ public sealed class FaunaView
     /// <summary>Robes de saison : roux vif du chevreuil l'été, gris-brun l'hiver ; renard et sanglier plus sombres et plus fournis l'hiver.</summary>
     static IEnumerable<(string, Vector4)> Coats(Season s)
     {
-        foreach (var n in new[] { "chevrette", "brocard" }) yield return (n, s switch { Season.Spring => new(.62f, .60f, .59f, .10f), Season.Summer => new(.74f, .64f, .56f, 0), Season.Autumn => new(.52f, .53f, .56f, .55f), _ => new(.47f, .49f, .53f, .80f) }); if (s is Season.Spring or Season.Summer) yield return ("faon", new(.72f, .70f, .68f, 0));
+        foreach (var n in new[] { "chevrette", "brocard" }) yield return (n, s switch { Season.Spring => new(.62f, .60f, .59f, .10f), Season.Summer => new(.74f, .64f, .56f, 0), Season.Autumn => new(.60f, .59f, .58f, .50f), _ => new(.86f, .80f, .73f, .68f) }); if (s is Season.Spring or Season.Summer) yield return ("faon", new(.72f, .70f, .68f, 0));
         if (s != Season.Spring) yield return ("biche", s switch { Season.Summer => new(1.22f, .94f, .72f, 0), Season.Autumn => new(1, 1, 1, 0), _ => new(.86f, .87f, .90f, .20f) }); if (s == Season.Autumn) yield return ("cerf", new(1, 1, 1, 0));
-        foreach (var (n, k) in new[] { ("renarde", .82f), ("laie", .60f) }) yield return (n, s switch { Season.Winter => new(.92f * k, .92f * k, .94f * k, .10f), Season.Autumn => new(.96f * k, .95f * k, .94f * k, .05f), _ => new(k, k, k, 0) }); if (s is Season.Spring or Season.Summer) yield return ("marcassin", new(.74f, .68f, .64f, 0));
+        foreach (var (n, k) in new[] { ("renarde", .82f), ("laie", .60f) }) yield return (n, s switch { Season.Winter => new(.92f * k, .92f * k, .94f * k, .10f), Season.Autumn => new(.96f * k, .95f * k, .94f * k, .05f), _ => new(k, k, k, 0) }); if (s is Season.Spring or Season.Summer) yield return ("marcassin", new(.84f, .81f, .78f, 0));
     }
     public void Step(float dt, Walker? w, float still)
     {
