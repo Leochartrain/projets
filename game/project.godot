@@ -81,6 +81,10 @@ g_cam={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+g_zoom={
+"type": "float",
+"value": 1.0
+}
 g_wind={
 "type": "vec4",
 "value": Vector4(1, 0, 0.3, 0)

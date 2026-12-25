@@ -8,7 +8,7 @@ global uniform sampler2D g_map_b : filter_linear_mipmap, repeat_disable;  // ch�
 global uniform sampler2D g_map_c : filter_linear_mipmap, repeat_disable;  // jacinthes, verdure basse, ronces et fougères
 global uniform vec3 g_to_sun; global uniform vec3 g_sun_x; global uniform vec3 g_sun_y;
 global uniform vec3 g_sun; global uniform vec3 g_sky; global uniform vec3 g_canopy; global uniform vec3 g_floor;
-global uniform vec3 g_cam;
+global uniform vec3 g_cam; global uniform float g_zoom; /* racine du grossissement : les niveaux de détail se rapprochent d'autant */
 global uniform vec4 g_wind;    // direction xz, force, temps
 global uniform vec4 g_season;  // feuillage déployé, automne, neige, humidité
 global uniform vec4 g_fog;     // teinte à l'ombre, densité

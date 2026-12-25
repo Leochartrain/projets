@@ -7,9 +7,9 @@ TEXTURES = """dry_decay_leaves forest_leaves_02 forest_leaves_04 leaves_forest_g
 mud_forest forrest_ground_01 stony_dirt_path forest_ground_04 brown_mud_03 park_dirt snow_02 river_small_rocks moss_wood
 mossy_rock pine_bark jolcham_oak_bark_01 chinese_hackberry_bark tree_bark_03 japanese_zelkova_bark sakura_bark bark_willow_02
 roots leafy_grass""".split()
-MODELES = """celandine_01 moss_01 nettle_plant periwinkle_plant dry_branches_medium_01 dead_tree_trunk dead_tree_trunk_02
+MODELES = """celandine_01 moss_01 nettle_plant dry_branches_medium_01 dead_tree_trunk dead_tree_trunk_02
 tree_stump_01 tree_stump_02 root_cluster_01 root_cluster_02 pine_roots single_root rock_moss_set_01 rock_moss_set_02 stone_01
-rock_07 rock_09 boulder_01 bark_debris_01 grass_medium_01 grass_medium_02 shrub_sorrel_01 weed_plant_02 street_rat dandelion_01
+rock_07 rock_09 boulder_01 bark_debris_01 grass_medium_01 grass_medium_02 weed_plant_02 street_rat dandelion_01
 pine_sapling_small fern_02""".split()
 AMBIENT = """LeafSet014 LeafSet016 LeafSet012 LeafSet011 LeafSet017 LeafSet029 LeafSet024 LeafSet009 LeafSet019 LeafSet022
 LeafSet018 LeafSet015 LeafSet030 LeafSet005 LeafSet023 LeafSet026 LeafSet006 LeafSet007 Bark001 Bark005 Bark007 Bark008 Bark009

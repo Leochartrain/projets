@@ -12,7 +12,7 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_cov = cover(v_w, loin(distance(v_w, g_cam)));
 }
 void fragment() {
-	vec3 alb = v_c.rgb; float t = 0.0; ROUGHNESS = 0.85; if (v_c.a < 0.5) { vec2 uv = FRONT_FACING ? UV : v_u2; vec4 c = texture(wings, uv); ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = uv * vec2(textureSize(wings, 0)); alb = c.rgb * 0.92; t = thin; ROUGHNESS = 0.7; }
+	vec3 alb = v_c.rgb; float t = 0.0; ROUGHNESS = 0.85; if (v_c.a < 0.5) { vec2 uv = FRONT_FACING ? v_u2 : UV; vec4 c = texture(wings, uv); ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = uv * vec2(textureSize(wings, 0)); alb = c.rgb * 0.92; t = thin; ROUGHNESS = 0.7; }
 	else { ALPHA = 1.0; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV; }
 	ALBEDO = alb; SPECULAR = 0.25; vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); IRRADIANCE = vec4(ambient(wn, v_cov.g) + ambient(-wn, v_cov.g) * t * 0.7, 1.0); RADIANCE = vec4(ambient(vec3(0.0, 1.0, 0.0), v_cov.g) * 0.3, 1.0);
 	v_sun = sunlight(v_w, v_cov.r, distance(v_w, g_cam)); v_ao = 1.0; v_t = vec3(t); MIST(v_w, v_cov.g);

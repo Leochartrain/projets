@@ -9,6 +9,8 @@ public sealed class MeshData
     public int Add(Vector3 p, Vector3 n, Vector4 t, Vector2 u, Vector4 c, Vector2 u2 = default) { P.Add(p); N.Add(n); T.Add(t); U.Add(u); C.Add(c); U2.Add(u2); return P.Count - 1; }
     public void Tri(int a, int b, int c) { I.Add(a); I.Add(b); I.Add(c); }
     public int Triangles => I.Count / 3;
+    /// <summary>Tourne chaque triangle du côté de ses normales. Godot affiche dans le sens horaire et retourne la normale des faces vues de dos : un triangle à l'envers serait éclairé par l'intérieur.</summary>
+    public MeshData Face() { for (int t = 0; t < I.Count; t += 3) { int a = I[t], b = I[t + 1], c = I[t + 2]; if (Vector3.Dot(Vector3.Cross(P[c] - P[a], P[b] - P[a]), N[a] + N[b] + N[c]) < 0) (I[t + 1], I[t + 2]) = (c, b); } return this; }
 
     /// <summary>Tube le long d'une ligne. shape : rayon selon l'anneau et l'angle ; bend : place définitive d'un sommet (anneau, rang, rayon unitaire, place prévue).</summary>
     public void Tube(IReadOnlyList<Vector3> pts, Func<int, float> radius, int sides, float texW, float texH, Func<int, Vector4> color, Func<int, float, float>? shape = null, Func<int, Vector2>? uv2 = null, float v0 = 0, Func<int, int, Vector3, Vector3, Vector3>? bend = null)

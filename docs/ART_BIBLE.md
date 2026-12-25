@@ -28,6 +28,8 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 - Clarté d'un tronc à l'ombre : à peu près celle du sol à côté (rapport 0,3 à 2,2 sur huit photos, médiane 1,1), et plutôt chaude que verte.
 - Pied des arbres : jamais une coupe nette. Racines, mousse, feuilles amassées, terre humide.
 - Sol : feuilles de l'an passé ternes et brunes, jamais orange vif au printemps.
+- Fleurs du sol : mesurées sur des photos de près. Clochette de jacinthe : bleu sur vert entre 1,5 et 2,1 ; en tapis, 1,3 à 1,6. Le rendu pâlit les violets : la teinte de base est donc plus saturée.
+- Chaque chose en son temps : fleurs au printemps, baies de muguet vertes en juillet et rouges en octobre, champignons en automne, brins secs l'hiver avec un filet de neige là où ils sont couchés.
 - Mousse : vert sourd, seulement où il fait humide et à l'ombre.
 
 ## Animaux
@@ -40,8 +42,8 @@ On reste entre les deux : matin humide, brume légère, pas de carte postale.
 Douze points de vue fixes, comparés à des photos. On note les trois écarts les plus visibles, on corrige le premier, on recommence.
 
 Écarts connus au 25 décembre :
-1. Feuilles de jacinthes et de laîches en rubans plats à moins de 50 cm.
+1. Animaux vus de près : pelage, plumage et œil.
 2. Entre les troncs, moins de feuillage que sur les photos.
-3. Animaux vus de près : pelage, plumage et œil.
+3. Trame tissée dans la pénombre des ombres, visible sur les feuilles mortes le nez au sol.
 
-Corrigés depuis la première version : gros troncs (vraies écorces cousues par `tools/ecorces.py`), jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.
+Corrigés depuis la première version : fleurs du sol vues à portée de main (nervures, rosée, corolles à six pièces), tiges éclairées par l'intérieur, gros troncs (vraies écorces cousues par `tools/ecorces.py`), jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres.

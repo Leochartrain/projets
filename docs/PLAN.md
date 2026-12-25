@@ -10,8 +10,8 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 |---|---|
 | 0. Reconnaissance | Faite. Lieu choisi par moi : à valider |
 | 1. Fondations | Faites : relief IGN, arbres, mesures, essai de charge |
-| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, moins bien le nez sur les feuilles de jacinthes |
-| 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 61 images/s de moyenne, 45 pour les 1 % les plus lentes (objectif : 60 et 40) |
+| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, et les fleurs du sol se regardent à portée de main. Les animaux vus de près sont le point faible |
+| 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 58 à 59 images/s de moyenne, 44 à 45 pour les 1 % les plus lentes, carte graphique à 77 °C (objectif : 60 et 40) |
 | 4. Atmosphère et son | 99 voix réelles de 25 espèces présentes dans la forêt. Vent, eau et pas provisoires (calculés) |
 | 5. Faune visible | **Toutes les espèces du brief y sont**, plus quelques autres (liste ci-dessous) |
 | 6. Finition | Menu, réglages, quatre saisons qui changent sur place, sans écran noir. Reste l'exécutable Windows |
@@ -21,7 +21,7 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 - **Toute l'année** : 22 espèces d'oiseaux et la chouette hulotte, chevrette et brocard, laie, renarde.
 - **Printemps** : faon tapi, marcassins, renardeaux, nid de merle et ses quatre oisillons, jeunes hulottes, pics noirs à leur loge, sept jeunes orites en rang, écureuil et ses trois petits, papillons, bourdons, trente toiles perlées de rosée, une fourmilière (près de 1 400 ouvrières dehors).
 - **Été** : faon qui suit sa mère, biche et son petit tacheté, marcassins plus grands.
-- **Automne** : cerf au brame et ses biches, épeires et nappes de linyphies.
+- **Automne** : cerf au brame et ses biches, épeires et nappes de linyphies, six champignons (cèpe, amanite tue-mouches près des bouleaux et des pins, hypholomes au pied des arbres, clitocybes, trompettes-de-la-mort dans les creux frais, mycènes).
 - **Hiver** : harde de biches, écureuils en poursuite, empreintes dans la neige, aboiements du renard.
 
 ### Ce qu'un promeneur aperçoit
@@ -68,6 +68,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 - **Une voix enregistrée = un seul oiseau.** Beaucoup d'individus restent donc muets, et certains cris manquent (liste dans `docs/ethogrammes/README.md`). La clé xeno-canto règlerait l'essentiel.
 - Chevreuil, sanglier, écureuil, bourdons : muets, aucun enregistrement libre trouvé.
 - Présence à Bercé : sourcée pour le cerf et le pic noir. Les autres sont communes en forêt de plaine, sans vérification une par une ; aucune source trouvée pour le pic vert ni pour les fourmis rousses.
+- Champignons : espèces choisies d'après leur milieu, aucun inventaire de Bercé trouvé.
 - Distances de fuite : les études donnent des moyennes toutes espèces confondues, pas une valeur par espèce. Les miennes sont des estimations.
 - Un faon né avant le 5 mai, de jeunes hulottes et de jeunes orites déjà branchées à cette date sont précoces, mais possibles.
 - Le cerf ouvre à peine la bouche quand il brame : son modèle n'a pas d'intérieur de gueule. À moins de 4 m, l'œil et le groin du sanglier restent simplifiés.
@@ -76,8 +77,8 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : feuilles en rubans plats de très près, feuillage entre les troncs, puis rendu des animaux.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : rendu des animaux, puis feuillage entre les troncs.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).
-5. Plus tard : lapins et lapereaux, champignons d'automne, neige qui tombe des branches, buse, pic cendré.
+5. Plus tard : lapins et lapereaux, neige qui tombe des branches, buse, pic cendré.
