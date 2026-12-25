@@ -22,6 +22,8 @@ Promenade photoréaliste dans un hectare de la forêt de Bercé (Godot 4.8 .NET,
 - Maillages et textures : toujours `Gfx.Surface` et `Gfx.Texture`, qui protègent les données du ramasse-miettes.
 - Écorces : `tools/ecorces.py` coud le chêne et le hêtre à partir de vrais morceaux ; `UV.y` monte le long du tronc, donc les photos se lisent avec `-UV.y`.
 - Reliefs `_n.webp` sans alpha = BC5 (sols, écorces, objets) ; avec alpha = plantes. `tools/imports.py` règle les deux.
+- Pelages et plumages : de petites cartes de mèches ou de plumes (`BeastSkin.Tufts`, `BirdSkin.Plumules`), colorées par la peinture au point où elles s'attachent. Un défaut de couleur se corrige dans `tools/blender/`, puis `importer`. `oiseau.gdshaderinc` sert au corps et aux plumules.
+- Ne pas changer la qualité des ombres en marche : à-coup de 70 ms. `parcours 30 --regard` mesure la fluidité avec le zoom.
 - Pas de `return` dans une fonction `light()`. Les matériaux forestiers incluent `foret.gdshaderinc` et finissent par `MIST`.
 - 8 Go de RAM : une seule tâche lourde à la fois (Blender, import Godot ou simulation).
 - Voix : enregistrements de terrain seulement, jamais de synthèse. Après ajout : `tools/voix.py <espèce>`, lire la planche dans `captures/voix/`, puis `tools/credits.py`.

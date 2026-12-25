@@ -10,7 +10,7 @@ Le jeu se lance avec `lance sousbois`. Tout est commité en local sur la branche
 |---|---|
 | 0. Reconnaissance | Faite. Lieu choisi par moi : à valider |
 | 1. Fondations | Faites : relief IGN, arbres, mesures, essai de charge |
-| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, et les fleurs du sol se regardent à portée de main. Les animaux vus de près sont le point faible |
+| 2. Placette parfaite | En cours : très proche d'une photo à plus de 5 m, et les fleurs du sol se regardent à portée de main. Pelages et plumages refaits le 25 décembre d'après photos ; Léo ne les a pas encore vus |
 | 3. L'hectare complet | Fait, sentier de 515 m. Au printemps, la saison la plus lourde : 58 à 59 images/s de moyenne, 44 à 45 pour les 1 % les plus lentes, carte graphique à 77 °C (objectif : 60 et 40) |
 | 4. Atmosphère et son | 99 voix réelles de 25 espèces présentes dans la forêt. Vent, eau et pas provisoires (calculés) |
 | 5. Faune visible | **Toutes les espèces du brief y sont**, plus quelques autres (liste ci-dessous) |
@@ -46,7 +46,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 
 1. **Les voix, au casque.** Je les ai choisies en lisant leurs spectrogrammes, je ne les ai jamais entendues. Aucune n'est validée. Planche d'écoute : `captures/ecoute.html`.
 2. **Le lieu** : les sources de l'Hermitière.
-3. **La démarche et la fuite** du chevreuil et du renard.
+3. **La démarche et la fuite** du chevreuil et du renard, et le nouveau pelage vu avec le zoom (clic droit).
 4. **La comparaison à une photo** : quel est le premier détail qui trahit l'image ?
 
 ## Quatre questions
@@ -71,13 +71,13 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 - Champignons : espèces choisies d'après leur milieu, aucun inventaire de Bercé trouvé.
 - Distances de fuite : les études donnent des moyennes toutes espèces confondues, pas une valeur par espèce. Les miennes sont des estimations.
 - Un faon né avant le 5 mai, de jeunes hulottes et de jeunes orites déjà branchées à cette date sont précoces, mais possibles.
-- Le cerf ouvre à peine la bouche quand il brame : son modèle n'a pas d'intérieur de gueule. À moins de 4 m, l'œil et le groin du sanglier restent simplifiés.
+- Le cerf ouvre à peine la bouche quand il brame : son modèle n'a pas d'intérieur de gueule. Le groin du sanglier reste simplifié à moins de 3 m.
 - Le modèle du rouge-gorge, base de tous les petits oiseaux : origine à vérifier.
 - Les fiches des premières espèces ont été écrites après le code, contrairement au brief ; celles des araignées et des fourmis, avant.
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : rendu des animaux, puis feuillage entre les troncs.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : feuillage entre les troncs, puis pente de jacinthes lointaine, trop lisse à l'ombre. Animaux : ailes ouvertes des oiseaux et paupière de la hulotte.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).

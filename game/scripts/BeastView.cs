@@ -38,7 +38,7 @@ public sealed class BeastSkin
         var m = new ArrayMesh(); Gfx.Surface(m, g); m.SurfaceSetMaterial(0, mat); m.CustomAabb = new(new(-2, -1.5f, -2), new(4, 4, 4)); return m;
     }
     /// <summary>Mèche : une trentaine de longs poils couchés de bas en haut, inégaux, un peu ondulés (rouge : présence ; vert : teinte de chacun).</summary>
-    static ImageTexture Lock(int hairs = 84, float fine = 1)
+    public static ImageTexture Lock(int hairs = 84, float fine = 1)
     {
         const int w = 256, h = 256; var a = new float[w * h]; var c = new byte[w * h]; var r = new Random(9); for (int i = 0; i < hairs; i++)
         {
