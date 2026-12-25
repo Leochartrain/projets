@@ -30,13 +30,15 @@ public sealed class HerbView
                 // cartes lointaines : un seul lot pour toutes les variantes, rempli de près à loin, pour que chaque touffe cache celles de derrière
                 int count = Far(q, l) ? 1 : q.Variants; _b[k][l] = new Batch[count]; for (int v = 0; v < count; v++)
                 {
-                    var (mat, mesh) = Part(k, l, v); _mats.Add((mat, k)); _b[k][l][v] = new(root, mesh, false, q.Shadow && l == 0 && !Far(q, l));
+                    var (mat, mesh) = Part(k, l, v); _mats.Add((mat, k)); if (l == q.Ranges.Length - 1 && Deep(q)) { _far.Add((mat, q.Ranges[^1])); mat.SetShaderParameter("last", q.Ranges[^1]); } _b[k][l][v] = new(root, mesh, false, q.Shadow && l == 0 && !Far(q, l));
                 }
             }
         }
     }
     /// <summary>Plantes dont la forme est la même à tous les niveaux : la touffe peut en changer d'un seul coup.</summary>
     static bool Clump(Herb k) => k is Herb.Bluebell or Herb.Anemone or Herb.Stitchwort or Herb.Lily or Herb.Woodruff or Herb.Sorrel or Herb.Fern or Herb.Mushroom;
+    /// <summary>Plantes dessinées plus loin quand on regarde de près au zoom : sans elles, une pente éloignée n'est qu'une surface peinte.</summary>
+    static bool Deep(Kind q) => q.Pack > 0 || q.Herb == Herb.Fern; readonly List<(ShaderMaterial M, float Last)> _far = []; float _reach = 1;
     static bool Far(Kind q, int l) => q.Pack > 0 && l == q.Ranges.Length - 1;
     /// <summary>Construit d'avance les maillages, qui ne dépendent ni du lieu ni de la saison.</summary>
     public static void Warm() { for (int k = 0; k < Kinds.Length; k++) for (int l = 0; l < Kinds[k].Ranges.Length; l++) for (int v = 0; v < Kinds[k].Variants; v++) { if (v == 0 || !Far(Kinds[k], l)) Part(k, l, v); if (l == 0 && Kinds[k].Cast > 0) Shade(k, v); } }
@@ -89,14 +91,15 @@ public sealed class HerbView
     /// <summary>budget : cases neuves remplies au plus pendant cette image.</summary>
     public void Update(in View v, int budget, Cover light, System.Numerics.Vector3 toSun, float zoom)
     {
+        float reach = Math.Clamp(zoom, 1, 1.55f); if (MathF.Abs(reach - _reach) > .004f) { _reach = reach; foreach (var (m, last) in _far) m.SetShaderParameter("last", MathF.Min(78, last * reach)); }
         foreach (var k in _b) foreach (var l in k) foreach (var b in l) b.Begin(); foreach (var k in _cast) if (k != null) foreach (var b in k) b.Begin(); int ci = (int)MathF.Floor(v.P.X / HerbMap.Cell), cj = (int)MathF.Floor(v.P.Z / HerbMap.Cell);
         foreach (var (di, dj) in Ring)
         {
             int i = ci + di, j = cj + dj; if (!_cells.TryGetValue((i, j), out var c)) { if (budget-- <= 0) continue; _cells[(i, j)] = c = Fill(_map, i, j); }
             float x = i * HerbMap.Cell, z = j * HerbMap.Cell, dx = MathF.Max(0, MathF.Abs(x + 2 - v.P.X) - 2.6f), dz = MathF.Max(0, MathF.Abs(z + 2 - v.P.Z) - 2.6f), near = MathF.Sqrt(dx * dx + dz * dz), far = MathF.Sqrt(MathF.Pow(MathF.Abs(x + 2 - v.P.X) + 2.6f, 2) + MathF.Pow(MathF.Abs(z + 2 - v.P.Z) + 2.6f, 2)); float y = _map.Height(x + 2, z + 2); if (!v.Column(new(x + 2, y - 1.2f, z + 2), 2.6f, 3.6f)) continue; float over = MathF.Max(0, v.P.Y - y - .2f), over0 = MathF.Max(0, over - .9f), over1 = over + .9f, near3 = MathF.Sqrt(near * near + over0 * over0) / zoom, far3 = MathF.Sqrt(far * far + over1 * over1) / zoom; /* distance vraie de l'œil, comme dans le shader */
-            for (int k = 0; k < Kinds.Length; k++) { var q = Kinds[k]; if (c[k].Length == 0 || near > q.Ranges[^1] * 1.1f || q.Season[(int)_season] <= 0) continue;
+            for (int k = 0; k < Kinds.Length; k++) { var q = Kinds[k]; float last = Deep(q) ? MathF.Min(78, q.Ranges[^1] * _reach) : q.Ranges[^1]; if (c[k].Length == 0 || near > last * 1.1f || q.Season[(int)_season] <= 0) continue;
                 if (near < Reach && _cast[k] is { } shade && Lit(light, new(x + 2, y + .5f, z + 2), toSun)) for (int w = 0; w < q.Variants; w++) { var s = c[k][w]; for (int o = 0; o < s.Length; o += 16) { float px = s[o + 3] - v.P.X, pz = s[o + 11] - v.P.Z; if (px * px + pz * pz < (Reach + .5f) * (Reach + .5f)) shade[w].Add(s.AsSpan(o, 16), (i * 4099 + j) * 31 + o); } }
-                for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far3 < a || near3 > b) continue; bool clump = Clump(q.Herb); float a0 = l == 0 ? 0 : q.Ranges[l - 1], b0 = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l]; float part = Math.Clamp(1.25f - near / q.Ranges[^1], .4f, 1); var into = _b[k][l]; if (Far(q, l)) part *= .46f; bool whole = (clump ? near3 > a0 * 1.19f && far3 < b0 * .81f : near3 > a && far3 < b) && near > 8; for (int w = 0; w < q.Variants; w++)
+                for (int l = 0; l < q.Ranges.Length; l++) { if (Skip.Length > 0 && Skip.Contains($"{q.Herb}{l}")) continue; float a = l == 0 ? 0 : q.Ranges[l - 1] * .82f, b = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l] * 1.18f; if (far3 < a || near3 > b) continue; bool clump = Clump(q.Herb); float a0 = l == 0 ? 0 : q.Ranges[l - 1], b0 = l == q.Ranges.Length - 1 ? 999 : q.Ranges[l]; float part = Math.Clamp(1.25f - near / last, .4f, 1); var into = _b[k][l]; if (Far(q, l)) part *= .46f; bool whole = (clump ? near3 > a0 * 1.19f && far3 < b0 * .81f : near3 > a && far3 < b) && near > 8; for (int w = 0; w < q.Variants; w++)
                     {
                         var s = c[k][w]; int n = s.Length / 16; if (n == 0) continue; n = Math.Max(1, (int)MathF.Ceiling(n * part)); var lot = into[into.Length == 1 ? 0 : w]; if (whole) { lot.AddMany(s.AsSpan(0, n * 16), (i * 4099 + j) * 31 + n); continue; }
                         // case à cheval sur plusieurs niveaux : tri plante par plante, et rien derrière l'épaule

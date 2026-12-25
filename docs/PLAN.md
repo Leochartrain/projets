@@ -77,7 +77,7 @@ Le calcul suppose un promeneur attentif, qui regarde dans la bonne direction. Ch
 
 ## Ensuite
 
-1. Écarts à la photo (voir `ART_BIBLE.md`) : feuillage entre les troncs, puis pente de jacinthes lointaine, trop lisse à l'ombre. Animaux : ailes ouvertes des oiseaux et paupière de la hulotte.
+1. Écarts à la photo (voir `ART_BIBLE.md`) : feuillage entre les troncs. Animaux : ailes ouvertes des oiseaux et paupière de la hulotte.
 2. Éthologie : 200 matinées comparées aux fiches.
 3. Vrais bruits de vent, d'eau et de pas dès que les fichiers sont là.
 4. Exécutable Windows (demande les modèles d'export de Godot, environ 1 Go : à confirmer).

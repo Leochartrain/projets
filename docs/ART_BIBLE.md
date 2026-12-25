@@ -43,7 +43,7 @@ Douze points de vue fixes, comparés à des photos. On note les trois écarts le
 
 Écarts connus au 25 décembre :
 1. Entre les troncs, moins de feuillage que sur les photos.
-2. Pente de jacinthes au loin, à l'ombre : nappe violette trop lisse.
+2. Pente de jacinthes au-delà de 78 m : encore lisse au zoom (plus près, touffes dessinées).
 3. Aile repliée des petits oiseaux et paupière close de la hulotte, encore simples de très près.
 
 Corrigés depuis la première version : fleurs du sol vues à portée de main (nervures, rosée, corolles à six pièces), tiges éclairées par l'intérieur, gros troncs (vraies écorces cousues par `tools/ecorces.py`), jeunes hêtres et noisetiers en parapluie, fougères, ombre trop sombre, jacinthes trop pâles, nappes de jacinthes, ruisseau, soleil trop dur, houx mats, carrés sur les feuilles mortes au soleil rasant, bord des ombres, pelages (mèches couchées), plumages (plumules barbues, teintes calées sur photos), trame des ombres au zoom.
