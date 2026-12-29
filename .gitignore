@@ -42,8 +42,8 @@ FPS1/public/assets/
 # VoiceStudio : moteur, modèles et enregistrements de voix (données perso, plusieurs Go)
 VoiceStudio/
 
-# Rado : dépôt local à part (jeu Godot, binaires Git LFS)
+# Rado : dépôt public à part (github.com/Leochartrain/rado, binaires Git LFS)
 /rado/
 
-# Sous-bois : dépôt local à part (promenade en forêt)
+# Sous-bois : dépôt public à part (github.com/Leochartrain/sous-bois, binaires Git LFS)
 /sous_bois/
