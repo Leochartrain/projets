@@ -1,0 +1,115 @@
+config_version=5
+
+[application]
+
+config/name="Sous-bois"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.02, 0.025, 0.02, 1)
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3
+window/vsync/vsync_mode=1
+
+[dotnet]
+
+project/assembly_name="SousBois"
+
+[shader_globals]
+
+g_light={
+"type": "sampler3D",
+"value": ""
+}
+g_flecks={
+"type": "sampler2D",
+"value": ""
+}
+g_noise={
+"type": "sampler2D",
+"value": ""
+}
+g_height={
+"type": "sampler2D",
+"value": ""
+}
+g_map_a={
+"type": "sampler2D",
+"value": ""
+}
+g_map_b={
+"type": "sampler2D",
+"value": ""
+}
+g_map_c={
+"type": "sampler2D",
+"value": ""
+}
+g_to_sun={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+g_sun_x={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+g_sun_y={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+g_sun={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+g_sky={
+"type": "vec3",
+"value": Vector3(0.3, 0.35, 0.4)
+}
+g_canopy={
+"type": "vec3",
+"value": Vector3(0.05, 0.08, 0.03)
+}
+g_floor={
+"type": "vec3",
+"value": Vector3(0.05, 0.04, 0.03)
+}
+g_cam={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_zoom={
+"type": "float",
+"value": 1.0
+}
+g_wind={
+"type": "vec4",
+"value": Vector4(1, 0, 0.3, 0)
+}
+g_season={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+g_fog={
+"type": "vec4",
+"value": Vector4(0.6, 0.65, 0.7, 0.004)
+}
+
+[rendering]
+
+rendering_device/driver.windows="vulkan"
+textures/default_filters/anisotropic_filtering_level=2
+textures/vram_compression/compress_with_gpu=true
+lights_and_shadows/directional_shadow/size=3072
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/positional_shadow/atlas_size=0
+environment/ssao/quality=1
+environment/ssao/half_size=true
+environment/glow/upscale_mode=0
+environment/volumetric_fog/volume_size=72
+environment/volumetric_fog/volume_depth=64
+reflections/sky_reflections/roughness_layers=5
+reflections/sky_reflections/texture_array_reflections=true

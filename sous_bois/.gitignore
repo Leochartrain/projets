@@ -1,0 +1,14 @@
+bin/
+obj/
+.godot/
+*.user
+captures/
+build/
+# Téléchargements bruts : voir tools/ pour les refaire
+donnees/
+# Clés personnelles (xeno-canto…)
+.env
+# Photos et sons personnels de Léo
+references/*
+!references/LISEZMOI.md
+__pycache__/
