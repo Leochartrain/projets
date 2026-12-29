@@ -55,8 +55,8 @@ Il n'y a pas encore de version prête à jouer, il faut ouvrir le projet depuis 
 
 ```
 git lfs install
-git clone https://github.com/Leochartrain/sous-bois.git
-cd sous-bois
+git clone https://github.com/Leochartrain/projets.git
+cd projets/sous_bois
 dotnet build game/SousBois.csproj
 godot --path game --import
 godot --path game

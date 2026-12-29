@@ -39,8 +39,8 @@ Il faut Windows, [Godot 4.8 **.NET**](https://godotengine.org/download), le [SDK
 
 ```
 git lfs install
-git clone https://github.com/Leochartrain/rado.git
-cd rado
+git clone https://github.com/Leochartrain/projets.git
+cd projets/rado
 dotnet build game/Rado.csproj
 godot --path game --import
 godot --path game

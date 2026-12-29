@@ -4,7 +4,7 @@ Demande de Léo dans la nuit du 23 au 24 décembre 2026 : développer sans atten
 
 ## Où j'en suis
 
-Le jeu se lance avec `lance sousbois`. Le code est public depuis le 29 décembre 2026 : https://github.com/Leochartrain/sous-bois (branche `phase-0`).
+Le jeu se lance avec `lance sousbois`. Le code est public depuis le 29 décembre 2026 : https://github.com/Leochartrain/projets, dossier `sous_bois`.
 
 | Phase | État |
 |---|---|

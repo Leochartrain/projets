@@ -47,8 +47,8 @@ React, TypeScript, Hono, Cloudflare Pages + D1, tests d'API.
 
 | Projet | Ce que c'est | Technique |
 |---|---|---|
-| **[Sous-bois](https://github.com/Leochartrain/sous-bois)** | Promenade photoréaliste dans un hectare de la forêt de Bercé, à partir des relevés LiDAR de l'IGN : quatre saisons, animaux au comportement simulé, vraies voix d'oiseaux. *En cours, dépôt à part.* | Godot 4.8, C#, shaders, Blender, Python |
-| **[Rado](https://github.com/Leochartrain/rado)** | Jeu de survie sur un radeau : construction, navigation, îles à explorer, chasse et élevage. *En cours, dépôt à part.* | Godot 4.8, C#, tests des règles |
+| **[Sous-bois](sous_bois/)** | Promenade photoréaliste dans un hectare de la forêt de Bercé, à partir des relevés LiDAR de l'IGN : quatre saisons, animaux au comportement simulé, vraies voix d'oiseaux. *En cours.* | Godot 4.8, C#, shaders, Blender, Python |
+| **[Rado](rado/)** | Jeu de survie sur un radeau : construction, navigation, îles à explorer, chasse et élevage. *En cours.* | Godot 4.8, C#, tests des règles |
 | **[Le Refuge](refuge/)** | Jeu de gestion en vue isométrique : bâtiments, animaux, reproduction avec une génétique (gènes dominants, récessifs, mutations). Graphismes dessinés par le code. | Phaser 4, TypeScript, tests des règles |
 | **[Échecs du Bois](échecs/)** | Échecs contre 6 bots de 200 à 1000 Elo, toutes les règles, classement Elo, export PGN. | JavaScript sans dépendance, moteur 0x88, recherche alpha-bêta |
 | **[Route 201](pokemon/)** | Projet de fan non commercial : exploration, combats et captures selon les règles de Pokémon Diamant et Perle. | TypeScript, Canvas 2D, tests des formules de combat |
